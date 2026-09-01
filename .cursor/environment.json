@@ -1,0 +1,5 @@
+{
+  "name": "night-watch-Ottoman (Unity 6000.3.1f1)",
+  "install": "bash .cursor/install.sh",
+  "start": "bash .cursor/activate-license.sh"
+}
