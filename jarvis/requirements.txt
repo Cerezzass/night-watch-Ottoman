@@ -1,0 +1,21 @@
+# Jarvis - Python sesli bilgisayar asistanı
+# pip install -r requirements.txt
+
+# LLM / Beyin
+google-genai
+
+# STT (Sesi Yazıya Çevirme)
+faster-whisper
+SpeechRecognition
+PyAudio
+
+# TTS (Yazıyı Sese Çevirme)
+edge-tts
+pygame
+
+# PC Kontrolü
+pyautogui
+pywin32; sys_platform == "win32"
+
+# Çevre Değişkenleri
+python-dotenv
