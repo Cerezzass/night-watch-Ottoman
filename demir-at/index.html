@@ -136,7 +136,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 .bl{position:absolute;left:12px;bottom:12px;display:flex;gap:10px;pointer-events:auto}
 .wxchip{position:absolute;left:50%;top:78px;transform:translateX(-50%);padding:4px 16px;border-radius:999px;background:rgba(8,14,32,.72);border:2px solid rgba(255,255,255,.16);font-family:'Lilita One';font-size:16px;letter-spacing:.5px;color:#e6eef8;display:none;white-space:nowrap;pointer-events:none}
 @media (max-height:520px){.wxchip{top:60px;font-size:13px;padding:2px 12px}}
-.lrow2{display:flex;gap:8px;margin:0 0 10px}.lrow2 .btn{flex:1;font-size:15px;padding:9px 6px}.lrow2 .btn b{color:#ffd84d;font-weight:400}
+.lrow2{display:flex;gap:6px;margin:0 0 10px}.lrow2 .btn{flex:1;font-size:13px;padding:9px 4px;white-space:nowrap}.lrow2 .btn b{color:#ffd84d;font-weight:400}
 .ovl{position:fixed;inset:0;z-index:45;display:none;background:rgba(3,6,16,.82);backdrop-filter:blur(3px)}
 .ovl.show{display:block;animation:up .2s ease-out}
 .ovin{text-align:left;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(940px,96vw);height:min(660px,94vh);display:flex;flex-direction:column;padding:14px 16px;border-radius:22px;background:linear-gradient(#141e3c,#0a1024);border:3px solid rgba(255,255,255,.1);box-shadow:0 20px 60px rgba(0,0,0,.6)}
@@ -183,6 +183,17 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 .achpop .ai{font-size:34px}.achpop small{display:block;font-size:10px;color:#ffd84d;font-weight:900;letter-spacing:1px}.achpop b{display:block;font-family:'Lilita One';font-size:19px;color:#fff;font-weight:400}.achpop i{font-style:normal;font-size:12px;color:#cfe0ff;font-weight:800}
 @media (max-height:520px){.ovin{height:96vh;padding:8px 10px;border-radius:16px}.ovt{font-size:19px;margin-bottom:4px}.ctab{font-size:12px;padding:5px 2px}.cxg{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px}.cxc canvas{width:62px;height:62px}.cxc .cn{font-size:10px;min-height:22px}.cxdet .dl canvas{width:76px;height:76px}.cxdet .dn{font-size:17px}.cxdet .dr{font-size:11px}.cxg.wide{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}.cxc.row canvas{width:56px;height:56px}.cxc .be{font-size:30px;width:56px}}
 @media (orientation:portrait) and (max-width:820px){.ctab{font-size:11px}.cxg.wide{grid-template-columns:1fr}}
+.lbin{width:min(620px,96vw)}
+.lbsub{text-align:center;font-size:12px;color:#9fb3d6;font-weight:700;margin:-4px 0 8px}
+.lbform{display:flex;gap:8px;margin-bottom:8px}.lbform input{flex:1;min-width:0;padding:9px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.15);background:rgba(0,0,0,.35);color:#fff;font-family:'Lilita One';font-size:17px;outline:none}.lbform input:focus{border-color:#ffd84d}
+.lbinfo{margin:0 0 8px;text-align:center}
+.lbr{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:14px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.07);margin-bottom:6px}
+.lbr.top{background:rgba(255,216,77,.07)}.lbr.me{border-color:#7cf38a;background:rgba(124,243,138,.1)}
+.lbr .rk{width:40px;text-align:center;font-family:'Lilita One';font-size:22px;color:#cfe0ff;flex:none}
+.lbr canvas{width:44px;height:44px;flex:none}
+.lbr .nm{flex:1;min-width:0;display:flex;flex-direction:column}.lbr .nm b{font-family:'Lilita One';font-weight:400;font-size:18px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbr .nm small{font-size:11px;color:#9fb3d6;font-weight:700}
+.lbr .wv{font-family:'Lilita One';font-size:20px;color:#ffd84d;flex:none}.lbr .lv{font-family:'Lilita One';font-size:14px;color:#9fb3d6;width:52px;text-align:right;flex:none}
+.lbe{text-align:center;color:#9fb3d6;font-weight:800;padding:30px 0}
 .capbar{position:absolute;left:204px;bottom:10px;display:flex;gap:10px;pointer-events:auto}
 .cab{position:relative;width:60px;height:60px;padding:0;border-radius:50%;border:3px solid #8a6a2a;background:radial-gradient(circle at 50% 35%,#4a3518,#1a1206);box-shadow:0 4px 0 rgba(0,0,0,.45);overflow:hidden;cursor:pointer}
 .cab .cbi{font-size:28px;line-height:54px;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
@@ -324,7 +335,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
     <div class="pearlbox"><i class="pearl"></i><b id="pPearls">0</b> İnci</div>
     <button class="btn" id="bEndless">♾️ SONSUZ MOD</button>
     <div class="ebest" id="lBest"></div>
-    <div class="lrow2"><button class="btn small dark" id="bCodex">📖 KOLEKSİYON</button><button class="btn small dark" id="bAch">🏆 BAŞARIM <b id="achN">0</b></button></div>
+    <div class="lrow2"><button class="btn small dark" id="bCodex">📖 KOLEKSİYON</button><button class="btn small dark" id="bAch">🏆 <b id="achN">0</b></button><button class="btn small dark" id="bLB">🏅 REKORLAR</button></div>
     <div class="tabs"><button class="tab on" data-tab="guc">⚔️ GÜÇ</button><button class="tab" data-tab="gemi">⛵ GEMİ</button><button class="tab" data-tab="tayfa">🏴‍☠️ TAYFA</button><button class="tab" data-tab="kaptan">👑 KAPTAN</button></div>
     <div id="tabGuc">
     <div id="ups"></div>
@@ -382,6 +393,14 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
   <div class="cxbody" id="cxBody"></div>
 </div></div>
 <div class="achpop" id="achPop"></div>
+<div id="lbOv" class="ovl"><div class="ovin lbin">
+  <button class="px" id="lbX">✕</button>
+  <div class="ovt">🏅 REKOR TABLOSU</div>
+  <div class="lbsub">Sonsuz modda en uzun dayanan kaptanlar · oyunun linkini açan herkes burada</div>
+  <div class="lbform" id="lbForm"><input id="lbNick" maxlength="16" placeholder="Takma adın" autocomplete="off" spellcheck="false"><button class="btn small green" id="lbSave">KAYDET</button></div>
+  <div class="tip lbinfo" id="lbInfo"></div>
+  <div class="cxbody" id="lbList"></div>
+</div></div>
 <div class="crateui" id="crateUI"><button class="btn green" id="cPlace">YERLEŞTİR</button><button class="btn red" id="cSell">SAT</button></div>
 
 <div id="result" class="screen">
@@ -442,12 +461,12 @@ function bez(p0,p1,p2,t){return (1-t)*(1-t)*p0+2*(1-t)*t*p1+t*t*p2;}
 //  SAVE
 // =====================================================================
 const SKEY='demirat_save_v1';
-const save={level:1,pearls:0,up:{income:0,damage:0,luck:0},muted:false,ship:{hp:0,crew:0},skin:'klasik',skins:['klasik'],keys:0,crewInv:[],crewEq:{wep:null,skill:null,style:null},bestWave:0,cap:{sel:'klasik',own:['klasik'],ab:{top:1,tamir:1,kraken:0}},seenT:[],seenE:[],seenB:[],seenW:[],ach:[],st:{}};
+const save={level:1,pearls:0,up:{income:0,damage:0,luck:0},muted:false,ship:{hp:0,crew:0},skin:'klasik',skins:['klasik'],keys:0,crewInv:[],crewEq:{wep:null,skill:null,style:null},bestWave:0,cap:{sel:'klasik',own:['klasik'],ab:{top:1,tamir:1,kraken:0}},seenT:[],seenE:[],seenB:[],seenW:[],ach:[],st:{},nick:''};
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s){save.level=s.level||1;save.pearls=s.pearls||0;save.muted=!!s.muted;if(s.up)Object.assign(save.up,s.up);
   if(s.ship)Object.assign(save.ship,s.ship);if(s.skin)save.skin=s.skin;if(Array.isArray(s.skins))save.skins=s.skins;if(!save.skins.includes('klasik'))save.skins.push('klasik');
   save.keys=s.keys||0;save.bestWave=s.bestWave||0;if(Array.isArray(s.crewInv))save.crewInv=s.crewInv;if(s.crewEq)Object.assign(save.crewEq,s.crewEq);
   if(s.cap){if(s.cap.sel)save.cap.sel=s.cap.sel;if(Array.isArray(s.cap.own))save.cap.own=s.cap.own;if(s.cap.ab)Object.assign(save.cap.ab,s.cap.ab);}if(!save.cap.own.includes('klasik'))save.cap.own.push('klasik');
-  for(const k of ['seenT','seenE','seenB','seenW','ach'])if(Array.isArray(s[k]))save[k]=s[k];if(s.st)save.st=s.st;}}catch(e){}}
+  for(const k of ['seenT','seenE','seenB','seenW','ach'])if(Array.isArray(s[k]))save[k]=s[k];if(typeof s.nick==='string')save.nick=s.nick.slice(0,16);if(s.st)save.st=s.st;}}catch(e){}}
 function writeSave(){try{localStorage.setItem(SKEY,JSON.stringify(save));}catch(e){}}
 
 // =====================================================================
@@ -3674,6 +3693,49 @@ function cxDetail(t){CX.sel=t;const det=$('cxDet');if(!det)return;if(t==null){de
   const d=TW[t],R=RAR[d.r],seen=(save.seenT||[]).includes(t);if(!seen){det.innerHTML=`<div class="tip">Bu <b style="color:${R.color}">${R.name}</b> kuleyi henüz bulmadın. Sandıklardan çıkar.</div>`;return;}
   const L=skList(t);det.innerHTML=`<div class="dl"></div><div class="dr"><div class="pr ${d.r===5?'unreal-txt':d.r===6?'end-txt':''}" style="color:${R.color}">${R.name}</div><div class="dn">${d.name}</div><div class="ds">${statLine(t)}</div><div class="dd">${d.desc}</div>${L?L.map((S,k)=>`<div class="dk"><b>${k?'★★★':'★★'} ${S.n}</b>${S.pas?' <i>PASİF</i>':''} — ${S.d}</div>`).join(''):''}</div>`;
   det.querySelector('.dl').appendChild(cxIcon(t,true));}
+// =====================================================================
+//  ARKADAŞLARLA REKOR TABLOSU (paylaşımlı db: herkes okur, herkes kendi satırını yazar)
+// =====================================================================
+const LB={db:null,uid:null,can:null,state:'wait',rows:[],unsub:null,timer:null,stale:false,writing:false,pend:false,ro:false,err:null,synced:false};
+function lbBoot(){if(!window.claude||typeof window.claude.use!=='function'){LB.state='off';return;}
+  Promise.all([claude.use('db'),claude.use('user')]).then(async([db,user])=>{if(!db){LB.state='off';renderLB();return;}LB.db=db;
+    try{LB.uid=user?await user.id():null;}catch(e){LB.uid=null;}try{LB.can=user?await user.can('data.write'):null;}catch(e){LB.can=null;}
+    LB.state='ok';lbSub();renderLB();}).catch(()=>{LB.state='off';renderLB();});}
+function lbSub(){if(LB.unsub||!LB.db)return;LB.timer=setTimeout(()=>{LB.stale=true;renderLB();},10000);
+  try{LB.unsub=LB.db.collection('scores').orderBy('wave','desc').limit(200).onSnapshot(s=>{LB.rows=s.docs.filter(d=>d.exists).map(d=>lbClean(d.id,d.data()));
+      if(!s.metadata.fromCache){clearTimeout(LB.timer);LB.stale=false;if(!LB.synced){LB.synced=true;setTimeout(lbSync,50);}}renderLB();},
+    e=>{clearTimeout(LB.timer);LB.state='err';LB.err=e&&e.code;renderLB();});}catch(e){LB.state='err';renderLB();}}
+function lbClean(id,d){d=d||{};const num=(v,m)=>{v=Math.floor(Number(v));return isFinite(v)?clamp(v,0,m):0;};
+  return {id,nick:String(d.nick||'Korsan').replace(/[\u0000-\u001f]/g,'').slice(0,16),wave:num(d.wave,100000),lvl:num(d.lvl,100000),cap:CAPS.some(c=>c.id===d.cap)?d.cap:'klasik',ts:num(d.ts,9e15)};}
+function lbCanWrite(){return LB.state==='ok'&&LB.uid&&LB.can!==false&&!LB.ro;}
+function lbMine(){return LB.rows.find(r=>r.id===LB.uid);}
+// yalnızca değişiklik varsa, aynı anda tek yazma
+async function lbSync(){if(!lbCanWrite()||!save.nick)return;if(LB.writing){LB.pend=true;return;}
+  const me=lbMine(),want={nick:save.nick,wave:Math.max(save.bestWave||0,me?me.wave:0),lvl:Math.max(save.level||1,me?me.lvl:0),cap:save.cap.sel};
+  if(me&&me.nick===want.nick&&me.wave===want.wave&&me.lvl===want.lvl&&me.cap===want.cap)return;
+  LB.writing=true;try{await LB.db.collection('scores').doc(LB.uid).set({...want,ts:Date.now()});}
+  catch(e){if(e&&(e.code==='invalid_argument'||e.code==='not_granted'))LB.ro=true;else if(e&&e.code==='quota_exceeded')toast('Rekor tablosu dolu!');renderLB();}
+  LB.writing=false;if(LB.pend){LB.pend=false;lbSync();}}
+function openLB(){auInit();sfx('click');$('lbOv').classList.add('show');if(LB.state==='ok')lbSub();renderLB();const i=$('lbNick');if(i&&!i.value)i.value=save.nick||'';}
+function closeLB(){$('lbOv').classList.remove('show');}
+function saveNick(){const i=$('lbNick'),v=(i.value||'').replace(/[\u0000-\u001f]/g,'').trim().slice(0,16);if(v.length<2){toast('Takma ad en az 2 harf olmalı');return;}
+  save.nick=v;writeSave();sfx('buy');toast('Takma ad kaydedildi: '+v);lbSync();renderLB();}
+function renderLB(){const ov=$('lbOv');if(!ov||!ov.classList.contains('show'))return;const info=$('lbInfo'),list=$('lbList'),form=$('lbForm');
+  let msg='';if(LB.state==='off')msg='Rekor tablosu için oyunu claude.ai\'de giriş yapmış olarak açmalısın.';
+  else if(LB.state==='wait')msg='Rekor tablosu yükleniyor...';else if(LB.state==='err')msg='Rekor tablosuna şu an ulaşılamıyor.';
+  else if(!LB.uid||LB.can===false||LB.ro)msg='Listeyi görebilirsin ama skor ekleyemezsin. Skorunu eklemek için oyunun sahibi seni Paylaş menüsünden davet etmeli.';
+  else if(!save.nick)msg='Rekor tablosuna katılmak için bir takma ad yaz. Sonsuz mod rekorun ve levelin otomatik eklenir.';
+  else if(LB.stale)msg='Bağlantı bekleniyor, liste güncel olmayabilir.';
+  info.textContent=msg;info.style.display=msg?'':'none';form.style.display=lbCanWrite()?'':'none';
+  const rows=LB.rows.slice().sort((a,b)=>b.wave-a.wave||b.lvl-a.lvl||a.ts-b.ts);list.innerHTML='';
+  if(LB.state==='ok'&&!rows.length&&!LB.stale){const e=document.createElement('div');e.className='lbe';e.textContent='Henüz kimse yok. İlk rekoru sen kır!';list.appendChild(e);}
+  rows.forEach((r,i)=>{const el=document.createElement('div');el.className='lbr'+(r.id===LB.uid?' me':'')+(i<3?' top':'');
+    const rk=document.createElement('div');rk.className='rk';rk.textContent=i<3?['🥇','🥈','🥉'][i]:'#'+(i+1);
+    const cv_=document.createElement('canvas');cv_.width=cv_.height=88;capPortrait(cv_,(CAPS.find(c=>c.id===r.cap)||CAPS[0]).look);
+    const nm=document.createElement('div');nm.className='nm';const b=document.createElement('b');b.textContent=r.nick;nm.appendChild(b);
+    const sm=document.createElement('small');sm.textContent=(CAPS.find(c=>c.id===r.cap)||CAPS[0]).name+(r.id===LB.uid?' · SEN':'');nm.appendChild(sm);
+    const wv=document.createElement('div');wv.className='wv';wv.textContent='♾️ '+r.wave;const lv=document.createElement('div');lv.className='lv';lv.textContent='Lv '+r.lvl;
+    el.append(rk,cv_,nm,wv,lv);list.appendChild(el);});}
 // --- efekt güncellemesi ---
 function updEnd3(dt){
   for(const e of G.enemies){if(!e.alive)continue;if(e.netT>0){e.netT-=dt;e.slowT=Math.max(e.slowT,.05);e.slowF=1;if(e.netT<=0){e.netT=0;e.slowF=0;}}if(e.markT>0)e.markT-=dt;
@@ -4341,7 +4403,7 @@ function renderGear(){const el=$('hGear');if(!el)return;const g=G.crewGear||{};e
 function enterMenu(){G.mode='menu';clearWorld();resetMatchMods();setTheme(THEMES.sunset);G.cam.tx=0;G.cam.ty=0;G.cam.tz=1;G.cap=1;G.anc.y=0;G.phase='';
   showScreen('menu');updSoundBtn();}
 function enterLobby(){G.mode='lobby';clearWorld();resetMatchMods();setTheme(themeFor(save.level));setLobbyCam(false);G.spd=0;G.anc.y=1;G.cap=0;G.phase='';G.paused=false;
-  showScreen('lobby');buildLobby();checkAch(true);}
+  showScreen('lobby');buildLobby();checkAch(true);lbSync();}
 function startLevel(){
   G.endless=false;G.bossKeys=0;G.runP=0;G.runK=0;G.ecl=0;
   G.mode='play';G.level=save.level;G.waves=G.level<=10?5:10;G.wave=0;G.gold=100;G.goldAcc=0;G.hp=G.hpMax=100+SHIP_HP_PER*save.ship.hp;G.kills=0;G.allies=[];G.crewT=3;G.resultShown=false;G.paused=false;
@@ -5196,6 +5258,9 @@ function pickSkin(id){auInit();const S=SKINS.find(k=>k.id===id);if(!S)return;
 function buyShipUp(k){auInit();const u=SHIP_UPS[k],l=save.ship[k],cost=u.cost(l);if(l>=u.max||save.pearls<cost)return;save.pearls-=cost;save.ship[k]++;writeSave();sfx('buy');buildLobby();const el=$('sup-'+k);if(el)el.classList.add('flash-up');}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=e=>{e.stopPropagation();sfx('click');document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));$('tabGuc').style.display=b.dataset.tab==='guc'?'':'none';$('tabGemi').style.display=b.dataset.tab==='gemi'?'':'none';$('tabTayfa').style.display=b.dataset.tab==='tayfa'?'':'none';$('tabKaptan').style.display=b.dataset.tab==='kaptan'?'':'none';});
 $('bCodex').onclick=e=>{e.stopPropagation();openCodex('kule');};$('bAch').onclick=e=>{e.stopPropagation();openCodex('basarim');};
+$('bLB').onclick=e=>{e.stopPropagation();openLB();};$('lbX').onclick=e=>{e.stopPropagation();sfx('click');closeLB();};
+$('lbOv').onclick=e=>{e.stopPropagation();if(e.target===$('lbOv'))closeLB();};['pointerdown','pointerup'].forEach(ev=>$('lbOv').addEventListener(ev,e=>e.stopPropagation()));
+$('lbSave').onclick=e=>{e.stopPropagation();saveNick();};$('lbNick').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')saveNick();});
 $('cxX').onclick=e=>{e.stopPropagation();sfx('click');closeCodex();};$('codex').onclick=e=>{e.stopPropagation();if(e.target===$('codex'))closeCodex();};
 ['pointerdown','pointerup'].forEach(ev=>$('codex').addEventListener(ev,e=>e.stopPropagation()));
 document.querySelectorAll('#cxTabs .ctab').forEach(b=>b.onclick=e=>{e.stopPropagation();sfx('click');CX.tab=b.dataset.t;renderCodex();});
@@ -5255,6 +5320,7 @@ $('pResume').onclick=()=>{G.paused=false;showScreen('hud');sfx('click');};
 $('pQuit').onclick=()=>{G.paused=false;sfx('click');enterLobby();};
 $('rBtn').onclick=()=>{sfx('click');enterLobby();};
 window.addEventListener('keydown',e=>{
+  if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
   if(e.code==='Space'){e.preventDefault();if(CR.on)crateClick();else openCrate(0);}
   else if(e.code==='Digit1'||e.code==='Digit2'||e.code==='Digit3'){if(!CR.on)openCrate(+e.code.slice(5)-1);}
   else if(e.code==='KeyQ'||e.code==='KeyW'||e.code==='KeyE'){if(G.mode==='play')useCap({KeyQ:'top',KeyW:'tamir',KeyE:'kraken'}[e.code]);}
@@ -5307,7 +5373,7 @@ function loop(now){
   const rdt=Math.min(.05,(now-lastT)/1000);lastT=now;
   try{update(rdt);render();updateCrate(rdt);drawCrate();updHUD();}catch(err){console.error(err);}
   requestAnimationFrame(loop);}
-loadSave();resize();buildIcons();enterMenu();
+loadSave();resize();buildIcons();enterMenu();lbBoot();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});
 requestAnimationFrame(loop);
 </script>
