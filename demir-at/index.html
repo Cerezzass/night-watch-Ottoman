@@ -811,7 +811,7 @@ const CREW_ITEMS=[
   {type:'skill',r:2,name:'Alfa Saldırısı',ico:'⚔️',desc:'Işınlanıp 4 düşmanı 3x keser, bu sırada ölümsüz (8 sn)',sk:'alpha',cd:8},
   {type:'skill',r:3,name:'Yer Sarsıntısı',ico:'💥',desc:'Güverteyi sarsar: 4x hasar + geri itme (9 sn)',sk:'quake',cd:9},
   {type:'skill',r:4,name:'Kılıç Yağmuru',ico:'🌠',desc:'Gökten 5 kutsal kılıç indirir, 5x hasar (10 sn)',sk:'swords',cd:10},
-  {type:'skill',r:6,name:'Anime Portalı',ico:'⛩️',desc:'Her tayfa portaldan çıkan bir anime karakteri olur: Reinhard, Gojo, Sukuna, Cid, Subaru — hepsinin kendi skilleri var',sk:'portal',cd:7},
+  {type:'skill',r:6,name:'Anime Portalı',ico:'⛩️',desc:'Portaldan aynı anda 1 anime karakteri çıkar: Reinhard, Gojo, Sukuna, Cid, Subaru. Ölünce 10 sn sonra yenisi gelir. Hepsinin kendi skilleri var',sk:'portal',cd:7},
   {type:'skill',r:5,name:'Yıldırım Formu',ico:'🌩️',desc:'Şimşeğe dönüşüp 10 düşmanı 8x çarpar (9 sn)',sk:'storm',cd:9},
   // STİLLER
   {type:'style',r:0,name:'Savaşçı',ico:'🪖',desc:'+%25 can, +%20 hasar',hp:1.25,dmg:1.2,look:{shirt:'#c0392b',band:'#7a1f1f',stripe:'#ffffff'}},
@@ -3958,7 +3958,8 @@ const ANIME={
     look:{skin:'#f3d2b6',hair:'#121212',hair2:'#2a2a2a',shirt:'#1c1c1e',trim:'#ff7a1a',pants:'#26262a',shoe:'#e8e8e8',sleeve:'#1c1c1e'}},
 };
 const ANIME_K=Object.keys(ANIME);
-function pickAnime(a){const K=gearOf().skill;if(!K||K.sk!=='portal'){a.anime=null;return;}
+function portalOn(){const K=gearOf().skill;return !!(K&&K.sk==='portal');}
+function pickAnime(a){if(!portalOn()||G.allies.some(o=>o.alive&&o.anime)||G.animeCd>0){a.anime=null;return;}
   const used=G.allies.filter(o=>o.alive&&o.anime).map(o=>o.anime),pool=ANIME_K.filter(k=>!used.includes(k));a.anime=pick(pool.length?pool:ANIME_K);a.ult=0;}
 function hairPath(c,pts,hy,col){c.fillStyle=col;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],hy+p[1]):c.moveTo(p[0],hy+p[1]));c.closePath();c.fill();}
 function drawAnimeHead(c,e,hy,C,dead){const k=e.anime,L=ANIME[k].look;
@@ -4205,10 +4206,13 @@ function pickCrewTarget(a){
   return best;}
 function crewHit(a,T,mult){a.cd=a.atkCd||.55;a.atkT=0;const [dm,cr]=crewDmg(a,mult);const amt=dealDamage(T,dm,{col:cr?'#ffcc00':'#9fe0ff'});if(cr)floatText(T.tx,T.ty-44,'KRİTİK!','#ffcc00',16,true);
   if(T.alive)T.foe=a;burst(T.tx,T.ty,a.wcol&&a.wcol!=='rainbow'?a.wcol:'#ffffff',5,180,2,.3);sfx('hit');if(amt&&T.state==='deck'&&Math.random()<.3)T.hop=.4;crewOnHit(a,T,amt);if(a.anime)animeHitFx(a,T);}
-function allyDie(a){if(!a.alive)return;if(a.anime&&animeRevive(a))return;a.alive=false;floatText(a.tx,a.ty-30,'✝','#9fe0ff',22,true);sfx('death');
+function allyDie(a){if(!a.alive)return;if(a.anime&&animeRevive(a))return;a.alive=false;if(a.anime){G.animeCd=10;floatText(a.tx,a.ty-58,'PORTAL 10 SN','#c9a6ff',17,true);}floatText(a.tx,a.ty-30,'✝','#9fe0ff',22,true);sfx('death');
   P({type:'body',x:a.x,y:a.y+((a.state==='deck'||a.state==='climb')?G.bob:0),vx:rand(-120,120),vy:-rand(240,340),g:950,e:a,life:4,vr:rand(-10,10)});burst(a.tx,a.ty,'#7fd6ff',10,220);}
 function updAllies(dt){
-  if(save.ship.crew>0&&G.phase==='wave'){G.crewT-=dt;if(G.crewT<=0){G.crewT=crewInterval(save.ship.crew);if(G.allies.filter(a=>a.alive).length<crewMax())spawnCrew();}}
+  if(G.animeCd>0)G.animeCd-=dt;
+  if(save.ship.crew>0&&G.phase==='wave'){G.crewT-=dt;const al=G.allies.filter(a=>a.alive),po=portalOn(),na=al.filter(a=>!a.anime).length;
+    if(po&&!(G.animeCd>0)&&!al.some(a=>a.anime)&&al.length<crewMax())spawnCrew();
+    else if(G.crewT<=0){G.crewT=crewInterval(save.ship.crew);if(al.length<crewMax()&&na<(po?crewMax()-1:crewMax()))spawnCrew();}}
   for(const a of G.allies){if(!a.alive)continue;a.t+=dt;a.flash=Math.max(0,a.flash-dt);a.hop=Math.max(0,a.hop-dt*2.5);a.cd-=dt;a.atkT+=dt;
     a.inv=Math.max(0,(a.inv||0)-dt);a.alphaT=Math.max(0,(a.alphaT||0)-dt);a.spinT=Math.max(0,(a.spinT||0)-dt);a.cast=Math.max(0,(a.cast||0)-dt);a.fuga=Math.max(0,(a.fuga||0)-dt);a.rbd=Math.max(0,(a.rbd||0)-dt);a.lift=lerp(a.lift||0,a.liftT||0,Math.min(1,dt*6));
     if(a.regen&&G.phase==='wave')G.hp=Math.min(G.hpMax,G.hp+a.regen*dt);
@@ -4406,7 +4410,7 @@ function enterLobby(){G.mode='lobby';clearWorld();resetMatchMods();setTheme(them
   showScreen('lobby');buildLobby();checkAch(true);lbSync();}
 function startLevel(){
   G.endless=false;G.bossKeys=0;G.runP=0;G.runK=0;G.ecl=0;
-  G.mode='play';G.level=save.level;G.waves=G.level<=10?5:10;G.wave=0;G.gold=100;G.goldAcc=0;G.hp=G.hpMax=100+SHIP_HP_PER*save.ship.hp;G.kills=0;G.allies=[];G.crewT=3;G.resultShown=false;G.paused=false;
+  G.mode='play';G.level=save.level;G.waves=G.level<=10?5:10;G.wave=0;G.gold=100;G.goldAcc=0;G.hp=G.hpMax=100+SHIP_HP_PER*save.ship.hp;G.kills=0;G.allies=[];G.crewT=3;G.animeCd=0;G.resultShown=false;G.paused=false;
   clearWorld();resetMatchMods();G.phase='teleport';G.pt=0;G.cam.tx=0;G.cam.ty=0;G.cam.tz=1;G.cap=0;G.anc.y=1;
   showScreen('hud');buildDots();sfx('click');}
 function startEndless(){startLevel();G.endless=true;G.level=1;G.waves=Infinity;G.thL=1;setTheme(themeFor(1));buildDots();}
