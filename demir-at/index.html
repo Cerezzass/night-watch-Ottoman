@@ -129,7 +129,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 .hpbar span{position:absolute;inset:0;display:grid;place-items:center;font-family:'Lilita One';font-size:15px;text-shadow:0 2px 0 rgba(0,0,0,.6)}
 .hpbar.hit{animation:hit .3s}
 @keyframes hit{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-.goldchip{font-size:26px;display:flex;align-items:center;gap:8px}
+.goldchip{font-size:26px;display:flex;align-items:center;gap:8px;pointer-events:auto}
 .goldchip small{font-size:14px;color:#7cf38a}
 .goldchip.bump{animation:bump .22s}
 @keyframes bump{50%{transform:scale(1.13)}}
@@ -4295,16 +4295,18 @@ window.addEventListener('keydown',e=>{
 function cycleEndForce(){const ends=TW_BY_R[6];G.oIdx=((G.oIdx===undefined?-1:G.oIdx)+1)%ends.length;G.forceT=ends[G.oIdx];G.force=6;sfx('glitch');toast('Test: sıradaki kutu '+TW[G.forceT].name);}
 // Mobil: menüde, lobide veya maç içinde ekrana parmakla görünmez bir "O" (daire) çizince sıradaki kutu THE END olur
 const GS={pts:null,trail:null,trailT:0,ok:0,swallow:false};
-function isCircleGesture(pts){if(pts.length<10)return false;let cx=0,cy=0;for(const p of pts){cx+=p[0];cy+=p[1];}cx/=pts.length;cy/=pts.length;
-  const rs=pts.map(p=>Math.hypot(p[0]-cx,p[1]-cy)),m=rs.reduce((a,b)=>a+b,0)/rs.length;if(m<22)return false;
-  const sd=Math.sqrt(rs.reduce((a,r)=>a+(r-m)*(r-m),0)/rs.length);if(sd/m>.38)return false;
+function isCircleGesture(pts){if(pts.length<8)return false;let cx=0,cy=0;for(const p of pts){cx+=p[0];cy+=p[1];}cx/=pts.length;cy/=pts.length;
+  const rs=pts.map(p=>Math.hypot(p[0]-cx,p[1]-cy)),m=rs.reduce((a,b)=>a+b,0)/rs.length;if(m<12)return false;
+  const sd=Math.sqrt(rs.reduce((a,r)=>a+(r-m)*(r-m),0)/rs.length);if(sd/m>.5)return false;
   let sw=0;for(let i=1;i<pts.length;i++){let d=Math.atan2(pts[i][1]-cy,pts[i][0]-cx)-Math.atan2(pts[i-1][1]-cy,pts[i-1][0]-cx);d=((d+Math.PI)%TAU+TAU)%TAU-Math.PI;sw+=d;}
-  const se=Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1]);return Math.abs(sw)>TAU*.8&&se<m*1.2;}
+  const se=Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1]);return (Math.abs(sw)>TAU*.72&&se<m*1.7)||Math.abs(sw)>TAU*.95;}
 document.addEventListener('pointerdown',e=>{if((G.mode!=='menu'&&G.mode!=='lobby'&&G.mode!=='play')||CR.on){GS.pts=null;return;}GS.pts=[[e.clientX,e.clientY]];GS.trail=GS.pts;GS.trailT=0;GS.ok=0;},true);
-document.addEventListener('pointermove',e=>{const P_=GS.pts;if(!P_)return;const l=P_[P_.length-1];if(Math.hypot(e.clientX-l[0],e.clientY-l[1])>4)P_.push([e.clientX,e.clientY]);},true);
+document.addEventListener('pointermove',e=>{const P_=GS.pts;if(!P_)return;const l=P_[P_.length-1];if(Math.hypot(e.clientX-l[0],e.clientY-l[1])>2.5)P_.push([e.clientX,e.clientY]);},true);
 document.addEventListener('pointerup',e=>{const P_=GS.pts;GS.pts=null;if(!P_)return;let len=0;for(let i=1;i<P_.length;i++)len+=Math.hypot(P_[i][0]-P_[i-1][0],P_[i][1]-P_[i-1][1]);
   if(len>40){GS.swallow=true;setTimeout(()=>{GS.swallow=false;},400);}if(isCircleGesture(P_)){GS.ok=1;auInit();cycleEndForce();}},true);
-document.addEventListener('pointercancel',()=>{GS.pts=null;},true);
+document.addEventListener('pointercancel',()=>{const P_=GS.pts;GS.pts=null;if(P_&&isCircleGesture(P_)){auInit();cycleEndForce();}},true);
+// yedek yol: maç içinde altın sayacına 5 kez hızlıca dokun
+{let taps=0,tt=0;$('goldChip').addEventListener('pointerdown',e=>{e.stopPropagation();const n=performance.now();taps=n-tt<650?taps+1:1;tt=n;if(taps>=5){taps=0;auInit();cycleEndForce();}});}
 document.addEventListener('click',e=>{if(GS.swallow){e.stopPropagation();e.preventDefault();GS.swallow=false;}},true);
 function drawGestureTrail(c){const tr=GS.trail;if(!tr||tr.length<2)return;if(!GS.pts){GS.trailT+=1/60;if(GS.trailT>.6){GS.trail=null;return;}}
   const a=GS.pts?1:1-GS.trailT/.6,col=GS.ok?'#ff1f3d':'#ffd84d';c.setTransform(DPR,0,0,DPR,0,0);c.lineCap='round';c.lineJoin='round';
