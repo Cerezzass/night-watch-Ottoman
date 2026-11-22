@@ -45,9 +45,9 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 .lvlbig b{color:#ffd84d;font-weight:400}
 .lsub{font-family:'Lilita One';font-size:clamp(16px,2.2vw,26px);color:#e3f2ff;text-shadow:0 3px 0 rgba(0,0,0,.6);margin-top:6px}
 .lsub.boss{color:#ff6b7d;animation:tp 1s ease-in-out infinite}
-#bEndless{margin-top:16px;font-size:clamp(17px,2.2vw,24px);padding:10px 22px;background:linear-gradient(#b48cff,#6d3fe0);box-shadow:0 6px 0 #3d1f8f,0 12px 24px rgba(0,0,0,.35)}
+#bEndless{display:block;width:100%;margin:0 0 6px;font-size:22px;padding:10px 16px;background:linear-gradient(#b48cff,#6d3fe0);box-shadow:0 6px 0 #3d1f8f,0 12px 24px rgba(0,0,0,.35)}
 #bEndless:active{box-shadow:0 2px 0 #3d1f8f}
-.ebest{font-family:'Lilita One';font-size:clamp(13px,1.7vw,18px);color:#d6c8ff;text-shadow:0 2px 0 rgba(0,0,0,.6);margin-top:8px}
+.ebest{font-family:'Lilita One';font-size:13px;color:#d6c8ff;text-align:center;margin:0 0 12px;line-height:1.25}
 .taptext{margin-top:auto;margin-bottom:15vh;font-family:'Lilita One';font-size:clamp(24px,4vw,48px);-webkit-text-stroke:5px #1a0d00;paint-order:stroke fill;text-shadow:0 5px 0 #1a0d00;animation:tp 1.1s ease-in-out infinite;text-align:center;padding:0 10px}
 @keyframes tp{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.08);opacity:.85}}
 .hand{position:absolute;bottom:5vh;font-size:56px;animation:hand 1.1s ease-in-out infinite;filter:drop-shadow(0 4px 0 rgba(0,0,0,.4))}
@@ -240,14 +240,14 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
   <div class="tap" id="tapArea">
     <div class="lvlbig">LEVEL <b id="lLevel">1</b></div>
     <div class="lsub" id="lSub">5 Dalga</div>
-    <button class="btn" id="bEndless">♾️ SONSUZ MOD</button>
-    <div class="ebest" id="lBest"></div>
     <div class="taptext">MAÇA BAŞLAMAK İÇİN TIKLA</div>
     <div class="hand">👆</div>
   </div>
   <div class="panel" id="upPanel"><div class="pin">
     <div class="ptitle">GELİŞTİRMELER</div>
     <div class="pearlbox"><i class="pearl"></i><b id="pPearls">0</b> İnci</div>
+    <button class="btn" id="bEndless">♾️ SONSUZ MOD</button>
+    <div class="ebest" id="lBest"></div>
     <div class="tabs"><button class="tab on" data-tab="guc">⚔️ GÜÇ</button><button class="tab" data-tab="gemi">⛵ GEMİ</button><button class="tab" data-tab="tayfa">🏴‍☠️ TAYFA</button></div>
     <div id="tabGuc">
     <div id="ups"></div>
