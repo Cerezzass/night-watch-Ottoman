@@ -810,7 +810,7 @@ const CREW_ITEMS=[
   {type:'skill',r:2,name:'Alfa Saldırısı',ico:'⚔️',desc:'Işınlanıp 4 düşmanı 3x keser, bu sırada ölümsüz (8 sn)',sk:'alpha',cd:8},
   {type:'skill',r:3,name:'Yer Sarsıntısı',ico:'💥',desc:'Güverteyi sarsar: 4x hasar + geri itme (9 sn)',sk:'quake',cd:9},
   {type:'skill',r:4,name:'Kılıç Yağmuru',ico:'🌠',desc:'Gökten 5 kutsal kılıç indirir, 5x hasar (10 sn)',sk:'swords',cd:10},
-  {type:'skill',r:6,name:'Anime Portalı',ico:'⛩️',desc:'Portaldan aynı anda 1 anime karakteri çıkar: Reinhard, Gojo, Sukuna, Cid, Subaru. Ölünce 10 sn sonra yenisi gelir. Hepsinin kendi skilleri var',sk:'portal',cd:7},
+  {type:'skill',r:6,name:'Anime Portalı',ico:'⛩️',desc:'Takılıyken normal tayfa gelmez; portaldan tek bir anime karakteri çıkar: Reinhard, Gojo, Sukuna, Cid, Subaru. Ölünce 10 sn sonra yenisi gelir. Hepsinin kendi skilleri var',sk:'portal',cd:7},
   {type:'skill',r:5,name:'Yıldırım Formu',ico:'🌩️',desc:'Şimşeğe dönüşüp 10 düşmanı 8x çarpar (9 sn)',sk:'storm',cd:9},
   // STİLLER
   {type:'style',r:0,name:'Savaşçı',ico:'🪖',desc:'+%25 can, +%20 hasar',hp:1.25,dmg:1.2,look:{shirt:'#c0392b',band:'#7a1f1f',stripe:'#ffffff'}},
@@ -4209,9 +4209,9 @@ function allyDie(a){if(!a.alive)return;if(a.anime&&animeRevive(a))return;a.alive
   P({type:'body',x:a.x,y:a.y+((a.state==='deck'||a.state==='climb')?G.bob:0),vx:rand(-120,120),vy:-rand(240,340),g:950,e:a,life:4,vr:rand(-10,10)});burst(a.tx,a.ty,'#7fd6ff',10,220);}
 function updAllies(dt){
   if(G.animeCd>0)G.animeCd-=dt;
-  if(save.ship.crew>0&&G.phase==='wave'){G.crewT-=dt;const al=G.allies.filter(a=>a.alive),po=portalOn(),na=al.filter(a=>!a.anime).length;
-    if(po&&!(G.animeCd>0)&&!al.some(a=>a.anime)&&al.length<crewMax())spawnCrew();
-    else if(G.crewT<=0){G.crewT=crewInterval(save.ship.crew);if(al.length<crewMax()&&na<(po?crewMax()-1:crewMax()))spawnCrew();}}
+  if(save.ship.crew>0&&G.phase==='wave'){G.crewT-=dt;const al=G.allies.filter(a=>a.alive);
+    if(portalOn()){if(!(G.animeCd>0)&&!al.some(a=>a.anime))spawnCrew();}
+    else if(G.crewT<=0){G.crewT=crewInterval(save.ship.crew);if(al.length<crewMax())spawnCrew();}}
   for(const a of G.allies){if(!a.alive)continue;a.t+=dt;a.flash=Math.max(0,a.flash-dt);a.hop=Math.max(0,a.hop-dt*2.5);a.cd-=dt;a.atkT+=dt;
     a.inv=Math.max(0,(a.inv||0)-dt);a.alphaT=Math.max(0,(a.alphaT||0)-dt);a.spinT=Math.max(0,(a.spinT||0)-dt);a.cast=Math.max(0,(a.cast||0)-dt);a.fuga=Math.max(0,(a.fuga||0)-dt);a.rbd=Math.max(0,(a.rbd||0)-dt);a.lift=lerp(a.lift||0,a.liftT||0,Math.min(1,dt*6));
     if(a.regen&&G.phase==='wave')G.hp=Math.min(G.hpMax,G.hp+a.regen*dt);
