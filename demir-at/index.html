@@ -113,7 +113,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 #hud{pointer-events:none}
 #hud .top{position:absolute;left:12px;right:12px;top:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .chip{background:rgba(8,14,32,.74);border:2px solid rgba(255,255,255,.1);border-radius:16px;padding:6px 14px;font-family:'Lilita One';box-shadow:0 6px 16px rgba(0,0,0,.3)}
-.lvlchip{font-size:20px;min-width:120px;flex:none}
+.lvlchip{font-size:20px;min-width:120px;flex:none;pointer-events:auto}
 .dots{display:flex;gap:4px;margin-top:4px;flex-wrap:nowrap}
 .dot{width:12px;height:12px;border-radius:4px;background:rgba(255,255,255,.15)}
 .dot.done{background:#7cf38a}
@@ -567,6 +567,7 @@ const BOSSES=[
   {kind:'serpent',name:'DEV DENİZ YILANI',hp:64},
   {kind:'dragon',name:'ATEŞ EJDERHASI',hp:60},
   {kind:'crab',name:'YENGEÇ KRAL',hp:72},
+  {kind:'cthulhu',name:'CTHULHU',hp:82},
 ];
 const bossFor=L=>BOSSES[(Math.floor(L/5)-1)%BOSSES.length];
 const EN={
@@ -1853,9 +1854,9 @@ function drawTung(c,b){
   tungPose(c,b,x,y,1,b.squash||0,b.stretch||0,false);
   if(b.yell>0){const s=1+(1-b.yell)*.3;c.save();c.translate(x-10*b.face,y-178-(1-b.yell)*24);c.rotate(Math.sin(b.t*20)*.08);c.scale(s,s);textC(c,'TUNG!',0,0,b.rage?28:24,b.rage?'#ff5a3c':'#ffb347',6);c.restore();}}
 function drawBossBack(c){const b=G.boss;if(!b)return;
-  if(b.kind==='kraken')drawKraken(c,b);else if(b.kind==='ghost')drawGhost(c,b);else if(b.kind==='serpent')drawSerpent(c,b);else if(b.kind==='crab')drawCrab(c,b);}
+  if(b.kind==='kraken')drawKraken(c,b);else if(b.kind==='ghost')drawGhost(c,b);else if(b.kind==='serpent')drawSerpent(c,b);else if(b.kind==='crab')drawCrab(c,b);else if(b.kind==='cthulhu')drawCthulhu(c,b);}
 function drawBossFront(c){const b=G.boss;if(!b)return;
-  if(b.kind==='kraken')drawKrakenAttack(c,b);else if(b.kind==='crab')drawCrabAttack(c,b);else if(b.kind==='dragon'){drawDragon(c,b);drawBreath(c,b);}else if(b.kind==='tung')drawTung(c,b);}
+  if(b.kind==='kraken')drawKrakenAttack(c,b);else if(b.kind==='crab')drawCrabAttack(c,b);else if(b.kind==='cthulhu')drawCthulhuFront(c,b);else if(b.kind==='dragon'){drawDragon(c,b);drawBreath(c,b);}else if(b.kind==='tung')drawTung(c,b);}
 function drawClouds(c){
   for(const k of G.clouds){const a=Math.min(1,k.t/.25)*Math.min(1,(k.dur-k.t)/.4);if(a<=0)continue;
     c.globalCompositeOperation='lighter';glow(c,k.x,k.y,k.r*1.5,'#4ade80',.32*a);
@@ -1954,7 +1955,7 @@ function render(){
   if(G.theme.rain){c.strokeStyle='rgba(190,210,235,.35)';c.lineWidth=1.3;c.beginPath();const sw=WR-WL+200,sh=WB-WT+100;for(let i=0;i<150;i++){const x=WL-100+((i*137.5+G.vt*120)%sw),y=WT-50+((i*311.7+G.vt*900)%sh);c.moveTo(x,y);c.lineTo(x-7,y+20);}c.stroke();}
   // screen fx
   c.setTransform(DPR,0,0,DPR,0,0);
-  const vg=c.createRadialGradient(SW/2,SH/2,Math.min(SW,SH)*.35,SW/2,SH/2,Math.max(SW,SH)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,G.shipType==='end'?'rgba(20,0,4,.7)':'rgba(0,0,10,.45)');c.fillStyle=vg;c.fillRect(0,0,SW,SH);drawEndDark(c);drawRewind(c);drawTimeStop(c);
+  const vg=c.createRadialGradient(SW/2,SH/2,Math.min(SW,SH)*.35,SW/2,SH/2,Math.max(SW,SH)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,G.shipType==='end'?'rgba(20,0,4,.7)':'rgba(0,0,10,.45)');c.fillStyle=vg;c.fillRect(0,0,SW,SH);drawEndDark(c);drawMadness(c);drawRewind(c);drawTimeStop(c);
   const bossI=G.boss&&G.boss.intro<1?(1-G.boss.intro):0;
   if(G.hpFlash>0||bossI>0){const a=Math.max(G.hpFlash,bossI*.6*(.6+.4*Math.sin(G.vt*12)));const rg=c.createRadialGradient(SW/2,SH/2,Math.min(SW,SH)*.25,SW/2,SH/2,Math.max(SW,SH)*.7);rg.addColorStop(0,'rgba(255,0,40,0)');rg.addColorStop(1,`rgba(255,0,40,${a*.55})`);c.fillStyle=rg;c.fillRect(0,0,SW,SH);}
   if(G.flash>0){c.fillStyle=rgba(G.flashCol,Math.min(1,G.flash));c.fillRect(0,0,SW,SH);}
@@ -2025,19 +2026,21 @@ function updateBoats(dt){
 
 // ---------------- BOSSLAR ----------------
 const bossDmg=a=>a*(1+.02*Math.max(0,G.level-5))*endBuff();
-const BOSS_COL={kraken:'#ff5ab0',ghost:'#3dffb0',serpent:'#c6ff3d',dragon:'#ff8a3c',crab:'#ff6b4a',tung:'#ffb347'};
+const BOSS_COL={cthulhu:'#9cff5a',kraken:'#ff5ab0',ghost:'#3dffb0',serpent:'#c6ff3d',dragon:'#ff8a3c',crab:'#ff6b4a',tung:'#ffb347'};
 function stunNear(x,dur,r){for(const s of G.slots)if(s.tower&&Math.abs(s.x-x)<(r||60)){s.tower.stun=Math.max(s.tower.stun||0,dur);}}
 function showBossBar(name){$('bName').textContent=name;$('bHp').style.width='100%';$('bossBar').classList.add('show');}
-function spawnBoss(){
-  const bi=Math.max(0,G.endless?Math.floor(G.wave/10)-1:Math.floor(G.level/5)-1),B=BOSSES[bi%BOSSES.length],kind=B.kind,cyc=Math.floor(bi/BOSSES.length),hp=hpBase(G.level,G.wave)*B.hp*(1+.3*cyc);
+function spawnBoss(fk){
+  const bi=Math.max(0,G.endless?Math.floor(G.wave/10)-1:Math.floor(G.level/5)-1),B=fk?BOSSES.find(x=>x.kind===fk):BOSSES[bi%BOSSES.length],kind=B.kind,cyc=Math.floor(bi/BOSSES.length),hp=hpBase(G.level,G.wave)*B.hp*(1+.3*cyc);
   const b={kind,name:B.name,hp,maxHp:hp,alive:true,isBoss:true,t:0,intro:0,rise:0,atkCd:3,atk2:2,spawnCd:4,atk:null,flash:0,dying:0,tx:1095,ty:SEA_Y-80,rad:95,invuln:true,side:1,state:'boss',sinkY:0,by:SEA_Y,x:1095,y:0,
     sub:1,spit:0,dive:11,diving:0,breath:0,bCd:7,face:-1,shell:0,shellCd:8,pt:0,hx:1100,hy:SEA_Y,poisonT:0,pdps:0,burnT:0};
   if(kind==='ghost'){b.x=1520;b.rad=130;}
   if(kind==='serpent'){b.x=1110;b.rad=64;}
   if(kind==='dragon'){b.x=1500;b.y=40;b.rad=80;}
   if(kind==='crab'){b.x=1150;b.rad=115;}
+  if(kind==='cthulhu'){b.x=1120;b.rad=125;b.atk2=3;b.spawnCd=3;}
   G.boss=b;banner('!! BOSS !!',B.name,'#ff3355',2.4,240);sfx('bossIntro');if(kind==='dragon')setTimeout(()=>sfx('roar'),900);G.shake=10;showBossBar(B.name);
-  camFocus(kind==='dragon'?1000:1090,2.6,1.2);}
+  camFocus(kind==='dragon'?1000:1090,2.6,1.2);
+  if(kind==='cthulhu'){sfx('endDrone');setTimeout(()=>sfx('leviRoar'),1100);stamp("PH'NGLUI MGLW'NAFH",640,140,30,'#9cff5a',.9,{rot:0,shake:0,life:2.6});stamp("CTHULHU R'LYEH WGAH'NAGL FHTAGN",640,178,30,'#9cff5a',1.3,{rot:0,shake:0,life:2.4});G.flash=.5;G.flashCol='#05140a';}}
 function spawnTung(){
   if(G.boss)return;const hp=hpBase(G.level,G.wave)*20;
   G.boss={kind:'tung',name:'TUNG TUNG TUNG SAHUR',hp,maxHp:hp,alive:true,isBoss:true,t:0,intro:1,flash:0,dying:0,x:Math.max(spawnR(),1330)+20,y:SEA_Y+6,st:'hop',hopT:0,ph:0,face:-1,rad:58,invuln:false,state:'boss',
@@ -2053,6 +2056,7 @@ function spawnTung(){
   G.tungFinal=false;G.flash=.35;G.flashCol='#ffd9a0';showBossBar('TUNG TUNG TUNG SAHUR');}
 function setBossTarget(b){
   if(b.kind==='kraken'||b.kind==='crab'){b.tx=b.x;b.ty=b.by-110;}
+  else if(b.kind==='cthulhu'){b.tx=b.x;b.ty=b.by-300;}
   else if(b.kind==='ghost'){b.tx=b.x;b.ty=SEA_Y-100;}
   else if(b.kind==='serpent'){const em=1-b.sub;b.hx=b.x+Math.sin(b.t*1.2)*14;b.hy=SEA_Y-200*em+Math.sin(b.t*1.7)*10+50*(1-em);b.tx=b.hx-b.side*20;b.ty=b.hy-6;}
   else if(b.kind==='dragon'){b.tx=b.x;b.ty=b.y;}
@@ -2063,14 +2067,14 @@ function updateBoss(dt){
   tickDots(b,dt);if(!G.boss||b.dying>0)return;
   if(b.kind==='tung'){updTung(b,dt);setBossTarget(b);return;}
   if(b.intro<1){b.intro=Math.min(1,b.intro+dt/2.6);const k=eOC(b.intro);
-    if(b.kind==='kraken'||b.kind==='crab'){b.rise=k;if(Math.random()<dt*20)splash(b.x+rand(-110,110),SEA_Y,4);}
+    if(b.kind==='kraken'||b.kind==='crab'||b.kind==='cthulhu'){b.rise=k;if(Math.random()<dt*20)splash(b.x+rand(-110,110),SEA_Y,4);}
     else if(b.kind==='ghost')b.x=lerp(1520,1120,k);
     else if(b.kind==='serpent'){b.sub=1-k;if(Math.random()<dt*20)splash(b.x+rand(-60,160),SEA_Y,4);}
     else if(b.kind==='dragon'){b.x=lerp(1500,1070,k);b.y=lerp(40,165,k);b.face=-1;}
     G.shake=Math.max(G.shake,3);if(b.intro>=1)b.invuln=false;}
   setBossTarget(b);
   if(b.intro<1)return;
-  ({kraken:updKraken,ghost:updGhost,serpent:updSerpent,dragon:updDragon,crab:updCrab})[b.kind](b,dt);}
+  ({kraken:updKraken,ghost:updGhost,serpent:updSerpent,dragon:updDragon,crab:updCrab,cthulhu:updCthulhu})[b.kind](b,dt);}
 function slamUpdate(b,dt,dmg,col){
   if(b.atk){b.atk.t+=dt;if(!b.atk.hit&&b.atk.t>=1.05){b.atk.hit=true;damageShip(bossDmg(dmg),b.atk.x,DECK_Y-60);stunNear(b.atk.x,1.5,55);G.shake=16;explosion(b.atk.x,DECK_Y+G.bob-6,70,col);splash(b.atk.x,SEA_Y,14);sfx('boom');}
     if(b.atk.t>=1.6)b.atk=null;}}
@@ -2108,6 +2112,71 @@ function updDragon(b,dt){
   const px=640+430*Math.cos(b.pt*.35),py=165+Math.sin(b.pt*.7)*45;b.x=lerp(b.x,px,Math.min(1,dt*3));b.y=lerp(b.y,py,Math.min(1,dt*3));
   if(b.breath>0)b.face=b.bx>b.x?1:-1;else b.face=-Math.sin(b.pt*.35)<=0?-1:1;
   if(Math.random()<dt*8)P({type:'glow',x:b.x+rand(-60,60),y:b.y+rand(-20,30),vy:rand(20,60),size:rand(3,6),color:'#ffb13d',life:.8});}
+// ---------------- CTHULHU (son boss, 30. level) ----------------
+function cthCols(b){const fl=b.flash>0,ph2=b.hp<b.maxHp*.5;return {fl,ph2,skin:fl?'#fff':'#3f7a5e',dark:fl?'#fff':'#12281f',mid:fl?'#fff':'#24483a',hi:fl?'#fff':'#7fbf96',eye:ph2?'#ff3b3b':'#d0ff3d',wing:fl?'#fff':'#0c1a15'};}
+function drawCthulhu(c,b){
+  const x=b.x,by=SEA_Y+40+(1-b.rise)*460+Math.sin(b.t*1.1)*6;b.by=by;const K=cthCols(b),wo=(K.ph2?1:.6)+Math.sin(b.t*1.4)*.05;
+  // kanatlar
+  for(const s of [-1,1]){c.save();c.translate(x+s*70,by-280);c.scale(s,1);c.rotate(-.15-wo*.3);
+    c.fillStyle=K.wing;c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(150*wo+60,-190,290*wo+50,-150);
+    c.quadraticCurveTo(250*wo+20,-60,230*wo+30,0);c.quadraticCurveTo(180*wo,-10,160*wo+10,50);c.quadraticCurveTo(120*wo,20,100*wo+10,90);c.quadraticCurveTo(60,50,10,60);c.closePath();c.fill();
+    c.strokeStyle=K.mid;c.lineWidth=7;c.lineCap='round';for(const [tx,ty] of [[290*wo+50,-150],[230*wo+30,0],[160*wo+10,50],[100*wo+10,90]])line(c,0,0,tx,ty);
+    c.strokeStyle=K.hi;c.lineWidth=1.5;for(const [tx,ty] of [[290*wo+50,-150],[230*wo+30,0]])line(c,0,0,tx,ty);c.restore();}
+  // omuzlar ve gövde
+  let g=c.createLinearGradient(x-150,0,x+150,0);g.addColorStop(0,K.dark);g.addColorStop(.5,K.skin);g.addColorStop(1,K.dark);c.fillStyle=g;
+  c.beginPath();c.moveTo(x-170,by);c.quadraticCurveTo(x-190,by-150,x-110,by-215);c.quadraticCurveTo(x,by-250,x+110,by-215);c.quadraticCurveTo(x+190,by-150,x+170,by);c.closePath();c.fill();
+  if(!K.fl){c.fillStyle='rgba(10,20,15,.35)';for(const [dx,dy,r] of [[-80,-140,14],[60,-160,10],[100,-90,16],[-120,-70,12],[10,-110,8]]){c.beginPath();c.ellipse(x+dx,by+dy,r*1.3,r,0,0,TAU);c.fill();}}
+  // kollar: pençeli eller suya dayanır
+  for(const s of [-1,1]){const hx=x+s*230,hy=SEA_Y-8+Math.sin(b.t*1.6+s)*6;c.strokeStyle=K.mid;c.lineWidth=34;c.lineCap='round';c.beginPath();c.moveTo(x+s*130,by-180);c.quadraticCurveTo(x+s*220,by-200,hx,hy-30);c.stroke();
+    c.fillStyle=K.skin;c.beginPath();c.ellipse(hx,hy-24,30,18,0,0,TAU);c.fill();c.fillStyle=K.dark;for(let i=0;i<4;i++){const fx=hx-24+i*16;c.beginPath();c.moveTo(fx-5,hy-16);c.lineTo(fx+s*3,hy+12);c.lineTo(fx+5,hy-16);c.closePath();c.fill();}}
+  // kafa
+  const hy=by-310;g=c.createRadialGradient(x-30,hy-60,10,x,hy,150);g.addColorStop(0,K.hi);g.addColorStop(.5,K.skin);g.addColorStop(1,K.dark);c.fillStyle=g;
+  c.beginPath();c.ellipse(x,hy,100,122,0,0,TAU);c.fill();
+  if(!K.fl){c.strokeStyle='rgba(10,30,20,.45)';c.lineWidth=3;for(let i=0;i<5;i++){c.beginPath();c.ellipse(x,hy-30+i*8,70-i*6,90-i*10,0,Math.PI*1.15,Math.PI*1.85);c.stroke();}
+    c.fillStyle='rgba(180,255,200,.18)';for(const [dx,dy,r] of [[-40,-80,9],[30,-95,6],[55,-50,10],[-60,-30,7]])circle(c,x+dx,hy+dy,r);}
+  // kaş çıkıntısı
+  c.fillStyle=K.dark;c.beginPath();c.moveTo(x-78,hy+8);c.quadraticCurveTo(x,hy-30,x+78,hy+8);c.quadraticCurveTo(x,hy-6,x-78,hy+8);c.fill();
+  // gözler
+  const gz=b.gaze>0?Math.min(1,b.gaze/.6):0,bl=(b.t%5)<.12?.15:1;
+  for(const s of [-1,1]){const ex=x+s*40,ey=hy+16;c.globalCompositeOperation='lighter';glow(c,ex,ey,40+gz*50,K.eye,.55+gz*.4);c.globalCompositeOperation='source-over';
+    c.fillStyle=K.eye;c.beginPath();c.ellipse(ex,ey,17,10*bl,s*.25,0,TAU);c.fill();c.fillStyle='#050805';c.beginPath();c.ellipse(ex,ey,3,9*bl,0,0,TAU);c.fill();}
+  c.globalCompositeOperation='lighter';for(const [dx,dy] of [[-70,-10],[70,-10],[-20,-40],[22,-44]])glow(c,x+dx,hy+dy,10,K.eye,.5);c.globalCompositeOperation='source-over';
+  c.fillStyle=K.eye;for(const [dx,dy] of [[-70,-10],[70,-10],[-20,-40],[22,-44]])circle(c,x+dx,hy+dy,3);
+  // yüz dokunaçları (sakal)
+  for(let i=0;i<9;i++){const u=i/8,bx=x-70+u*140,sw=Math.sin(b.t*1.6+i*1.3),len=110+Math.sin(i*2.1)*30+(i===4?40:0);
+    tentacle(c,[bx,hy+40],[bx+sw*30+(u-.5)*40,hy+40+len],[bx+(u-.5)*60-sw*20,hy+40+len*.5],16-Math.abs(u-.5)*8,K.fl,[K.skin,K.mid,'#b7ffcf']);}
+  if(K.ph2&&!K.fl){c.globalCompositeOperation='lighter';glow(c,x,hy,220,'#9cff5a',.12+.06*Math.sin(b.t*4));c.globalCompositeOperation='source-over';}}
+function drawCthulhuFront(c,b){if(b.dying)return;
+  if(b.atk){const a=b.atk,base=[b.x-40,b.by-240],tip=slamTip(b,a,b.x-160);slamWarn(c,a);tentacle(c,base,tip,[(base[0]+tip[0])/2+60,Math.min(base[1],tip[1])-140],44,b.flash>0,['#3f7a5e','#24483a','#b7ffcf']);}
+  if(b.gaze>.6&&b.gaze<2.3){const gx=b.gx,gy=DECK_Y+G.bob-14,hy=b.by-310+16,K=cthCols(b);c.globalCompositeOperation='lighter';c.lineCap='round';
+    for(const s of [-1,1]){const ex=b.x+s*40;c.strokeStyle=rgba(K.eye,.35);c.lineWidth=22;line(c,ex,hy,gx+s*10,gy);c.strokeStyle=rgba('#ffffff',.85);c.lineWidth=4;line(c,ex,hy,gx+s*10,gy);}
+    glow(c,gx,gy,90,K.eye,.8);c.strokeStyle=rgba(K.eye,.8);c.lineWidth=4;c.beginPath();c.ellipse(gx,gy+8,56,13,0,0,TAU);c.stroke();c.globalCompositeOperation='source-over';}
+  else if(b.gaze>0&&b.gaze<=.6){c.globalCompositeOperation='lighter';c.strokeStyle=rgba('#d0ff3d',.4+.4*Math.sin(G.vt*30));c.lineWidth=3;c.setLineDash([10,8]);line(c,SLOT_X[0]-40,DECK_Y+G.bob-4,SLOT_X[4]+40,DECK_Y+G.bob-4);c.setLineDash([]);c.globalCompositeOperation='source-over';}}
+function updCthulhu(b,dt){
+  const ph2=b.hp<b.maxHp*.5;
+  if(ph2&&!b.awake){b.awake=1;stamp('UYANDI',640,220,120,'#9cff5a',0,{rot:0,shake:26,life:2});stamp('DELİLİK BAŞLIYOR',640,320,34,'#d0ff3d',.4,{rot:0,shake:0,life:1.8});G.flash=.6;G.flashCol='#0a2a14';G.shake=24;sfx('leviRoar');sfx('endDrone');}
+  b.atkCd-=dt;if(!b.atk&&b.atkCd<=0){b.atk={t:0,x:pick(SLOT_X)+rand(-30,30),hit:false};b.atkCd=ph2?rand(2.4,3.1):rand(3.3,4.3);}
+  slamUpdate(b,dt,14,'#9cff5a');
+  if(b.gaze>0){b.gaze+=dt;const g=b.gaze;
+    if(g>.6&&g<2.3){const k=(g-.6)/1.7;b.gx=lerp(b.g0,b.g1,eIO(k));stunNear(b.gx,.9,55);G.hp-=bossDmg(4)*G.m.armor*dt;G.hpFlash=Math.max(G.hpFlash,.25);if(G.hp<=0)defeat();
+      if(Math.random()<dt*30)P({type:'spark',x:b.gx+rand(-30,30),y:DECK_Y+G.bob-14,vx:rand(-200,200),vy:-rand(80,260),size:2.5,color:pick(['#d0ff3d','#ffffff','#9cff5a']),life:.4,g:400});
+      if(!b.gs){b.gs=1;sfx('zap');sfx('whisper');}}
+    if(g>=2.5){b.gaze=0;b.gs=0;}}
+  else{b.gazeCd=(b.gazeCd===undefined?6:b.gazeCd)-dt;if(b.gazeCd<=0){b.gazeCd=ph2?7:9.5;b.gaze=.001;const L2R=Math.random()<.5;b.g0=L2R?SLOT_X[0]-40:SLOT_X[4]+40;b.g1=L2R?SLOT_X[4]+40:SLOT_X[0]-40;b.gx=b.g0;
+    floatText(b.tx,b.ty-150,'DELİRTİCİ BAKIŞ','#d0ff3d',26,true);sfx('whisper');}}
+  b.atk2-=dt;if(b.atk2<=0){b.atk2=ph2?2.6:3.6;const x0=b.x,y0=b.by-330;sfx('whisper');P({type:'glow',x:x0,y:y0,size:80,color:'#b46bff',life:.3});
+    for(let k=0;k<(ph2?5:3);k++)G.eprojs.push({x0,y0,x1:pick(SLOT_X)+rand(-50,50),y1:DECK_Y-10,x:x0,y:y0,t:-k*.14,T:1.15,h:190+k*18,dmg:bossDmg(3),col:'#b46bff'});}
+  b.spawnCd-=dt;if(b.spawnCd<=0){b.spawnCd=ph2?5:6.5;for(let k=0;k<3;k++){spawnSwim(1,b.x-200-k*30);splash(b.x-200-k*30,SEA_Y,8);}if(Math.random()<.5){spawnSwim(-1);}}
+  if(Math.random()<dt*.35)sfx('whisper');}
+function drawMadness(c){const b=G.boss;if(!b||b.kind!=='cthulhu'||G.mode!=='play')return;const a=Math.min(1,b.intro*1.3)*(b.dying?Math.max(0,1-b.dying/2):1)*(b.hp<b.maxHp*.5?1:.65);if(a<=0)return;
+  c.save();const g=c.createRadialGradient(SW/2,SH/2,Math.min(SW,SH)*.3,SW/2,SH/2,Math.max(SW,SH)*.75);g.addColorStop(0,'rgba(0,20,10,0)');g.addColorStop(1,`rgba(10,40,20,${.55*a})`);c.fillStyle=g;c.fillRect(0,0,SW,SH);
+  c.fillStyle=`rgba(4,14,9,${.75*a})`;const Rs=Math.min(SW,SH);
+  for(const [cx,cy,dir] of [[0,SH,-.6],[SW,SH,-2.5],[0,0,.7],[SW,0,2.4]])for(let i=0;i<3;i++){const L=Rs*(.28+i*.07)+Math.sin(G.vt*1.3+i+cx)*Rs*.03,an=dir+(i-1)*.35+Math.sin(G.vt*.9+i*2)*.12;
+    c.beginPath();const w=Rs*.035*(1-i*.2);c.moveTo(cx+Math.cos(an+1.57)*w,cy+Math.sin(an+1.57)*w);const mx=cx+Math.cos(an)*L*.5+Math.cos(an+1.57)*Math.sin(G.vt*1.7+i)*Rs*.05,my=cy+Math.sin(an)*L*.5+Math.sin(an+1.57)*Math.sin(G.vt*1.7+i)*Rs*.05;
+    c.quadraticCurveTo(mx,my,cx+Math.cos(an)*L,cy+Math.sin(an)*L);c.quadraticCurveTo(mx,my,cx+Math.cos(an-1.57)*w,cy+Math.sin(an-1.57)*w);c.closePath();c.fill();}
+  c.restore();}
+function summonCthulhu(){if(G.mode!=='play'||G.phase!=='wave'){toast('Cthulhu için dalga başlamasını bekle');return;}if(G.boss){toast('Zaten bir boss var');return;}spawnBoss('cthulhu');}
+
 function updCrab(b,dt){
   if(b.shell>0){b.shell-=dt;if(b.shell<=0){floatText(b.x,b.by-250,'KABUK AÇILDI!','#ffd84d',26,true);sfx('shell');}}
   else{b.shellCd-=dt;if(b.shellCd<=0){b.shellCd=rand(9,11);b.shell=3;sfx('shell');G.shake=Math.max(G.shake,6);floatText(b.x,b.by-250,'KABUK KAPANDI! -%80 hasar','#c9d3de',24,true);}}
@@ -2156,7 +2225,7 @@ function updTung(b,dt){
   else if(b.trail.length)b.trail.shift();}
 function bossDying(b,dt){
   b.dying+=dt;
-  if(b.kind==='kraken'||b.kind==='crab')b.rise=Math.max(0,1-b.dying/2.4);
+  if(b.kind==='kraken'||b.kind==='crab'||b.kind==='cthulhu')b.rise=Math.max(0,1-b.dying/2.4);
   else if(b.kind==='serpent')b.sub=Math.min(1,b.dying/2.4);
   else if(b.kind==='dragon'){b.y+=dt*(40+b.dying*200);b.x+=b.face*dt*80;}
   else if(b.kind!=='tung')b.sinkY+=dt*90;
@@ -2202,7 +2271,7 @@ function bossDie(b){
   for(let i=0;i<60;i++){const a=rand(0,TAU),s=rand(200,800);P({type:i%3?'spark':'star',x:b.tx,y:b.ty,vx:Math.cos(a)*s,vy:Math.sin(a)*s,size:i%3?3:rand(6,10),color:pick([BOSS_COL[b.kind],'#ffffff','#ffd84d']),life:rand(.6,1.2),drag:2,g:200,vr:rand(-6,6)});}
   if(b.kind==='tung'){const g=Math.round(250+G.level*25);G.gold+=g;G.tungKills++;bossKeys(2);if(G.endless){save.pearls+=40;G.runP+=40;writeSave();}coinsFly(b.tx,b.ty,18);woodChips(b.tx,b.ty,30,420);sfx('tung3');
     stamp('TUNG TUNG',640,230,92,'#ffb347',.1,{shake:10,life:2.2});stamp('YENİLDİ!',640,330,110,'#7cf38a',.45,{shake:16,snd:'victory',life:2.2});stamp(`+${g} altın · +40 İnci · +2 🔑`,640,420,34,'#ffe45c',.8,{rot:0,shake:0,life:2});return;}
-  const g=Math.round(150+G.level*20);G.gold+=g;bossKeys(5);coinsFly(b.tx,b.ty,12);banner('BOSS YENİLDİ!','+'+g+' altın · +5 🔑','#ffd84d',2.2,240);
+  const g=Math.round(150+G.level*20),bk=b.kind==='cthulhu'?10:5;G.gold+=g;bossKeys(bk);coinsFly(b.tx,b.ty,12);banner(b.kind==='cthulhu'?'CTHULHU UYUTULDU!':'BOSS YENİLDİ!','+'+g+' altın · +'+bk+' 🔑','#ffd84d',2.2,240);
   for(const e of G.enemies)if(e.alive&&e.ghost)dealDamage(e,e.hp+1,{noText:true,crit:false});}
 function coinsFly(wx,wy,n){const s=w2s(wx,wy);for(let i=0;i<n;i++)G.coins.push({x:s.x+rand(-8,8),y:s.y+rand(-8,8),vx:rand(-140,140),vy:rand(-260,-90),t:-i*.04,sx:0,sy:0});}
 function updCoins(dt){if(!G.coins.length)return;const r=$('goldIco').getBoundingClientRect(),tx=r.left+r.width/2,ty=r.top+r.height/2;
@@ -4291,7 +4360,8 @@ window.addEventListener('keydown',e=>{
   else if(e.key==='k'||e.key==='K'){unlockAllSkins();}
   else if((e.key==='m'||e.key==='M')&&G.mode==='play'){G.gold+=1000;toast('Test: +1000 altın');}
   else if(e.key==='j'||e.key==='J'){addTestKeys();}
-  else if(e.key==='o'||e.key==='O'){cycleEndForce();}});
+  else if(e.key==='o'||e.key==='O'){cycleEndForce();}
+  else if(e.key==='c'||e.key==='C'){summonCthulhu();}});
 function cycleEndForce(){const ends=TW_BY_R[6];G.oIdx=((G.oIdx===undefined?-1:G.oIdx)+1)%ends.length;G.forceT=ends[G.oIdx];G.force=6;sfx('glitch');toast('Test: sıradaki kutu '+TW[G.forceT].name);}
 // Mobil: menüde, lobide veya maç içinde ekrana parmakla görünmez bir "O" (daire) çizince sıradaki kutu THE END olur
 const GS={pts:null,trail:null,trailT:0,ok:0,swallow:false};
@@ -4305,6 +4375,7 @@ document.addEventListener('pointermove',e=>{const P_=GS.pts;if(!P_)return;const 
 document.addEventListener('pointerup',e=>{const P_=GS.pts;GS.pts=null;if(!P_)return;let len=0;for(let i=1;i<P_.length;i++)len+=Math.hypot(P_[i][0]-P_[i-1][0],P_[i][1]-P_[i-1][1]);
   if(len>40){GS.swallow=true;setTimeout(()=>{GS.swallow=false;},400);}if(isCircleGesture(P_)){GS.ok=1;auInit();cycleEndForce();}},true);
 document.addEventListener('pointercancel',()=>{const P_=GS.pts;GS.pts=null;if(P_&&isCircleGesture(P_)){auInit();cycleEndForce();}},true);
+{let taps=0,tt=0;document.querySelector('.lvlchip').addEventListener('pointerdown',e=>{e.stopPropagation();const n=performance.now();taps=n-tt<650?taps+1:1;tt=n;if(taps>=5){taps=0;auInit();summonCthulhu();}});}
 // yedek yol: maç içinde altın sayacına 5 kez hızlıca dokun
 {let taps=0,tt=0;$('goldChip').addEventListener('pointerdown',e=>{e.stopPropagation();const n=performance.now();taps=n-tt<650?taps+1:1;tt=n;if(taps>=5){taps=0;auInit();cycleEndForce();}});}
 document.addEventListener('click',e=>{if(GS.swallow){e.stopPropagation();e.preventDefault();GS.swallow=false;}},true);
