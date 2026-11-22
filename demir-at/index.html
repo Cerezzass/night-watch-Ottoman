@@ -317,7 +317,6 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
     <button class="btn big" id="bPlay">OYNA</button>
     <div class="row">
       <button class="btn small dark" id="bSound">SES: AÇIK</button>
-      <button class="btn small dark" id="bReset">İLERLEMEYİ SIFIRLA</button>
     </div>
   </div>
 </div>
@@ -5310,7 +5309,7 @@ function toggleMute(){save.muted=!save.muted;writeSave();if(AU.master)AU.master.
 $('bPlay').onclick=()=>{auInit();sfx('click');enterLobby();};
 $('bSound').onclick=()=>{auInit();toggleMute();};
 $('bMute').onclick=e=>{e.stopPropagation();auInit();toggleMute();};
-$('bReset').onclick=()=>{const b=$('bReset');
+if($('bReset'))$('bReset').onclick=()=>{const b=$('bReset');
   if(!b.dataset.arm){b.dataset.arm='1';b.textContent='EMİN MİSİN? TEKRAR BAS';clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.arm;b.textContent='İLERLEMEYİ SIFIRLA';},2500);return;}
   clearTimeout(b._t);delete b.dataset.arm;b.textContent='İLERLEMEYİ SIFIRLA';
   save.level=1;save.pearls=0;save.up={income:0,damage:0,luck:0};save.ship={hp:0,crew:0};save.skin='klasik';save.skins=['klasik'];save.keys=0;save.bestWave=0;save.crewInv=[];save.crewEq={wep:null,skill:null,style:null};writeSave();toast('İlerleme sıfırlandı');};
