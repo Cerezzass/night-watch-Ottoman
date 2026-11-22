@@ -883,6 +883,7 @@ const sellVal=tw=>RAR[tw.r].sell*SELL_M[tw.star-1]*(1+(tw.stack||0));
 const mkTw=(t,star)=>({t,r:TW[t].r,star:star||1});
 function towerStats(tw){const d=TW[tw.t],s=tw.star-1,cont=d.rate===0,bf=(tw.buffR||1)*((G.kpull||0)>.4?.75:1)*(G.rallyT>0?G.rallyM:1);return {dmg:d.dmg*STAR_M[s]*dmgMult()*setDmg(tw)*(cont?G.m.rate*bf:1),rate:d.rate*STAR_R[s]*G.m.rate*bf,range:d.range*(1+.05*s)*G.m.range*(G.weather==='sis'?.75:1)*(G.inkT>0?.7:1)};}
 function dpsOf(tw){const st=towerStats(tw),d=TW[tw.t],k=d.kind;
+  if(GOD_K.has(k))return godDps(tw,st,d);
   if(k==='zap')return st.dmg*st.rate*2.95;if(k==='beam')return st.dmg*1.8;if(k==='void')return st.dmg*st.rate+(st.dmg*5*2.4+st.dmg*12)/4.5;
   if(k==='ball'||k==='meteor')return st.dmg*st.rate*(d.splash>100?2.4:1.6);if(k==='multi')return st.dmg*st.rate*(d.n+tw.star-1);if(k==='thunder')return st.dmg*st.rate*(d.n+tw.star-1)*1.3;
   if(k==='prism')return st.dmg*(d.n+tw.star-1);if(k==='flame')return st.dmg*2.5;if(k==='poison')return st.dmg*st.rate+d.pdps*STAR_M[tw.star-1]*dmgMult();if(k==='cloud')return st.dmg*2.6;
@@ -946,7 +947,7 @@ function buildIcons(){for(let t=0;t<TW.length;t++){const s=document.createElemen
 // =====================================================================
 let EID=0,TID=0;
 const G={mode:'menu',phase:'',pt:0,level:1,wave:0,waves:5,gold:100,goldAcc:0,hp:100,hpMax:100,
-  sk:[],divers:[],enemies:[],boats:[],projs:[],eprojs:[],parts:[],floats:[],arcs:[],sings:[],coins:[],fw:[],merges:[],clouds:[],tents:[],rifts:[],novas:[],endWaves:[],sucks:[],allies:[],whirls:[],orbs:[],consts:[],slashes:[],aFx:[],rewindT:0,e2:[],e2seq:null,tstop:null,darkMusic:false,e2k:null,e3:[],mines:[],lava:[],crewGear:{wep:null,skill:null,style:null},crewT:3,shipType:'normal',shipMorph:0,endSeq:null,endDark:0,
+  sk:[],gk:[],divers:[],enemies:[],boats:[],projs:[],eprojs:[],parts:[],floats:[],arcs:[],sings:[],coins:[],fw:[],merges:[],clouds:[],tents:[],rifts:[],novas:[],endWaves:[],sucks:[],allies:[],whirls:[],orbs:[],consts:[],slashes:[],aFx:[],rewindT:0,e2:[],e2seq:null,tstop:null,darkMusic:false,e2k:null,e3:[],mines:[],lava:[],crewGear:{wep:null,skill:null,style:null},crewT:3,shipType:'normal',shipMorph:0,endSeq:null,endDark:0,
   later:[],stamps:[],focus:null,lbox:0,slowT:0,hitstop:0,m:newMods(),augs:[],augHp:0,augOpen:false,augPicked:false,stormT:3,forceTung:false,tungKills:0,
   boss:null,queue:[],wt:0,scroll:0,spd:0,bob:0,tilt:0,sink:0,sinkTilt:0,sail:.3,
   anc:{y:1},shake:0,shx:0,shy:0,flash:0,flashCol:'#ffffff',hpFlash:0,
@@ -2187,7 +2188,7 @@ function render(){
   const c=ctx;c.setTransform(1,0,0,1,0,0);
   const a=s2w(0,0),b=s2w(SW,SH);WL=a.x;WT=a.y;WR=b.x;WB=b.y;
   worldT(c);
-  drawSky(c);drawWeatherBack(c);drawSea(c);drawEnd2Back(c);drawBossBack(c);drawStarBack(c);drawWhirls(c,true);
+  drawSky(c);drawWeatherBack(c);drawGodSky(c);drawSea(c);drawEnd2Back(c);drawBossBack(c);drawStarBack(c);drawWhirls(c,true);
   for(const bt of G.boats){for(const e of bt.crew)if(e.alive&&e.state==='boat')drawEnemy(c,e);drawBoat(c,bt);}
   drawDivers(c);for(const e of G.enemies)if(e.alive&&e.state==='raft')drawRaft(c,e);
   for(const e of G.enemies)if(e.alive&&e.state==='swim')drawEnemy(c,e);
@@ -2200,7 +2201,7 @@ function render(){
   for(const e of G.enemies)if(e.alive&&(e.state==='pulled'||e.state==='fall'||e.state==='fly'))drawEnemy(c,e);
   for(const a of G.allies)if(a.alive&&a.state==='jump')drawAlly(c,a);
   drawBossFront(c);drawTents(c);drawEnd2Sea(c);
-  drawFrontWater(c);drawEnd2Under(c);drawE3Under(c);drawTeleport(c);drawClouds(c);drawSings(c);drawExtra(c);drawNewFx(c);drawAnimeFx(c);drawEnd2Front(c);drawE3Front(c);drawWeatherFront(c);drawMBFx(c);drawAtmosFront(c);drawStarFront(c);drawCapAim(c);drawTowerFx(c);drawSucks(c);drawProjs(c);drawParts(c,G.parts);drawFloats(c);
+  drawFrontWater(c);drawEnd2Under(c);drawE3Under(c);drawTeleport(c);drawClouds(c);drawSings(c);drawExtra(c);drawNewFx(c);drawAnimeFx(c);drawEnd2Front(c);drawE3Front(c);drawWeatherFront(c);drawMBFx(c);drawGodFront(c);drawAtmosFront(c);drawStarFront(c);drawCapAim(c);drawTowerFx(c);drawSucks(c);drawProjs(c);drawParts(c,G.parts);drawFloats(c);
   if(G.theme.rain){c.strokeStyle='rgba(190,210,235,.35)';c.lineWidth=1.3;c.beginPath();const sw=WR-WL+200,sh=WB-WT+100;for(let i=0;i<150;i++){const x=WL-100+((i*137.5+G.vt*120)%sw),y=WT-50+((i*311.7+G.vt*900)%sh);c.moveTo(x,y);c.lineTo(x-7,y+20);}c.stroke();}
   // screen fx
   c.setTransform(DPR,0,0,DPR,0,0);
@@ -2646,6 +2647,7 @@ function fire(tw,i,tgt,st,mx,my){
 // =====================================================================
 function fireExtra(tw,tgt,st,d,mx,my,a){
   const kind=d.kind,ca=Math.cos(a),sa=Math.sin(a);
+  if(GOD_K.has(kind))return godFire(tw,tgt,st,d,mx,my,a);
   if(kind==='gust'){const R=st.range;
     for(const e of G.enemies){if(!e.alive)continue;if(Math.hypot(e.tx-mx,e.ty-my)<R+e.rad){dealDamage(e,st.dmg,{col:'#c9fff0'});if(e.alive)knock(e,Math.sign(e.tx-mx)||1);}}
     const b=G.boss;if(b&&b.alive&&!b.invuln&&Math.hypot(b.tx-mx,b.ty-my)<R+b.rad)dealDamage(b,st.dmg,{col:'#c9fff0'});
@@ -4326,6 +4328,225 @@ function drawAtmosFront(c){if(!HQ())return;const k=thKind(),t=G.vt,W=WR-WL+40,H=
   c.globalCompositeOperation='source-over';
   const top=k==='day'?'rgba(255,250,230,.05)':k==='sunset'?'rgba(255,160,90,.07)':k==='night'?'rgba(60,90,200,.07)':k==='storm'?'rgba(60,80,100,.08)':'rgba(120,20,30,.07)',g=c.createLinearGradient(0,WT,0,WB);
   g.addColorStop(0,top);g.addColorStop(.5,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,20,.1)');c.fillStyle=g;c.fillRect(WL-20,WT-20,WR-WL+40,WB-WT+40);c.restore();}
+// =====================================================================
+//  YENİ GODLY KULELER: Üç Dişli · İlahi Terazi · Kutsal Çan · Melek Ordusu · Hilal Yayı · Güneş Arabası
+// =====================================================================
+const GODLY_NEW=[
+  {r:4,name:'Deniz Tanrısının Üç Dişlisi',desc:'Hattı delip geri dönen dev üç dişli fırlatır. Her 3. atışta dev gelgit dalgası çağırır.',kind:'trident',dmg:260,rate:.6,range:950,muz:96,sy:-134},
+  {r:4,name:'İlahi Terazi',desc:'En güçlü düşmanları tartar; ağır basana yargı sütunu iner, canının %8\'i kadar ek hasar verir.',kind:'scales',dmg:220,rate:.5,range:1100,muz:92,sy:-130},
+  {r:4,name:'Kutsal Çan',desc:'Çan çalar; tüm ekrana yayılan ışık halkaları herkese vurur ve sersemletir.',kind:'bell',dmg:200,rate:.32,range:1400,muz:96,sy:-142},
+  {r:4,name:'Melek Ordusu',desc:'Gökten mızraklı melek savaşçılar iner, 8 sn savaşıp göğe döner.',kind:'angels',dmg:110,rate:.2,range:1100,n:2,muz:80,sy:-120},
+  {r:4,name:'Hilal Yayı',desc:'Hilal oklar vurunca 3\'e bölünür. Ara ara dolunay doğar ve ok yağmuru başlar.',kind:'moonbow',dmg:170,rate:1,range:950,muz:68,sy:-118},
+  {r:4,name:'Güneş Arabası',desc:'Ateş atlı altın araba gökten süzülür, yolundakileri kavurur ve denizde yanan iz bırakır.',kind:'chariot',dmg:420,rate:.3,range:1400,muz:74,sy:-124},
+];
+for(const d of GODLY_NEW){TW.push(d);TW_BY_R[4].push(TW.length-1);}
+{const A=ACH.find(a=>a.id==='t4');if(A)A.n=TW.length;}
+const GOD_K=new Set(GODLY_NEW.map(d=>d.kind));
+HEAD.push(
+  // Üç Dişli
+  (c,t,ang,rec,col)=>{c.fillStyle='#2f4d5c';rr(c,-18,-28,36,12,5);c.fill();c.fillStyle='#4f7f90';rr(c,-13,-40,26,14,5);c.fill();
+    ADDC(c);glow(c,0,-36,40,'#3dd9ff',.5);SRC(c);c.strokeStyle=rgba('#9fefff',.6);c.lineWidth=2;c.beginPath();c.ellipse(0,-46,24,6,0,0,TAU);c.stroke();
+    for(let i=0;i<5;i++){const a=t*2+i*TAU/5;c.fillStyle='#bff4ff';circle(c,Math.cos(a)*24,-46+Math.sin(a)*6,2);}
+    const oy=-50+Math.sin(t*1.8)*3-rec*6;c.save();c.translate(0,oy);c.rotate(Math.sin(t*1.2)*.06+rec*.3);
+    c.fillStyle='#c9961f';c.fillRect(-2.6,-70,5.2,72);c.fillStyle='#fff1b0';c.fillRect(-1,-70,1.6,72);c.fillStyle='#ffd84d';c.beginPath();c.moveTo(-15,-70);c.lineTo(15,-70);c.lineTo(12,-63);c.lineTo(-12,-63);c.closePath();c.fill();
+    for(const x of [-12,0,12]){c.beginPath();c.moveTo(x-3,-70);c.lineTo(x,x===0?-98:-90);c.lineTo(x+3,-70);c.closePath();c.fill();if(x){c.beginPath();c.moveTo(x,-84);c.lineTo(x+Math.sign(x)*6,-80);c.lineTo(x,-77);c.closePath();c.fill();}}
+    ADDC(c);glow(c,0,-82,30,'#7fffe6',.6+.2*Math.sin(t*5));SRC(c);c.restore();},
+  // İlahi Terazi
+  (c,t,ang,rec,col)=>{c.fillStyle='#ece6da';c.fillRect(-7,-82,14,64);c.fillStyle='#d6cfc0';for(const x of [-4,0,4])c.fillRect(x-.6,-80,1.2,60);
+    c.fillStyle='#d4a72c';rr(c,-16,-26,32,8,3);c.fill();rr(c,-12,-88,24,7,3);c.fill();
+    const tilt=Math.sin(t*1.3)*.16+rec*.3;c.save();c.translate(0,-94);c.rotate(tilt);c.strokeStyle='#ffd84d';c.lineWidth=4;line(c,-34,0,34,0);c.fillStyle='#ffd84d';circle(c,0,0,5);
+    for(const s of [-1,1]){const px=s*32;c.strokeStyle='rgba(255,220,120,.85)';c.lineWidth=1.2;line(c,px,0,px-9,24);line(c,px,0,px+9,24);
+      c.save();c.translate(px,26);c.rotate(-tilt);c.fillStyle='#e8b84a';c.beginPath();c.moveTo(-13,0);c.quadraticCurveTo(0,11,13,0);c.closePath();c.fill();c.restore();}
+    c.restore();ADDC(c);glow(c,0,-108,24,'#fff1b0',.85);SRC(c);c.fillStyle='#fffaf0';c.beginPath();c.moveTo(0,-120);c.lineTo(6,-108);c.lineTo(0,-98);c.lineTo(-6,-108);c.closePath();c.fill();},
+  // Kutsal Çan
+  (c,t,ang,rec,col)=>{c.fillStyle='#ece6da';c.fillRect(-27,-100,8,82);c.fillRect(19,-100,8,82);c.beginPath();c.moveTo(-29,-98);c.quadraticCurveTo(0,-132,29,-98);c.lineTo(29,-92);c.quadraticCurveTo(0,-122,-29,-92);c.closePath();c.fill();
+    c.fillStyle='#d4a72c';c.fillRect(-31,-24,62,7);c.beginPath();c.moveTo(-4,-127);c.lineTo(0,-140);c.lineTo(4,-127);c.closePath();c.fill();
+    const sw=Math.sin(t*1.5)*.05+Math.sin(t*14)*.5*rec;c.save();c.translate(0,-108);c.rotate(sw);const g=c.createLinearGradient(-20,0,20,0);g.addColorStop(0,'#a8741c');g.addColorStop(.45,'#ffe27a');g.addColorStop(1,'#a8741c');c.fillStyle=g;
+    c.beginPath();c.moveTo(-6,0);c.quadraticCurveTo(-8,8,-12,22);c.quadraticCurveTo(-14,32,-21,39);c.lineTo(21,39);c.quadraticCurveTo(14,32,12,22);c.quadraticCurveTo(8,8,6,0);c.closePath();c.fill();
+    c.fillStyle='#ffd84d';c.fillRect(-22,37,44,4);c.fillStyle='#7a4a0a';circle(c,Math.sin(t*14)*rec*5,44,4.2);c.restore();
+    if(rec>.05){ADDC(c);glow(c,0,-84,70,'#fff1b0',.65*rec);SRC(c);}},
+  // Melek Ordusu
+  (c,t,ang,rec,col)=>{c.fillStyle='#ece6da';rr(c,-16,-34,32,18,4);c.fill();c.fillStyle='#d4a72c';c.fillRect(-18,-36,36,4);
+    for(const s of [-1,1]){c.save();c.translate(s*14,-42);c.scale(s,1);c.fillStyle='#fffaf0';for(let i=0;i<4;i++){c.beginPath();c.ellipse(9+i*5,-8-i*6,10-i,3.5,-.7-i*.12,0,TAU);c.fill();}c.restore();}
+    const oy=-80+Math.sin(t*1.6)*3;ADDC(c);glow(c,0,oy,48+rec*30,'#fff1b0',.5+.2*Math.sin(t*3)+rec*.3);c.fillStyle=rgba('#fffbe6',.55);c.beginPath();c.ellipse(0,oy,15,22,0,0,TAU);c.fill();SRC(c);
+    c.strokeStyle='#ffd84d';c.lineWidth=4;c.beginPath();c.ellipse(0,oy,17,24,0,0,TAU);c.stroke();c.strokeStyle='#fff6c8';c.lineWidth=1.4;c.stroke();
+    for(let i=0;i<6;i++){const a=t*1.5+i*TAU/6;c.fillStyle='#fff1b0';circle(c,Math.cos(a)*23,oy+Math.sin(a)*29,1.8);}},
+  // Hilal Yayı
+  (c,t,ang,rec,col)=>{c.fillStyle='#1d2a5a';rr(c,-14,-36,28,20,5);c.fill();c.fillStyle='#c9d3ff';for(let i=0;i<4;i++)circle(c,-8+i*5.5,-28+Math.sin(i*2)*3,1.1);
+    c.save();c.translate(0,-62);c.rotate(ang);const pull=rec*6;ADDC(c);glow(c,0,0,46,'#cfe0ff',.45);SRC(c);
+    c.strokeStyle='#eef3ff';c.lineWidth=5;c.lineCap='round';c.beginPath();c.arc(4,0,30,-1.25,1.25);c.stroke();c.strokeStyle='#9aa8dc';c.lineWidth=2;c.beginPath();c.arc(1,0,28,-1.2,1.2);c.stroke();
+    const ex=4+30*Math.cos(1.25),ey=30*Math.sin(1.25);c.strokeStyle=rgba('#dfe9ff',.9);c.lineWidth=1.4;c.beginPath();c.moveTo(ex,-ey);c.lineTo(-6-pull,0);c.lineTo(ex,ey);c.stroke();
+    c.fillStyle='#ffffff';c.beginPath();c.arc(14-pull,0,7,-1.9,1.9);c.arc(10-pull,0,5.5,1.7,-1.7,true);c.closePath();c.fill();c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=1.5;line(c,-6-pull,0,10-pull,0);
+    ADDC(c);glow(c,14-pull,0,14,'#ffffff',.8);SRC(c);c.restore();},
+  // Güneş Arabası
+  (c,t,ang,rec,col)=>{c.fillStyle='#6b3a12';rr(c,-16,-32,32,16,4);c.fill();c.fillStyle='#d4a72c';c.fillRect(-18,-34,36,4);const oy=-72;
+    ADDC(c);glow(c,0,oy,62,'#ffb13d',.6);glow(c,0,oy,28,'#fff1b0',.8);SRC(c);c.save();c.translate(0,oy);c.rotate(t*.6);c.fillStyle='#ffcf3d';
+    for(let i=0;i<12;i++){c.rotate(TAU/12);c.beginPath();c.moveTo(-4,-18);c.lineTo(0,-30-(i%2)*6);c.lineTo(4,-18);c.closePath();c.fill();}c.restore();
+    c.fillStyle='#ffe27a';circle(c,0,oy,17);c.fillStyle='#fff6d0';circle(c,-4,oy-4,7);c.strokeStyle='#8a5a10';c.lineWidth=2;c.beginPath();c.arc(0,oy,11,0,TAU);c.stroke();
+    for(let i=0;i<6;i++){const a=t*2+i*TAU/6;line(c,0,oy,Math.cos(a)*11,oy+Math.sin(a)*11);}ADDC(c);for(let i=0;i<3;i++)glow(c,-8+i*8,-38-Math.abs(Math.sin(t*9+i))*6,8,'#ff8a3c',.8);SRC(c);}
+);
+// --- set kayıtları ---
+SETS.find(s=>s.id==='sea').m.push('Deniz Tanrısının Üç Dişlisi');SETS.find(s=>s.id==='fire').m.push('Güneş Arabası');SETS.find(s=>s.id==='cosmic').m.push('Hilal Yayı');
+SETS.push({id:'holy',ico:'✨',name:'Kutsal',col:'#fff1b0',m:['Melek Kılıcı','Güneş Işını','Kutsal Çan','İlahi Terazi','Melek Ordusu','Deniz Feneri'],t:[2,4],d:['Kutsal kuleler +%20 hasar','Kutsal kuleler +%40 hasar · gemi saniyede %1 iyileşir']});
+for(const S of SETS)SETM[S.id]=new Set(S.m);
+setDmg=(f=>tw=>{let m=f(tw);const h=setLv('holy');if(h&&SETM.holy.has(TW[tw.t].name))m*=h>=2?1.4:1.2;return m;})(setDmg);
+function godDps(tw,st,d){const k=d.kind,n=(d.n||0)+tw.star-1;return k==='trident'?st.dmg*st.rate*3.5:k==='scales'?st.dmg*st.rate*3:k==='bell'?st.dmg*st.rate*6:k==='angels'?st.dmg*1.8*n*8*st.rate:k==='moonbow'?st.dmg*st.rate*2.2:st.dmg*st.rate*4;}
+function godStat(d,st,rt,rg){const k=d.kind;
+  return k==='trident'?`Üç dişli ${fmt(st.dmg)} (gidiş+dönüş) · ${rt}/sn · 3. atış gelgit`:k==='scales'?`Yargı ${fmt(st.dmg)} + canın %8'i · ${rt}/sn`:k==='bell'?`Çan halkası ${fmt(st.dmg)} + sersemletme · her ${Math.round(1/st.rate)} sn`
+   :k==='angels'?`${d.n} melek · vuruş ${fmt(st.dmg)} · 8 sn · her ${Math.round(1/st.rate)} sn`:k==='moonbow'?`Hilal ok ${fmt(st.dmg)} → 3'e bölünür · ${rt}/sn`:`Araba ${fmt(st.dmg)} + yanma · her ${Math.round(1/st.rate)} sn`;}
+// --- saldırılar ---
+function godFire(tw,tgt,st,d,mx,my,a){const k=d.kind;tw.shots=(tw.shots||0)+1;
+  if(k==='trident'){throwTrident(mx,my,a,st.dmg,st.range*1.15,1);if(tw.shots%3===0)skLater(.3,()=>godTide(tgt.tx<640?-1:1,st.dmg*1.6));return true;}
+  if(k==='scales'){godJudge(mx,my,st,2+(tw.star-1),.08);return true;}
+  if(k==='bell'){godRing(mx,my,st.dmg,.6,0);return true;}
+  if(k==='angels'){godAngels(mx,my,(d.n||2)+tw.star-1,st.dmg,8,1);return true;}
+  if(k==='moonbow'){godArrow(mx,my,tgt,st.dmg,0,0);if(tw.shots%8===0)godMoon(st.dmg,12,false);return true;}
+  if(k==='chariot'){godChariot(tgt.tx<640?-1:1,st.dmg);return true;}
+  return false;}
+const gkFoes=()=>skAll(640,400,3000);
+function throwTrident(mx,my,a,dmg,R,sc){G.gk.push({k:'trid',x:mx,y:my-40,vx:Math.cos(a)*1300,vy:Math.sin(a)*1300,dmg,R,L:0,hit:new Set(),back:false,mx,my,sc:sc||1,t:0});sfx('harpoon');sfx('splash');}
+function godTide(side,dmg){G.gk.push({k:'tide',side,x:side<0?EDGE_L-30:EDGE_R+30,t:0,dmg,hit:new Set(),bh:new Set()});sfx('rumble');sfx('splash');G.shake=Math.max(G.shake,8);}
+function godJudge(mx,my,st,n,pct,all){const a=gkFoes().sort((p,q)=>q.hp-p.hp),ts=all?a:a.slice(0,n);if(!ts.length)return false;
+  ts.forEach((e,j)=>G.gk.push({k:'judge',tgt:e,x:e.tx,y:e.ty,t:-j*(all?.05:.18),dmg:st.dmg*(j===0||all?1:.5),pct:j===0||all?pct:pct*.4,heavy:j===0||all}));sfx('holy');return true;}
+function godRing(mx,my,dmg,stun,delay){skLater(delay,()=>{G.gk.push({k:'ring',x:mx,y:my-60,t:0,R:0,dmg,stun,hit:new Set()});sfx('bell');G.shake=Math.max(G.shake,4);});}
+function godAngels(mx,my,n,dmg,life,sc){const fs=gkFoes();for(let j=0;j<n;j++){const e=fs.length?fs[j%fs.length]:null,tx=e?e.tx-(e.tx<640?-1:1)*40:rand(200,1080),ty=e?e.ty-20:SEA_Y-120;
+    G.gk.push({k:'angel',x:tx,y:Math.min(WT,0)-80-j*30,tx,ty,st:'down',t:-j*.25,life,cd:.4,tgt:e,face:e&&e.tx<tx?-1:1,dmg,sc:sc||1,atk:0,y0:Math.min(WT,0)-80-j*30});}sfx('holy');}
+function godArrow(x,y,e,dmg,gen,delay){skLater(delay,()=>{e=skAlive(e);if(!e)return;G.gk.push({k:'arrow',x,y,tgt:e,lx:e.tx,ly:e.ty,ang:Math.atan2(e.ty-y,e.tx-x),spd:gen?1100:950,dmg,gen,tr:[],life:2.5});if(!gen)sfx('bolt');});}
+function godMoon(dmg,n,blood){if(G.gk.some(q=>q.k==='moon'))return;G.gk.push({k:'moon',t:0,dur:blood?5:4,left:n,em:.6,dmg,blood,x:skSide()<0?230:1050,y:Math.max(WT,0)+120});sfx(blood?'endHum':'holy');if(blood)skTint('#2a0008',.4,5);}
+function godChariot(side,dmg,delay){skLater(delay,()=>{G.gk.push({k:'char',side,t:0,T:2.1,dmg,hit:new Set(),lx:null,x:0,y:0,ang:0});sfx('phx');sfx('roar');});}
+// --- yıldız yetenekleri ---
+Object.assign(SKL,{
+'Deniz Tanrısının Üç Dişlisi':[
+  {n:'Gelgit',d:'İki yanda birden dev gelgit dalgası.',cd:9,f:(tw,st)=>{if(!gkFoes().length)return false;godTide(-1,st.dmg*1.8);godTide(1,st.dmg*1.8);return true;}},
+  {n:'Okyanus Öfkesi',d:'Gökten 3 dev üç dişli saplanır, denizde girdaplar açılır.',cd:22,big:1,f:(tw,st)=>{const ts=skCyc(gkFoes(),3);if(!ts.length)return false;
+    ts.forEach((e,j)=>G.gk.push({k:'skytrid',tgt:e,x:e.tx,y:e.ty,t:-j*.3,dmg:st.dmg*6,done:false}));skTint('#00202a',.3,2.2);sfx('rumble');return true;}}],
+'İlahi Terazi':[
+  {n:'Adalet',d:'4 düşmanı aynı anda yargılar.',cd:9,f:(tw,st,mx,my)=>godJudge(mx,my,st,4,.1)},
+  {n:'Kıyamet Hükmü',d:'Ekrandaki herkes canının %15\'i kadar yargılanır.',cd:22,big:1,f:(tw,st,mx,my)=>{const ok=godJudge(mx,my,st,99,.15,true);if(ok){skTint('#fff1b0',.14,2);G.sk.push({k:'gate',t:0,dur:2.4});}return ok;}}],
+'Kutsal Çan':[
+  {n:'Çifte Çan',d:'İki halka art arda, 1.2 sn sersemletme.',cd:10,f:(tw,st,mx,my)=>{if(!gkFoes().length)return false;godRing(mx,my,st.dmg,1.2,0);godRing(mx,my,st.dmg,1.2,.45);return true;}},
+  {n:'Kutsal Ezgi',d:'3 halka çalar, gemi ve tayfa %10 iyileşir.',cd:22,big:1,f:(tw,st,mx,my)=>{if(!gkFoes().length&&G.hp>=G.hpMax)return false;for(let j=0;j<3;j++)godRing(mx,my,st.dmg*1.2,1,j*.4);skHeal(.1);for(const a of G.allies)if(a.alive)a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.5);skTint('#fff1b0',.12,1.6);return true;}}],
+'Melek Ordusu':[
+  {n:'Başmelek',d:'Dev bir başmelek iner, inişte ışık dalgası yayar.',cd:12,f:(tw,st,mx,my)=>{if(!gkFoes().length)return false;godAngels(mx,my,1,st.dmg*3,7,1.7);return true;}},
+  {n:'Cennet Ordusu',d:'6 melek savaşçı birden iner.',cd:24,big:1,f:(tw,st,mx,my)=>{if(!gkFoes().length)return false;godAngels(mx,my,6,st.dmg*1.3,9,1);G.sk.push({k:'gate',t:0,dur:2.4});return true;}}],
+'Hilal Yayı':[
+  {n:'Gümüş Yağmur',d:'8 hilal ok yelpaze gibi saçılır.',cd:9,f:(tw,st,mx,my)=>{const ts=skCyc(gkFoes(),8);if(!ts.length)return false;ts.forEach((e,j)=>godArrow(mx,my-60,e,st.dmg*1.2,0,j*.06));return true;}},
+  {n:'Ay Tutulması',d:'Ay kana bürünür, 24 hilal ok yağar.',cd:22,big:1,f:(tw,st)=>{if(!gkFoes().length||G.gk.some(q=>q.k==='moon'))return false;godMoon(st.dmg*1.5,24,true);return true;}}],
+'Güneş Arabası':[
+  {n:'İkiz Araba',d:'İki yandan birden güneş arabası geçer.',cd:10,f:(tw,st)=>{if(!gkFoes().length)return false;godChariot(-1,st.dmg);godChariot(1,st.dmg,.3);return true;}},
+  {n:'Altın Şafak',d:'Ufuktan dev güneş doğar, herkes 5 sn yanar; iki araba geçer.',cd:24,big:1,f:(tw,st)=>{const a=gkFoes();if(!a.length)return false;G.gk.push({k:'dawn',t:0,dur:5});
+    for(const e of a){e.poisonT=5;e.pdps=Math.max(e.pdps||0,st.dmg*.5);e.dotFire=true;}skTint('#ffb13d',.16,4.5);godChariot(-1,st.dmg*1.3,.6);godChariot(1,st.dmg*1.3,1);sfx('novaCharge');return true;}}],
+});
+// --- efekt güncellemesi ---
+function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
+function updGod(dt){if(setLv('holy')>=2&&G.phase==='wave'&&G.hp<G.hpMax)G.hp=Math.min(G.hpMax,G.hp+G.hpMax*.01*dt);
+  for(let i=G.gk.length-1;i>=0;i--){const q=G.gk[i];q.t+=dt;let dead=false;
+    switch(q.k){
+    case 'trid':{if(!q.back){q.x+=q.vx*dt;q.y+=q.vy*dt;q.L+=1300*dt;if(q.L>=q.R||q.x<WL-60||q.x>WR+60||q.y>SEA_Y+40||q.y<WT-60){q.back=true;q.hit=new Set();}}
+      else{const tx=q.mx,ty=q.my-60,dx=tx-q.x,dy=ty-q.y,d=Math.hypot(dx,dy)||1;q.vx=dx/d*1500;q.vy=dy/d*1500;q.x+=q.vx*dt;q.y+=q.vy*dt;if(d<40)dead=true;}
+      q.ang=Math.atan2(q.vy,q.vx);for(const e of G.enemies){if(e.alive&&e.state!=='pulled'&&Math.hypot(e.tx-q.x,e.ty-q.y)<34*q.sc+e.rad&&gkHit(q,e,q.dmg,'#bff4ff'))burst(e.tx,e.ty,'#9fefff',8,260,2.5,.35);}
+      const b=skBoss();if(b&&Math.hypot(b.tx-q.x,b.ty-q.y)<50+b.rad)gkHit(q,b,q.dmg,'#bff4ff');
+      if(Math.random()<.9)P({type:'drop',x:q.x+rand(-6,6),y:q.y+rand(-6,6),vx:-q.vx*.08+rand(-40,40),vy:-q.vy*.08+rand(-40,20),g:600,size:rand(1.5,3),color:'#bff4ff',life:.6});break;}
+    case 'tide':{q.x+=q.side*650*dt;for(const e of G.enemies){if(!e.alive||!(seaState(e.state)||e.state==='raft')||e.state==='climb')continue;if(Math.abs(e.tx-q.x)<70&&gkHit(q,e,q.dmg,'#bfeaff')&&e.alive)e.x+=q.side*140;}
+      for(const bt of G.boats)if(!q.bh.has(bt)&&Math.abs(bt.x-q.x)<70){q.bh.add(bt);bt.x+=q.side*110;}
+      const b=skBoss();if(b&&Math.abs(b.tx-q.x)<90+b.rad)gkHit(q,b,q.dmg,'#bfeaff');
+      if(Math.random()<.9)P({type:'drop',x:q.x+rand(-30,30),y:SEA_Y-rand(60,120),vx:q.side*rand(60,200),vy:-rand(100,260),g:900,size:rand(2,4),color:'#ffffff',life:1,sea:true});
+      dead=q.side<0?q.x<WL-120:q.x>WR+120;break;}
+    case 'judge':{if(q.t<0)break;const e=q.tgt;if(!q.done&&e&&e.alive&&e.state!=='pulled'){q.x=e.tx;q.y=e.ty;}
+      if(!q.done&&q.t>=.55){q.done=true;if(e&&e.alive){const extra=e.maxHp*(e.isBoss?q.pct*.35:q.pct);dealDamage(e,q.dmg+extra,{col:'#fff1b0'});}
+        explosion(q.x,q.y,60,'#fff1b0');P({type:'ring',x:q.x,y:q.y+10,size:90,r0:10,lw:5,color:'#ffd84d',life:.5});G.shake=Math.max(G.shake,q.heavy?6:3);sfx('strike');}
+      dead=q.t>=1.15;break;}
+    case 'ring':{q.R+=950*dt;for(const e of G.enemies){if(!e.alive||e.state==='pulled'||q.hit.has(e))continue;if(Math.hypot(e.tx-q.x,e.ty-q.y)<q.R){gkHit(q,e,q.dmg,'#fff1b0');if(e.alive&&!e.isBoss){e.slowT=Math.max(e.slowT,q.stun);e.slowF=1;}
+        for(let z=0;z<3;z++)P({type:'star',x:e.tx+rand(-10,10),y:e.ty-30,vx:rand(-40,40),vy:-rand(20,60),size:4,color:'#ffe45c',life:.6,vr:rand(-6,6)});}}
+      const b=skBoss();if(b&&!q.hit.has(b)&&Math.hypot(b.tx-q.x,b.ty-q.y)<q.R)gkHit(q,b,q.dmg,'#fff1b0');dead=q.R>1500;break;}
+    case 'angel':{if(q.t<0)break;const H=q.sc;
+      if(q.st==='down'){const k=Math.min(1,q.t/.7);q.y=lerp(q.y0,q.ty,eOC(k));q.x=q.tx;if(k>=1){q.st='fight';q.t=0;P({type:'ring',x:q.x,y:q.y+30*H,size:110*H,r0:10,lw:5,color:'#fff1b0',life:.5});
+          if(H>1.2){skHit(q.x,q.y,200,q.dmg*1.5,'#fff1b0');explosion(q.x,q.y+20,120,'#fff1b0');G.shake=Math.max(G.shake,10);sfx('strike');}sfx('holy');}}
+      else if(q.st==='fight'){q.cd-=dt;q.atk=Math.max(0,q.atk-dt*4);let e=q.tgt;if(!e||!e.alive||e.state==='pulled'){e=q.tgt=nearFoe(q.x,q.y,900,null);}
+        if(e){const dx=e.tx-q.x-(e.tx<q.x?-36:36)*H,dy=e.ty-20-q.y,d=Math.hypot(dx,dy);q.face=e.tx<q.x?-1:1;if(d>8){q.x+=dx/d*Math.min(d,300*dt);q.y+=dy/d*Math.min(d,300*dt);}
+          if(Math.hypot(e.tx-q.x,e.ty-q.y)<70*H&&q.cd<=0){q.cd=.5;q.atk=1;dealDamage(e,q.dmg,{col:'#fff1b0'});burst(e.tx,e.ty,'#fff1b0',8,260,2.5,.3);G.slashes.push({x1:q.x,y1:q.y,x2:e.tx+q.face*20,y2:e.ty,t:0});sfx('hit');}}
+        else{q.y=lerp(q.y,SEA_Y-160,Math.min(1,dt*2));}
+        if(q.t>=q.life){q.st='up';q.t=0;sfx('holy');}}
+      else{q.y-=dt*(200+q.t*500);if(q.t>1.2)dead=true;}
+      if(Math.random()<dt*14)P({type:'glow',x:q.x+rand(-18,18)*H,y:q.y+rand(-10,30)*H,vy:rand(20,60),size:rand(3,6),color:'#fff1b0',life:.6});break;}
+    case 'arrow':{q.life-=dt;if(q.life<=0)dead=true;const e=q.tgt;if(e&&e.alive&&e.state!=='pulled'){q.lx=e.tx;q.ly=e.ty;}const dx=q.lx-q.x,dy=q.ly-q.y,d=Math.hypot(dx,dy)||1,step=q.spd*dt;
+      q.tr.push(q.x,q.y);if(q.tr.length>16)q.tr.splice(0,2);
+      if(d<=step+10){if(e&&e.alive)dealDamage(e,q.dmg,{col:'#dfe9ff'});burst(q.lx,q.ly,'#dfe9ff',6,220,2,.3);P({type:'ring',x:q.lx,y:q.ly,size:40,r0:4,lw:3,color:'#ffffff',life:.25});sfx('hit');
+        if(!q.gen){const ex=new Set([e]);for(let z=0;z<3;z++){const n=nearFoe(q.lx,q.ly,380,ex);if(!n)break;ex.add(n);godArrow(q.lx,q.ly,n,q.dmg*.5,1,0);}}dead=true;}
+      else{q.ang=Math.atan2(dy,dx);q.x+=dx/d*step;q.y+=dy/d*step;}break;}
+    case 'moon':{q.em-=dt;if(q.t>.6&&q.t<q.dur-.4&&q.em<=0&&q.left>0){q.em=(q.dur-1)/Math.max(1,q.left+1);q.left--;const a=gkFoes();if(a.length)godArrow(q.x+rand(-30,30),q.y+20,pick(a),q.dmg,1,0);}dead=q.t>=q.dur;break;}
+    case 'char':{const u=Math.min(1,q.t/q.T),s=q.side,x0=s<0?WL-160:WR+160,xf=s<0?EDGE_L-40:EDGE_R+40,ytop=Math.max(WT,0)+60;let x,y;
+      if(u<.7){const k=u/.7;x=bez(x0,lerp(x0,xf,.35),xf,k);y=bez(ytop,SEA_Y+50,SEA_Y-36,k);}else{const k=(u-.7)/.3;x=bez(xf,xf-s*120,lerp(xf,640,.6),k);y=bez(SEA_Y-36,SEA_Y-140,Math.min(WT,0)-120,eIC(k));}
+      q.ang=Math.atan2(y-q.y,x-q.x);q.x=x;q.y=y;
+      for(const e of G.enemies){if(e.alive&&e.state!=='pulled'&&Math.hypot(e.tx-x,e.ty-y)<80+e.rad&&gkHit(q,e,q.dmg,'#ffcf6b')&&e.alive){e.poisonT=3;e.pdps=Math.max(e.pdps||0,q.dmg*.15);e.dotFire=true;}}
+      const b=skBoss();if(b&&Math.hypot(b.tx-x,b.ty-y)<100+b.rad)gkHit(q,b,q.dmg*1.5,'#ffcf6b');
+      if(y>SEA_Y-70&&(q.lx===null||Math.abs(x-q.lx)>110)&&(x<EDGE_L-30||x>EDGE_R+30)){q.lx=x;G.lava.push({x,y:SEA_Y+6,R:60,t:0,dur:3,dps:q.dmg*.25,sea:true,acc:0,accT:.4});}
+      for(let z=0;z<4;z++)P({type:'glow',x:x-Math.cos(q.ang)*rand(20,80),y:y-Math.sin(q.ang)*rand(20,80)+rand(-12,12),vx:rand(-40,40),vy:rand(-40,10),size:rand(10,20),color:pick(['#ff5a1f','#ff8a3c','#ffcf6b','#fff1b0']),life:.6,drag:1});
+      dead=u>=1;break;}
+    case 'skytrid':{if(q.t<0)break;const e=q.tgt;if(!q.done&&e&&e.alive&&e.state!=='pulled'&&q.t<.5){q.x=e.tx;q.y=e.ty;}
+      if(!q.done&&q.t>=.6){q.done=true;skHit(q.x,q.y,130,q.dmg,'#bff4ff');explosion(q.x,q.y,110,'#7fffe6');splash(q.x,SEA_Y,30);G.shake=Math.max(G.shake,12);sfx('boom');sfx('splash');
+        if(q.y>SEA_Y-80)G.whirls.push({x:q.x,y:SEA_Y+8,t:0,dur:3,R:130,dps:q.dmg*.15,acc:0,accT:.4,sea:true});}
+      dead=q.t>=1.6;break;}
+    case 'dawn':dead=q.t>=q.dur;break;
+    default:dead=true;}
+    if(dead)G.gk.splice(i,1);}}
+// --- çizim ---
+function drawTridentShape(c,len,glo){c.fillStyle='#c9961f';c.fillRect(-len*.55,-2.4,len*.8,4.8);c.fillStyle='#fff1b0';c.fillRect(-len*.55,-.8,len*.8,1.4);
+  c.fillStyle='#ffd84d';c.fillRect(len*.22,-11,5,22);for(const yy of [-9,0,9]){c.beginPath();c.moveTo(len*.25,yy-3);c.lineTo(len*.25+(yy===0?30:22),yy);c.lineTo(len*.25,yy+3);c.closePath();c.fill();}
+  if(glo){c.globalCompositeOperation='lighter';glow(c,len*.4,0,30,'#7fffe6',.7);c.globalCompositeOperation='source-over';}}
+function drawAngel(c,x,y,t,face,sc,atk,al){c.save();c.globalAlpha=al;c.translate(x,y);c.scale(face*sc,sc);c.lineCap='round';
+  c.globalCompositeOperation='lighter';glow(c,0,0,46,'#fff1b0',.4);c.globalCompositeOperation='source-over';
+  const fp=Math.sin(t*10)*.3;for(const s of [-1,1]){c.save();c.translate(-3,-14);c.rotate(s*(.5+fp)-Math.PI/2*0);c.scale(1,s);
+    for(let i=0;i<5;i++){c.fillStyle=i%2?'#fff6e6':'#ffffff';c.beginPath();c.ellipse(-12-i*4,-8-i*3,15-i*1.5,4,-.5-i*.18,0,TAU);c.fill();}c.restore();}
+  c.fillStyle='#fffaf0';c.beginPath();c.moveTo(-8,-22);c.lineTo(8,-22);c.lineTo(12,14);c.quadraticCurveTo(0,18,-12,14);c.closePath();c.fill();c.fillStyle='#ffd84d';c.fillRect(-8,-8,16,3);
+  c.fillStyle='#f1c27d';circle(c,0,-30,7);c.fillStyle='#ffd84d';c.beginPath();c.arc(-1,-32,7.5,Math.PI*.9,Math.PI*2.1);c.fill();c.fillRect(-8,-32,4,10);
+  c.fillStyle='#1a1a2a';circle(c,3,-30,1.2);c.strokeStyle='#ffd84d';c.lineWidth=2;c.beginPath();c.ellipse(0,-42,8,2.6,0,0,TAU);c.stroke();
+  const th=atk*12;c.save();c.translate(6,-14);c.rotate(-.2+atk*.2);c.strokeStyle='#f1c27d';c.lineWidth=3;line(c,0,0,8+th*.4,2);c.strokeStyle='#d4a72c';c.lineWidth=2.4;line(c,-10+th,2,26+th,2);
+  c.fillStyle='#fff6c8';c.beginPath();c.moveTo(26+th,-2);c.lineTo(36+th,2);c.lineTo(26+th,6);c.closePath();c.fill();if(atk>.3){c.globalCompositeOperation='lighter';glow(c,34+th,2,16,'#ffffff',.8*atk);c.globalCompositeOperation='source-over';}c.restore();
+  c.restore();}
+function drawHorse(c,t,ph){const g=Math.sin(t*16+ph);c.globalCompositeOperation='lighter';glow(c,0,-6,34,'#ff8a3c',.55);c.globalCompositeOperation='source-over';
+  c.fillStyle='#ff6a1f';c.beginPath();c.ellipse(0,-6,20,9,0,0,TAU);c.fill();c.beginPath();c.moveTo(14,-10);c.quadraticCurveTo(24,-26,30,-24);c.lineTo(32,-18);c.quadraticCurveTo(24,-16,20,-4);c.closePath();c.fill();
+  c.strokeStyle='#ff6a1f';c.lineWidth=3.5;line(c,-14,0,-18-g*6,12);line(c,-8,0,-6+g*6,13);line(c,10,0,14+g*6,12);line(c,15,0,11-g*6,13);
+  c.globalCompositeOperation='lighter';for(let i=0;i<4;i++)glow(c,16-i*7,-20+i*2+Math.sin(t*20+i)*2,8,'#ffcf6b',.9);glow(c,-22,-6,10,'#ffcf6b',.8);c.globalCompositeOperation='source-over';
+  c.fillStyle='#2a1206';circle(c,28,-21,1.4);}
+function drawGodSky(c){for(const q of G.gk){
+  if(q.k==='moon'){const k=Math.min(1,q.t/.6,(q.dur-q.t)/.5),x=q.x,y=q.y+(1-k)*80,col=q.blood?'#ff3b3b':'#eef3ff';c.save();c.globalAlpha=k;c.globalCompositeOperation='lighter';glow(c,x,y,190,col,.5);glow(c,x,y,80,'#ffffff',.5);c.globalCompositeOperation='source-over';
+    const g=c.createRadialGradient(x-14,y-14,6,x,y,58);g.addColorStop(0,q.blood?'#ffd0c0':'#ffffff');g.addColorStop(.6,q.blood?'#e0303a':'#dfe6ff');g.addColorStop(1,q.blood?'#7a0a14':'#a8b4dc');c.fillStyle=g;circle(c,x,y,56);
+    c.fillStyle=q.blood?'rgba(90,0,10,.35)':'rgba(120,130,170,.3)';circle(c,x+16,y-8,10);circle(c,x-18,y+14,7);circle(c,x+4,y+24,5);c.restore();}
+  else if(q.k==='dawn'){const k=Math.min(1,q.t/1,(q.dur-q.t)/.8),x=640,y=HZ+40-k*120;c.save();c.globalAlpha=k;c.globalCompositeOperation='lighter';glow(c,x,y,520,'#ffb13d',.55);glow(c,x,y,220,'#fff1b0',.7);
+    for(let j=0;j<18;j++){const a=j*TAU/18+G.vt*.15;c.strokeStyle=rgba('#ffe27a',.18);c.lineWidth=22;line(c,x,y,x+Math.cos(a)*900,y+Math.sin(a)*900);}c.globalCompositeOperation='source-over';
+    c.fillStyle='#fff1b0';circle(c,x,y,110);c.fillStyle='#ffffff';circle(c,x-20,y-20,50);c.restore();}}}
+function drawGodFront(c){for(const q of G.gk){const t=q.t;
+  if(q.k==='trid'){c.save();c.translate(q.x,q.y);c.rotate(q.ang);c.scale(q.sc,q.sc);drawTridentShape(c,70,true);c.restore();}
+  else if(q.k==='tide'){const s=q.side,x=q.x,H=120;c.save();const g=c.createLinearGradient(0,SEA_Y-H,0,SEA_Y+20);g.addColorStop(0,'#eafcff');g.addColorStop(.35,'#5fc8ff');g.addColorStop(1,'#1e5aa8');c.fillStyle=g;
+    c.beginPath();c.moveTo(x-s*170,SEA_Y+20);c.quadraticCurveTo(x-s*60,SEA_Y-H*.4,x,SEA_Y-H);c.quadraticCurveTo(x+s*34,SEA_Y-H*1.06,x+s*44,SEA_Y-H*.7);c.quadraticCurveTo(x+s*12,SEA_Y-H*.6,x+s*32,SEA_Y+20);c.closePath();c.fill();
+    c.globalCompositeOperation='lighter';for(let j=0;j<4;j++)glow(c,x+s*rand(0,34),SEA_Y-H+rand(0,24),22,'#ffffff',.45);c.restore();}
+  else if(q.k==='judge'&&t>=0){const k=Math.min(1,t/.55),fade=t>.55?Math.max(0,1-(t-.55)/.6):1,top=Math.min(WT,0);c.save();c.globalAlpha=fade;
+    if(t<.6){const sy=q.y-150,tl=(q.heavy?.35:-.25)*eOC(k);c.globalCompositeOperation='lighter';glow(c,q.x,sy,70,'#fff1b0',.4*k);c.globalCompositeOperation='source-over';c.save();c.translate(q.x,sy);c.rotate(tl);c.globalAlpha=k*.85;
+      c.strokeStyle='#ffd84d';c.lineWidth=4;line(c,-46,0,46,0);for(const s of [-1,1]){c.strokeStyle='rgba(255,220,120,.8)';c.lineWidth=1.4;line(c,s*44,0,s*44-10,26);line(c,s*44,0,s*44+10,26);c.save();c.translate(s*44,28);c.rotate(-tl);c.fillStyle='#e8b84a';c.beginPath();c.moveTo(-14,0);c.quadraticCurveTo(0,11,14,0);c.closePath();c.fill();c.restore();}
+      c.fillStyle='#ffd84d';circle(c,0,0,5);c.restore();c.strokeStyle=rgba('#ffd84d',.7*k);c.lineWidth=2;c.beginPath();c.ellipse(q.x,q.y+12,40*k,10*k,0,0,TAU);c.stroke();}
+    else{const w=(q.heavy?70:44)*(1-(t-.55)/.6)+8;c.globalCompositeOperation='lighter';const g=c.createLinearGradient(q.x-w/2,0,q.x+w/2,0);g.addColorStop(0,'rgba(255,241,176,0)');g.addColorStop(.5,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,241,176,0)');
+      c.fillStyle=g;c.fillRect(q.x-w/2,top-40,w,q.y-top+60);glow(c,q.x,q.y,110,'#fff1b0',.7);c.strokeStyle='rgba(255,216,77,.8)';c.lineWidth=3;c.beginPath();c.ellipse(q.x,q.y+12,60,14,0,0,TAU);c.stroke();}
+    c.restore();}
+  else if(q.k==='ring'){const a=Math.max(0,1-q.R/1500);c.save();c.globalCompositeOperation='lighter';c.strokeStyle=rgba('#ffd84d',.7*a);c.lineWidth=12*a+2;c.beginPath();c.ellipse(q.x,q.y,q.R,q.R*.62,0,0,TAU);c.stroke();
+    c.strokeStyle=rgba('#ffffff',.85*a);c.lineWidth=3;c.beginPath();c.ellipse(q.x,q.y,q.R*.96,q.R*.6,0,0,TAU);c.stroke();c.restore();
+    c.save();c.globalAlpha=a;for(let j=0;j<8;j++){const an=j*TAU/8+.3,r=q.R*.9;textC(c,j%2?'♪':'♫',q.x+Math.cos(an)*r,q.y+Math.sin(an)*r*.62,22,'#fff1b0',3);}c.restore();}
+  else if(q.k==='angel'&&t>=0){const H=q.sc;if(q.st==='down'){const k=Math.min(1,t/.7);c.save();c.globalCompositeOperation='lighter';const g=c.createLinearGradient(q.x-30*H,0,q.x+30*H,0);g.addColorStop(0,'rgba(255,241,176,0)');g.addColorStop(.5,rgba('#fffbe6',.6*(1-k*.6)));g.addColorStop(1,'rgba(255,241,176,0)');c.fillStyle=g;c.fillRect(q.x-30*H,Math.min(WT,0)-60,60*H,q.ty-Math.min(WT,0)+90);c.restore();}
+    drawAngel(c,q.x,q.y+Math.sin(G.vt*3+q.x)*4,G.vt+q.x,q.face,1.25*H,q.atk,q.st==='up'?Math.max(0,1-t/1.2):1);}
+  else if(q.k==='arrow'){c.save();c.globalCompositeOperation='lighter';for(let j=0;j<q.tr.length;j+=2){const a=j/q.tr.length;glow(c,q.tr[j],q.tr[j+1],(q.gen?4:7)*a+2,'#dfe9ff',a*.6);}c.globalCompositeOperation='source-over';
+    c.translate(q.x,q.y);c.rotate(q.ang);const s=q.gen?.65:1;c.scale(s,s);c.fillStyle='#ffffff';c.beginPath();c.arc(0,0,9,-1.9,1.9);c.arc(-4,0,7,1.7,-1.7,true);c.closePath();c.fill();
+    c.globalCompositeOperation='lighter';glow(c,2,0,16,'#cfe0ff',.8);c.restore();}
+  else if(q.k==='char'){c.save();c.translate(q.x,q.y);const f=q.side<0?1:-1;c.scale(f*1.25,1.25);const tilt=Math.atan2(Math.sin(q.ang),Math.cos(q.ang)*f);c.rotate(tilt*.6);
+    c.save();c.translate(52,-8);drawHorse(c,G.vt,0);c.restore();c.save();c.translate(70,2);drawHorse(c,G.vt,1.7);c.restore();
+    c.strokeStyle='rgba(255,220,120,.8)';c.lineWidth=1.4;line(c,8,-14,60,-16);line(c,8,-14,78,-6);
+    c.globalCompositeOperation='lighter';glow(c,0,-10,60,'#ffcf6b',.6);c.globalCompositeOperation='source-over';
+    c.fillStyle='#d4a72c';c.beginPath();c.moveTo(-26,-28);c.lineTo(10,-28);c.lineTo(14,-4);c.lineTo(-24,-4);c.closePath();c.fill();c.fillStyle='#ffe27a';c.fillRect(-26,-30,38,4);
+    c.save();c.translate(-6,0);c.rotate(G.vt*12);c.strokeStyle='#8a5a10';c.lineWidth=3;c.beginPath();c.arc(0,0,12,0,TAU);c.stroke();for(let i=0;i<6;i++){const a=i*TAU/6;line(c,0,0,Math.cos(a)*12,Math.sin(a)*12);}c.restore();
+    c.fillStyle='#ffd84d';circle(c,-8,-40,6);c.fillStyle='#ff8a3c';c.beginPath();c.moveTo(-14,-30);c.lineTo(-2,-30);c.lineTo(-5,-44);c.lineTo(-11,-44);c.closePath();c.fill();
+    c.globalCompositeOperation='lighter';glow(c,-8,-42,20,'#fff1b0',.8);c.globalCompositeOperation='source-over';c.restore();}
+  else if(q.k==='skytrid'&&t>=0){const k=Math.min(1,t/.6),top=Math.min(WT,0)-120,y=lerp(top,q.y,eIC(k));if(!q.done){c.save();c.translate(q.x,y);c.rotate(Math.PI/2);c.scale(2.2,2.2);drawTridentShape(c,70,true);c.restore();
+      c.strokeStyle=rgba('#7fffe6',.5+.5*Math.sin(G.vt*20));c.lineWidth=3;c.beginPath();c.ellipse(q.x,q.y+14,70,16,0,0,TAU);c.stroke();}
+    else{const fk=Math.max(0,1-(t-.6)/1);c.save();c.globalAlpha=fk;c.translate(q.x,q.y-30);c.rotate(Math.PI/2+.05);c.scale(2.2,2.2);drawTridentShape(c,70,true);c.restore();}}}}
 // --- efekt güncellemesi ---
 function updEnd3(dt){
   for(const e of G.enemies){if(!e.alive)continue;if(e.netT>0){e.netT-=dt;e.slowT=Math.max(e.slowT,.05);e.slowF=1;if(e.netT<=0){e.netT=0;e.slowF=0;}}if(e.markT>0)e.markT-=dt;
@@ -4989,7 +5210,7 @@ function updFireworks(dt){
 // =====================================================================
 //  GAME FLOW
 // =====================================================================
-function clearWorld(){G.enemies=[];G.boats=[];G.projs=[];G.eprojs=[];G.parts=[];G.floats=[];G.arcs=[];G.sings=[];G.coins=[];G.fw=[];G.merges=[];G.clouds=[];G.tents=[];G.rifts=[];G.novas=[];G.endWaves=[];G.sucks=[];G.allies=[];G.whirls=[];G.orbs=[];G.consts=[];G.slashes=[];G.aFx=[];G.rewindT=0;G.e2=[];G.e2seq=null;G.tstop=null;G.darkMusic=false;G.e2k=null;G.e3=[];G.sk=[];G.skStampT=0;G.divers=[];G.weather=null;G.tsu=null;G.horde=null;G.inkT=0;G.kpull=0;G.kpullT=0;G.rallyT=0;G.setN={};G.setL={};G.starPick=false;G.mines=[];G.lava=[];G.shipType='normal';G.shipMorph=0;G.endSeq=null;G.endDark=0;G.later=[];G.stamps=[];G.focus=null;G.slowT=0;G.hitstop=0;G.ffTung=false;G.forceTung=false;G.boss=null;G.queue=[];G.banner=null;
+function clearWorld(){G.enemies=[];G.boats=[];G.projs=[];G.eprojs=[];G.parts=[];G.floats=[];G.arcs=[];G.sings=[];G.coins=[];G.fw=[];G.merges=[];G.clouds=[];G.tents=[];G.rifts=[];G.novas=[];G.endWaves=[];G.sucks=[];G.allies=[];G.whirls=[];G.orbs=[];G.consts=[];G.slashes=[];G.aFx=[];G.rewindT=0;G.e2=[];G.e2seq=null;G.tstop=null;G.darkMusic=false;G.e2k=null;G.e3=[];G.sk=[];G.skStampT=0;G.divers=[];G.weather=null;G.tsu=null;G.horde=null;G.gk=[];G.inkT=0;G.kpull=0;G.kpullT=0;G.rallyT=0;G.setN={};G.setL={};G.starPick=false;G.mines=[];G.lava=[];G.shipType='normal';G.shipMorph=0;G.endSeq=null;G.endDark=0;G.later=[];G.stamps=[];G.focus=null;G.slowT=0;G.hitstop=0;G.ffTung=false;G.forceTung=false;G.boss=null;G.queue=[];G.banner=null;
   G.slots.forEach(s=>s.tower=null);G.sink=0;G.sinkTilt=0;G.placing=null;G.f={};G.augOpen=false;$('aug').classList.remove('show');$('bossBar').classList.remove('show');closePop();hidePlaceBar();}
 function resetMatchMods(){G.m=newMods();G.augs=[];G.augHp=0;G.augOpen=false;G.augPicked=false;G.stormT=3;G.tungKills=0;G.crewGear=savedGear();renderAugRow();renderGear();applyCaptain();}
 const R_SHORT=r=>RAR[r].name[0]+RAR[r].name.slice(1).toLowerCase();
@@ -5076,7 +5297,7 @@ function updatePlay(dt){
     case 'defeat':G.sink+=dt*30;G.sinkTilt=Math.min(.2,G.sinkTilt+dt*.06);if(Math.random()<dt*20)P({type:'glow',x:rand(340,960),y:SEA_Y+rand(0,20),vy:-rand(30,80),size:rand(3,7),color:'#cfefff',life:.8});
       if(Math.random()<dt*3)explosion(rand(380,920),rand(380,480)+G.sink,rand(40,70),'#ff8a3c');
       if(t>2.8&&!G.resultShown)showResult(false);break;}
-  updateEnemies(dt);updateBoats(dt);updAllies(dt);updateBoss(dt);updateTowers(dt);updProjs(dt);updClouds(dt);updExtra(dt);updNewFx(dt);updAnimeFx(dt);updEnd2(dt);updEnd3(dt);updStar(dt);updCap(dt);updDivers(dt);updWeather(dt);updMB(dt);updSings(dt);updMerges(dt);updFireworks(dt);}
+  updateEnemies(dt);updateBoats(dt);updAllies(dt);updateBoss(dt);updateTowers(dt);updProjs(dt);updClouds(dt);updExtra(dt);updNewFx(dt);updAnimeFx(dt);updEnd2(dt);updEnd3(dt);updStar(dt);updCap(dt);updDivers(dt);updWeather(dt);updMB(dt);updGod(dt);updSings(dt);updMerges(dt);updFireworks(dt);}
 function update(rdt){
   G.vt+=rdt;checkAch();
   // sinematik: kamera odağı, ağır çekim, vuruş duraklaması (hit-stop)
@@ -5606,6 +5827,7 @@ function drawTitle(c,txt,x,y,size,r){
   else{g=c.createLinearGradient(0,y-size/2,0,y+size/2);g.addColorStop(0,'#ffffff');g.addColorStop(.5,RAR[r].glow);g.addColorStop(1,RAR[r].color);}
   c.fillStyle=g;c.fillText(txt,x,y);c.restore();}
 function statLine(t){const d=TW[t],st=towerStats(mkTw(t,1)),k=d.kind,rg=Math.round(st.range),rt=+st.rate.toFixed(2);
+  if(GOD_K.has(k))return godStat(d,st,rt,rg);
   if(k==='beam'||k==='flame')return `${fmt(st.dmg)} hasar/sn · Menzil ${rg}`;if(k==='prism')return `${fmt(st.dmg)} hasar/sn x${d.n} hedef · Menzil ${rg}`;
   if(k==='void')return `${fmt(st.dmg)} hasar · ${rt}/sn · Kara delik 4.5 sn`;
   if(k==='multi'||k==='thunder')return `Hasar ${fmt(st.dmg)} x${d.n} · ${rt}/sn · Menzil ${rg}`;
