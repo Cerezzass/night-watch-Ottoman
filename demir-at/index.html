@@ -804,7 +804,7 @@ const EDGE_L=318,EDGE_R=975,ANCH_X=962;
 const CAP_X=372;
 
 // Ekonomi
-const income=()=>{let v=3+save.up.income;if(G.mode==='play'){v+=G.m.inc;for(const s of G.slots)if(s.tower&&TW[s.tower.t].kind==='coin')v+=3*s.tower.star;}return v;};
+const income=()=>{if(G.mode==='play'&&G.wmod&&G.wmod.rich)return 0;let v=3+save.up.income;if(G.mode==='play'){v+=G.m.inc;for(const s of G.slots)if(s.tower&&TW[s.tower.t].kind==='coin')v+=3*s.tower.star;}return v;};
 const dmgMult=()=>(1+.1*save.up.damage)*G.m.dmg;
 const critChance=()=>.08+save.up.luck*.005+G.m.crit;
 // Sandıklar: 500'lük Epic+ şansını 2x, 1000'lik 4x yapar
@@ -879,7 +879,7 @@ function rollCrewRar(type){if(G.force>=0){let f=Math.min(6,G.force);if(f===6&&ty
 const hpLvl=L=>L<=10?28*Math.pow(1.14,L-1):28*Math.pow(1.14,9)*Math.pow(1.06,L-10);
 const hpWave=(L,w)=>L<=10?1+.11*(w-1):Math.pow(1.23+.01*(L-10),w-1);
 const endBuff=()=>G.endless?Math.pow(1.05,Math.floor(Math.max(0,G.wave-1)/10)):1;
-const hpBase=(L,w)=>hpLvl(L)*hpWave(L,G.endless?((Math.max(1,w)-1)%3)+1:w)*(1+(G.augHp||0))*endBuff();
+const hpBase=(L,w)=>hpLvl(L)*hpWave(L,G.endless?((Math.max(1,w)-1)%3)+1:w)*(1+(G.augHp||0))*endBuff()*(G.wmod&&G.wmod.gold?2:1);
 // Sonsuz mod: her 3 dalgada zorluk 1 level artar, her 10 dalgada bir boss
 const isBossWave=()=>G.endless?G.wave>0&&G.wave%10===0:G.level%5===0&&G.wave===G.waves;
 const sellVal=tw=>RAR[tw.r].sell*(SELL_M[tw.star-1]*(1+(tw.stack||0))+(tw.s2||0));
@@ -2225,7 +2225,7 @@ function render(){
 function climbX(side,y){return side<0?324-(SEA_Y-y)/(SEA_Y-STERN_Y)*8:948+(SEA_Y-y)/(SEA_Y-410)*34;}
 function spawnL(){return Math.min(WL-70,-60);}function spawnR(){return Math.max(WR+70,1340);}
 function mkEnemy(type,side,x,y,state){const d=EN[type],hp=hpBase(G.level,G.wave)*d.hp*(G.weather==='kizilay'?1.25:1);seeEnemy(type);
-  return {type,d,side,x,y,state,hp,maxHp:hp,alive:true,t:Math.random()*5,flash:0,slowT:0,slowF:0,spd:d.spd,s:d.size*1.25,deckX:x,atkT:0,hop:0,ghost:false,tx:x,ty:y,rad:16*d.size,vx:0,vy:0,eid:++EID,boat:null,sing:null,poisonT:0,pdps:0,burnT:0};}
+  return {type,d,side,x,y,state,hp,maxHp:hp,alive:true,t:Math.random()*5,flash:0,slowT:0,slowF:0,spd:d.spd*(G.wmod&&G.wmod.fast?1.6:1),s:d.size*1.25,deckX:x,atkT:0,hop:0,ghost:false,tx:x,ty:y,rad:16*d.size,vx:0,vy:0,eid:++EID,boat:null,sing:null,poisonT:0,pdps:0,burnT:0};}
 function pickType(L){const h=Math.max(0,L-10),pool=[['tayfa',10]];if(L>=3)pool.push(['kaba',3+L*.2]);if(L>=4)pool.push(['bombaci',2.6+h*.1]);if(L>=6)pool.push(['kaptan',.8+L*.05+h*.12]);if(L>=11)pool.push(['zirhli',1.6+h*.18]);if(L>=7)pool.push(['buyucu',1.1+h*.08]);if(L>=8)pool.push(['kalkanli',1.5+h*.12]);
   let t=pool.reduce((a,p)=>a+p[1],0)*Math.random();for(const p of pool){t-=p[1];if(t<=0)return p[0];}return 'tayfa';}
 function buildWave(L,w,N,bossOv){
@@ -3742,13 +3742,13 @@ function lbSub(){if(LB.unsub||!LB.db)return;LB.timer=setTimeout(()=>{LB.stale=tr
       if(!s.metadata.fromCache){clearTimeout(LB.timer);LB.stale=false;if(!LB.synced){LB.synced=true;setTimeout(lbSync,50);}}renderLB();},
     e=>{clearTimeout(LB.timer);LB.state='err';LB.err=e&&e.code;renderLB();});}catch(e){LB.state='err';renderLB();}}
 function lbClean(id,d){d=d||{};const num=(v,m)=>{v=Math.floor(Number(v));return isFinite(v)?clamp(v,0,m):0;};
-  return {id,nick:String(d.nick||'Korsan').replace(/[\u0000-\u001f]/g,'').slice(0,16),wave:num(d.wave,100000),lvl:num(d.lvl,100000),cap:CAPS.some(c=>c.id===d.cap)?d.cap:'klasik',ts:num(d.ts,9e15)};}
+  return {id,nick:String(d.nick||'Korsan').replace(/[\u0000-\u001f]/g,'').slice(0,16),wave:num(d.wave,100000),lvl:num(d.lvl,100000),cap:CAPS.some(c=>c.id===d.cap)?d.cap:'klasik',ts:num(d.ts,9e15),wk:String(d.wk||'').slice(0,10),wks:num(d.wks,100000)};}
 function lbCanWrite(){return LB.state==='ok'&&LB.uid&&LB.can!==false&&!LB.ro;}
 function lbMine(){return LB.rows.find(r=>r.id===LB.uid);}
 // yalnızca değişiklik varsa, aynı anda tek yazma
 async function lbSync(){if(!lbCanWrite()||!save.nick)return;if(LB.writing){LB.pend=true;return;}
-  const me=lbMine(),want={nick:save.nick,wave:Math.max(save.bestWave||0,me?me.wave:0),lvl:Math.max(save.level||1,me?me.lvl:0),cap:save.cap.sel};
-  if(me&&me.nick===want.nick&&me.wave===want.wave&&me.lvl===want.lvl&&me.cap===want.cap)return;
+  const me=lbMine(),want={nick:save.nick,wave:Math.max(save.bestWave||0,me?me.wave:0),lvl:Math.max(save.level||1,me?me.lvl:0),cap:save.cap.sel,wk:curWeek(),wks:Math.max(weeklyBest(),me&&me.wk===curWeek()?me.wks:0)};
+  if(me&&me.nick===want.nick&&me.wave===want.wave&&me.lvl===want.lvl&&me.cap===want.cap&&me.wk===want.wk&&me.wks===want.wks)return;
   LB.writing=true;try{await LB.db.collection('scores').doc(LB.uid).set({...want,ts:Date.now()});}
   catch(e){if(e&&(e.code==='invalid_argument'||e.code==='not_granted'))LB.ro=true;else if(e&&e.code==='quota_exceeded')toast('Rekor tablosu dolu!');renderLB();}
   LB.writing=false;if(LB.pend){LB.pend=false;lbSync();}}
@@ -5721,6 +5721,47 @@ function renderPetCos(){const box=$('petBox');if(!box)return;const ps=petSt(),cs
       d.insertAdjacentHTML('beforeend',`<div class="sn">${C.name}</div><div class="sp">${eq?'✔ TAKILI':own?'TAK':`<i class="pearl"></i>${fmt(C.price)}`}</div>`);
       d.onclick=e=>{e.stopPropagation();auInit();if(!own){if(save.pearls<C.price){toast(`Yetersiz İnci! ${C.name}: ${C.price} İnci`);sfx('shipHit');return;}save.pearls-=C.price;cs.own.push(C.id);cs[cat]=C.id;sfx('reveal',3);toast(`${C.name} açıldı!`);}
         else{cs[cat]=eq?null:C.id;sfx('click');}writeSave();buildLobby();};bx.appendChild(d);}}}
+// =====================================================================
+//  HAFTALIK MEYDAN OKUMA: her hafta 2 özel kural, sonsuz dalga, haftalık rekor
+// =====================================================================
+const WMODS=[
+  {id:'common',ico:'⚪',name:'Sade Donanma',desc:'Sandıklardan sadece Common ve Uncommon kule çıkar'},
+  {id:'fast',ico:'💨',name:'Rüzgarlı Deniz',desc:'Düşmanlar %60 daha hızlı'},
+  {id:'rich',ico:'💰',name:'Hazine Gemisi',desc:'1500 altınla başlarsın ama hiç gelir yok'},
+  {id:'glass',ico:'🥂',name:'Cam Gemi',desc:'Gemi canı yarıya iner, kuleler +%50 hasar'},
+  {id:'gold',ico:'🪙',name:'Altın Akını',desc:'Düşmanlar 3 kat altın düşürür ama 2 kat canlı'},
+  {id:'nocrew',ico:'🚫',name:'Tek Başına',desc:'Tayfa gelmez, kaptan yetenekleri 2 kat hızlı dolar'},
+  {id:'crit',ico:'🎯',name:'Kritik Fırtınası',desc:'+%30 kritik şansı ama kuleler -%30 hasar'},
+];
+const WK_RW=[{w:10,p:100},{w:20,k:5},{w:30,p:300,k:5}];
+function curWeek(d){d=d?new Date(d):new Date();const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+'-H'+Math.ceil(((t-y0)/864e5+1)/7);}
+function weekMods(){const R=seedRand('wk'+curWeek()),pool=WMODS.slice(),out=[];while(out.length<2){out.push(pool.splice(Math.floor(R()*pool.length),1)[0]);}return out;}
+function wkSt(){const X=save.ext,wk=curWeek();if(!X.weekly||X.weekly.wk!==wk)X.weekly={wk,best:0,got:[]};return X.weekly;}
+function weeklyBest(){return wkSt().best;}
+function weekLeft(){const n=new Date(),d=(8-(n.getDay()||7))%7||7,end=new Date(n.getFullYear(),n.getMonth(),n.getDate()+d),ms=end-n;return `${Math.floor(ms/864e5)} gün ${Math.floor(ms%864e5/36e5)} sa`;}
+function startWeekly(){startEndless();G.weekly=true;G.wmod={};for(const M of weekMods())G.wmod[M.id]=true;const W=G.wmod;
+  if(W.rich)G.gold=1500;if(W.glass){G.hpMax=Math.round(G.hpMax/2);G.hp=G.hpMax;G.m.dmg*=1.5;}if(W.gold)G.m.gold*=3;if(W.crit){G.m.crit+=.3;G.m.dmg*=.7;}if(W.nocrew)G.m.capCdr=Math.max(G.m.capCdr||0,.5);
+  setTimeout(()=>{if(G.weekly)banner('⚔️ HAFTALIK MEYDAN OKUMA',weekMods().map(M=>M.ico+' '+M.name).join(' · '),'#ff9cf0',3,250);},600);}
+function weeklyWave(w){const S=wkSt();if(w>S.best){S.best=w;}for(const R of WK_RW){if(w>=R.w&&!S.got.includes(R.w)){S.got.push(R.w);giveRw(R);achPop({ico:'⚔️',name:`Haftalık: ${R.w}. dalga`,p:R.p,k:R.k,tag:'HAFTALIK ÖDÜL'});}}writeSave();try{lbSync();}catch(e){}}
+{const st=document.createElement('style');st.textContent=`#bWeekly{display:block;width:100%;margin-top:6px;background:linear-gradient(#ff9cf0,#a21caf);color:#fff}
+#wkOv .ovin{height:auto;max-height:94vh;width:min(560px,96vw);overflow-y:auto}
+.wkm{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;background:rgba(255,156,240,.08);border:2px solid rgba(255,156,240,.35);margin-bottom:6px}
+.wkm .mi{font-size:30px}.wkm b{font-family:'Lilita One';font-size:17px;color:#ffd1f5;font-weight:normal}.wkm span{display:block;font:13px system-ui,sans-serif;color:#e8d4ee}
+.wkr{display:flex;gap:6px;justify-content:center;margin:8px 0}.wkr div{flex:1;text-align:center;padding:6px 4px;border-radius:10px;background:rgba(255,255,255,.05);font-family:'Lilita One';font-size:13px;color:#cfe0ff}.wkr div.got{color:#7cf38a;border:1px solid #7cf38a}
+.wkl{margin-top:8px}.wkl div{display:flex;justify-content:space-between;padding:4px 8px;font-family:'Lilita One';font-size:14px;color:#dbe3f5;border-bottom:1px solid rgba(255,255,255,.06)}.wkl div.me{color:#ffd84d}
+#wkGo{display:block;margin:12px auto 0;font-size:22px;padding:10px 40px;background:linear-gradient(#ff9cf0,#a21caf)}`;document.head.appendChild(st);
+  const b=$('bEndless');if(b){const w=document.createElement('button');w.className='btn';w.id='bWeekly';w.textContent='⚔️ HAFTALIK MEYDAN OKUMA';b.parentNode.insertBefore(w,b.nextSibling);w.onclick=e=>{e.stopPropagation();openWeekly();};}
+  const ov=document.createElement('div');ov.id='wkOv';ov.className='ovl';ov.innerHTML=`<div class="ovin"><button class="px" id="wkX">✕</button><div class="ovt">⚔️ HAFTALIK MEYDAN OKUMA</div><div id="wkBody"></div></div>`;document.body.appendChild(ov);ov.onpointerdown=e=>e.stopPropagation();
+  $('wkX').onclick=e=>{e.stopPropagation();ov.classList.remove('show');sfx('click');};}
+function openWeekly(){auInit();sfx('click');const S=wkSt(),wk=curWeek();
+  const rows=(LB.rows||[]).filter(r=>r.wk===wk&&r.wks>0).sort((a,b)=>b.wks-a.wks).slice(0,8);
+  $('wkBody').innerHTML=`<div class="tip" style="text-align:center;margin-bottom:8px">Bu haftanın kuralları · yenilenmeye <b>${weekLeft()}</b></div>
+    ${weekMods().map(M=>`<div class="wkm"><span class="mi">${M.ico}</span><div><b>${M.name}</b><span>${M.desc}</span></div></div>`).join('')}
+    <div class="tip" style="text-align:center">Sonsuz dalgalar · her 10 dalgada boss · en yüksek dalgan haftalık rekor olur<br>Bu haftaki rekorun: <b style="color:#ffd84d">${S.best} dalga</b></div>
+    <div class="wkr">${WK_RW.map(R=>`<div class="${S.got.includes(R.w)?'got':''}">${R.w}. dalga<br>${rwText(R)}${S.got.includes(R.w)?' ✔':''}</div>`).join('')}</div>
+    <div class="wkl">${rows.length?rows.map((r,i)=>`<div class="${r.id===LB.uid?'me':''}"><span>${i<3?['🥇','🥈','🥉'][i]:'#'+(i+1)} ${r.nick}</span><span>${r.wks} dalga</span></div>`).join(''):`<div style="justify-content:center;color:#9fb3d6">${LB.state==='ok'?'Bu hafta henüz kimse yok. İlk sen ol!':'Haftalık sıralama için oyunu claude.ai\'de aç ve rekorlarda takma ad seç.'}</div>`}</div>
+    <button class="btn big" id="wkGo">BAŞLA</button>`;
+  $('wkGo').onclick=e=>{e.stopPropagation();$('wkOv').classList.remove('show');startWeekly();};$('wkOv').classList.add('show');}
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
 function updGod(dt){if(setLv('holy')>=2&&G.phase==='wave'&&G.hp<G.hpMax)G.hp=Math.min(G.hpMax,G.hp+G.hpMax*.01*dt);
@@ -6308,7 +6349,7 @@ function allyDie(a){if(!a.alive)return;if(a.anime&&animeRevive(a))return;if(save
   P({type:'body',x:a.x,y:a.y+((a.state==='deck'||a.state==='climb')?G.bob:0),vx:rand(-120,120),vy:-rand(240,340),g:950,e:a,life:4,vr:rand(-10,10)});burst(a.tx,a.ty,'#7fd6ff',10,220);}
 function updAllies(dt){
   if(G.animeCd>0)G.animeCd-=dt;
-  if(save.ship.crew>0&&G.phase==='wave'){G.crewT-=dt;const al=G.allies.filter(a=>a.alive&&!a.summon);
+  if(save.ship.crew>0&&!(G.wmod&&G.wmod.nocrew)&&G.phase==='wave'){G.crewT-=dt;const al=G.allies.filter(a=>a.alive&&!a.summon);
     if(portalOn()){if(!(G.animeCd>0)&&!al.some(a=>a.anime))spawnCrew();}
     else if(G.crewT<=0){G.crewT=crewInterval(save.ship.crew)*(G.m.crewF||1);if(al.length<crewMax())spawnCrew();}}
   for(const a of G.allies){if(!a.alive)continue;if(a.grab){a.t+=dt;continue;}a.t+=dt;a.flash=Math.max(0,a.flash-dt);a.hop=Math.max(0,a.hop-dt*2.5);a.cd-=dt;a.atkT+=dt;
@@ -6508,7 +6549,7 @@ function enterMenu(){G.mode='menu';clearWorld();resetMatchMods();setTheme(THEMES
 function enterLobby(){G.mode='lobby';clearWorld();resetMatchMods();setTheme(themeFor(save.level));setLobbyCam(false);G.spd=0;G.anc.y=1;G.cap=0;G.phase='';G.paused=false;
   showScreen('lobby');buildLobby();checkAch(true);lbSync();}
 function startLevel(){
-  G.endless=false;G.bossKeys=0;G.runP=0;G.runK=0;G.ecl=0;
+  G.endless=false;G.weekly=false;G.wmod=null;G.bossKeys=0;G.runP=0;G.runK=0;G.ecl=0;
   G.mode='play';G.level=save.level;G.waves=G.level<=10?5:10;G.wave=0;G.gold=100;G.goldAcc=0;G.hp=G.hpMax=100+SHIP_HP_PER*save.ship.hp;G.kills=0;G.allies=[];G.crewT=3;G.animeCd=0;G.resultShown=false;G.paused=false;
   clearWorld();resetMatchMods();G.phase='teleport';G.pt=0;G.cam.tx=0;G.cam.ty=0;G.cam.tz=1;G.cap=0;G.anc.y=1;
   showScreen('hud');buildDots();sfx('click');}
@@ -6528,7 +6569,7 @@ function startAnchor(){G.wave++;G.augPicked=false;
   rollMiniBoss(bw);
   G.phase='anchor';G.pt=0;G.f.anc=0;G.spd=0;sfx('chain');banner('DEMİR AT!',null,'#7fd6ff',1.2,230);buildDots();}
 function waveCleared(){G.phase='cleared';stInc('wave');if(G.barutW&&G.wave>=G.barutW){G.m.dmg/=1.3;G.barutW=0;}G.merchant=(G.endless||G.wave<G.waves)&&(G.forceShop||Math.random()<.3)?1:0;G.forceShop=false;G.weather=null;G.tsu=null;G.pt=0;const heal=Math.min(15,G.hpMax-G.hp);G.hp+=heal;const sub=[];if(heal>0)sub.push(`+${Math.round(heal)} gemi canı`);
-  if(G.endless){if(G.wave<=10){save.pearls+=5;G.runP+=5;sub.push('+5 İnci');}else{save.keys+=1;G.runK+=1;sub.push('+1 🔑');}G.ecl=G.wave;if(G.wave>(save.bestWave||0))save.bestWave=G.wave;writeSave();}
+  if(G.endless){if(G.wave<=10){save.pearls+=5;G.runP+=5;sub.push('+5 İnci');}else{save.keys+=1;G.runK+=1;sub.push('+1 🔑');}G.ecl=G.wave;if(G.weekly)weeklyWave(G.wave);else if(G.wave>(save.bestWave||0))save.bestWave=G.wave;writeSave();}
   banner(!G.endless&&G.wave>=G.waves?'SON DALGA TEMİZ!':'DALGA TEMİZLENDİ!',sub.join(' · ')||null,'#7cf38a',1.6);sfx('merge');buildDots(true);}
 function victory(){G.phase='victory';stInc('win');G.pt=0;G.fwT=0;sfx('victory');banner('ZAFER!',`Level ${G.level} tamamlandı`,'#ffd84d',2.8);closePop();}
 function defeat(){if(G.phase==='defeat'||G.phase==='victory'||G.mode!=='play')return;if(capRevive())return;G.hp=0;G.phase='defeat';G.pt=0;sfx('defeat');sfx('bigboom');banner('GEMİ BATIYOR!',null,'#ff5a5a',2.4);G.shake=20;closePop();
@@ -6621,7 +6662,7 @@ function update(rdt){
 const CW=150,CH=176,STEP=162;
 function canOpen(){return G.mode==='play'&&!CR.on&&!G.placing&&!G.paused&&!G.augOpen&&['teleport','sail','anchor','wave','cleared'].includes(G.phase);}
 const pickTw=r=>pick(TW_BY_R[r]);
-function rollRarity(mult,min,boost){if(G.force>=0){const f=G.force;G.force=-1;return f;}const w=oddsW(undefined,mult,min,boost),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;for(let i=0;i<RAR.length;i++){r-=w[i];if(r<=0)return i;}return 0;}
+function rollRarity(mult,min,boost){if(G.force>=0){const f=G.force;G.force=-1;return f;}if(G.mode==='play'&&G.wmod&&G.wmod.common)return Math.random()<.62?0:1;const w=oddsW(undefined,mult,min,boost),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;for(let i=0;i<RAR.length;i++){r-=w[i];if(r<=0)return i;}return 0;}
 function openCrate(k){
   k=k||0;if(!canOpen())return;
   const C=CRATES[k],cost=crateCost(k);
