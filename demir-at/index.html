@@ -762,7 +762,7 @@ const AUGS=[
   {t:0,ico:'⚡',name:'Hızlı Eller',desc:'+%12 saldırı hızı',ap:m=>{m.rate+=.12;}},
   {t:0,ico:'🔭',name:'Dürbün',desc:'+%15 menzil',ap:m=>{m.range+=.15;}},
   {t:0,ico:'💰',name:'Para Kesesi',desc:'+2 altın/sn',ap:m=>{m.inc+=2;}},
-  {t:0,ico:'🔧',name:'Tamir Ekibi',desc:'+25 maks. can, 25 can yeniler',ap:()=>{G.hpMax+=25;G.hp=Math.min(G.hpMax,G.hp+25);}},
+  {t:0,ico:'🔧',name:'Tamir Ekibi',desc:'+25 maks. can, 25 can yeniler',ap:()=>{G.hpMax+=25;shipHealAdd(25);}},
   {t:0,ico:'🎲',name:'Şanslı Zar',desc:'+%6 kritik şansı',ap:m=>{m.crit+=.06;}},
   {t:0,ico:'🏴‍☠️',name:'Ganimet',desc:'Düşmanlar +%25 altın düşürür',ap:m=>{m.gold+=.25;}},
   {t:0,ico:'🤝',name:'Pazarlıkçı',desc:'Tüm sandıklar %10 ucuzlar',ap:m=>{m.cost-=10;}},
@@ -778,7 +778,7 @@ const AUGS=[
   {t:2,ico:'🌟',name:'Yıldız Hediyesi',desc:'Rastgele bir kulen +1 ★ kazanır',ap:()=>giftStar()},
   {t:2,ico:'🍀',name:'Şans Tanrıçası',desc:'Bu maç kutularda nadir kule şansı çok artar',ap:m=>{m.luck+=10;}},
   {t:2,ico:'🤑',name:'Altın Yağmuru',desc:'Düşmanlar 3 kat altın düşürür',ap:m=>{m.gold+=2;}},
-  {t:2,ico:'💖',name:'Ölümsüz Gemi',desc:'+50 maks. can, saniyede 2 can yenilenir',ap:m=>{G.hpMax+=50;G.hp+=50;m.regen+=2;}},
+  {t:2,ico:'💖',name:'Ölümsüz Gemi',desc:'+50 maks. can, her dalga sonunda gemi %12 onarılır',ap:m=>{G.hpMax+=50;G.hp+=50;m.whp=(m.whp||0)+12;}},
   {t:2,ico:'🌩️',name:'Gök Gürültüsü',desc:'Her 3 saniyede bir düşmana dev yıldırım düşer',ap:m=>{m.storm+=1;}},
   {t:2,ico:'🎁',name:'Bedava Kutular',desc:'Anında 1 bedava Efsane sandık + 2 normal sandık',ap:m=>{m.free+=2;m.freeE=(m.freeE||0)+1;}},
   {t:2,ico:'🌀',name:'Fırtına Hızı',desc:'+%60 saldırı hızı',ap:m=>{m.rate+=.6;}},
@@ -852,7 +852,7 @@ const CREW_ITEMS=[
   // SKILLER
   {type:'skill',r:0,name:'Hızlı Adım',ico:'💨',desc:'Uzaktaki düşmana atılır, 2x vurur (6 sn)',sk:'dash',cd:6},
   {type:'skill',r:1,name:'Kasırga',ico:'🌀',desc:'Dönerek etrafına 1.5x alan hasarı (6 sn)',sk:'spin',cd:6},
-  {type:'skill',r:1,name:'İlk Yardım',ico:'💊',desc:'Kendini %35 iyileştirir, gemiye +5 can (10 sn)',sk:'heal',cd:10},
+  {type:'skill',r:1,name:'İlk Yardım',ico:'💊',desc:'Kendini %35 iyileştirir, dalga sonunda gemiye +5 can (10 sn)',sk:'heal',cd:10},
   {type:'skill',r:2,name:'Alfa Saldırısı',ico:'⚔️',desc:'Işınlanıp 4 düşmanı 3x keser, bu sırada ölümsüz (8 sn)',sk:'alpha',cd:8},
   {type:'skill',r:3,name:'Yer Sarsıntısı',ico:'💥',desc:'Güverteyi sarsar: 4x hasar + geri itme (9 sn)',sk:'quake',cd:9},
   {type:'skill',r:4,name:'Kılıç Yağmuru',ico:'🌠',desc:'Gökten 5 kutsal kılıç indirir, 5x hasar (10 sn)',sk:'swords',cd:10},
@@ -864,7 +864,7 @@ const CREW_ITEMS=[
   {type:'style',r:1,name:'Nişancı',ico:'🎯',desc:'Güvertede kalır, uzaktan bıçak fırlatır',ranged:420,look:{shirt:'#2f6b3a',band:'#a3e635',stripe:'#1b3d22'}},
   {type:'style',r:2,name:'Suikastçi',ico:'🥷',desc:'%35 kritik (3x), %50 daha hızlı, -%25 can',crit:.35,hp:.75,mv:1.5,dmg:1.15,look:{shirt:'#1d1a22',pants:'#111111',band:'#3a3a46',stripe:'#3a3a46'}},
   {type:'style',r:3,name:'Hibrit',ico:'☯️',desc:'Uzaktan fırlatır + yakından keser, +%40 hasar ve can',ranged:340,melee:1,hp:1.4,dmg:1.4,look:{shirt:'#6d28d9',band:'#c4b5fd',stripe:'#c4b5fd'}},
-  {type:'style',r:4,name:'Paladin',ico:'😇',desc:'1.7x can, +%60 hasar, tayfa başına gemiye 0.25 can/sn (Kutsal set varken yarısı)',hp:1.7,dmg:1.6,def:.7,regen:.25,look:{shirt:'#f2efe6',band:'#ffd84d',stripe:'#ffd84d',helm:true}},
+  {type:'style',r:4,name:'Paladin',ico:'😇',desc:'1.7x can, +%60 hasar, tayfa başına dalga sonunda gemiye %1.5 can (Kutsal set varken yarısı)',hp:1.7,dmg:1.6,def:.7,regen:1.5,look:{shirt:'#f2efe6',band:'#ffd84d',stripe:'#ffd84d',helm:true}},
   {type:'style',r:5,name:'Titan',ico:'🗿',desc:'Dev: 3x can, 2.5x hasar, %50 daha az hasar alır',hp:3,dmg:2.5,def:.5,size:1.75,look:{shirt:'#ffd84d',pants:'#5a3a00',band:'#ff2d8a',stripe:'#ff2d8a'}},
 ];
 const CI_BY_R=[0,1,2,3,4,5,6].map(r=>CREW_ITEMS.map((d,i)=>d.r===r?i:-1).filter(i=>i>=0));
@@ -3216,7 +3216,7 @@ function skLater(t,fn){if(t>0)G.later.push({t,fn});else fn();}
 function skHit(x,y,R,dmg,col,o){let n=0;o=Object.assign({col},o||{});
   for(const e of G.enemies){if(!e.alive||e.state==='pulled')continue;if(Math.hypot(e.tx-x,e.ty-y)<R+e.rad){dealDamage(e,dmg,o);n++;if(o.burn&&e.alive){e.poisonT=3;e.pdps=Math.max(e.pdps||0,o.burn);e.dotFire=true;}}}
   const b=skBoss();if(b&&Math.hypot(b.tx-x,b.ty-y)<R+b.rad){dealDamage(b,dmg,o);n++;}return n;}
-function skHeal(f){if(G.hp>=G.hpMax)return;const h=Math.round(G.hpMax*f);G.hp=Math.min(G.hpMax,G.hp+h);floatText(640,DECK_Y-170,'+'+h+' CAN','#7cf38a',26,true);
+function skHeal(f,tag){const h=Math.round(G.hpMax*f);if(G.mode==='play'&&G.phase==='wave'){if(tag==='tam')G.whTam=(G.whTam||0)+h;else G.whPool=(G.whPool||0)+h;floatText(640,DECK_Y-170,'+'+h+' ONARIM ⏳','#7cf38a',24,true);}else{if(G.hp>=G.hpMax)return;G.hp=Math.min(G.hpMax,G.hp+h);floatText(640,DECK_Y-170,'+'+h+' CAN','#7cf38a',26,true);}
   for(let k=0;k<18;k++)P({type:'glow',x:rand(360,940),y:DECK_Y+G.bob-rand(0,40),vy:-rand(40,110),size:rand(4,8),color:'#7cf38a',life:1});}
 function skTint(col,a,dur){G.sk.push({k:'tint',col,a,t:0,dur});}
 function skMeteor(e,dmg,splash,delay){skLater(delay,()=>{e=skAlive(e);if(!e)return;const x1=skLead(e,.8),side=Math.random()<.5?-1:1;
@@ -3304,9 +3304,9 @@ const SKL={
   {n:'Tanrıların Öfkesi',d:'Gökyüzü kararır, 12 dev yıldırım iner.',cd:20,big:1,f:(tw,st,mx,my,d)=>{const ts=skCyc(skAll(mx,my,2000),12);if(!ts.length)return false;skTint('#050818',.45,2.3);ts.forEach((e,k)=>thunderStrike(e.tx,e.ty,st.dmg*1.6,d.splash*1.3,e,.3+k*.12));return true;}}],
 'Melek Kılıcı':[
   {n:'Kılıç Yağmuru',d:'6 kutsal kılıç birden iner.',cd:8,f:(tw,st,mx,my,d)=>{const ts=skCyc(findTargets(mx,my,st.range,6),6);if(!ts.length)return false;skSwords(ts,st.dmg*1.2,d.splash,.08);return true;}},
-  {n:'Cennet Kapısı',d:'Cennetin kapısı açılır: 16 kılıç iner, gemi %10 iyileşir.',cd:22,big:1,f:(tw,st,mx,my,d)=>{const ts=skCyc(skAll(mx,my,2000),16);if(!ts.length)return false;skTint('#fff3b0',.16,2);G.sk.push({k:'gate',t:0,dur:2.4});skSwords(ts,st.dmg*1.5,d.splash*1.2,.07);skHeal(.1);return true;}}],
+  {n:'Cennet Kapısı',d:'Cennetin kapısı açılır: 16 kılıç iner, dalga sonunda gemi %10 onarılır.',cd:22,big:1,f:(tw,st,mx,my,d)=>{const ts=skCyc(skAll(mx,my,2000),16);if(!ts.length)return false;skTint('#fff3b0',.16,2);G.sk.push({k:'gate',t:0,dur:2.4});skSwords(ts,st.dmg*1.5,d.splash*1.2,.07);skHeal(.1);return true;}}],
 'Anka Kuşu':[
-  {n:'Küllerden Doğuş',d:'Alev patlaması etrafı yakar, gemi %5 iyileşir.',cd:12,f:(tw,st,mx,my)=>{if(!skAll(mx,my,360).length&&G.hp>=G.hpMax)return false;G.sk.push({k:'fring',x:mx,y:my,t:0,R:360,col:'#ff8a3c'});skHit(mx,my,360,st.dmg*1.2,'#ffb36b',{burn:st.dmg*.15});skHeal(.05);sfx('phx');sfx('boom');return true;}},
+  {n:'Küllerden Doğuş',d:'Alev patlaması etrafı yakar, dalga sonunda gemi %5 onarılır.',cd:12,f:(tw,st,mx,my)=>{if(!skAll(mx,my,360).length&&G.hp>=G.hpMax)return false;G.sk.push({k:'fring',x:mx,y:my,t:0,R:360,col:'#ff8a3c'});skHit(mx,my,360,st.dmg*1.2,'#ffb36b',{burn:st.dmg*.15});skHeal(.05);sfx('phx');sfx('boom');return true;}},
   {n:'Anka Sürüsü',d:'3 anka kuşu daha doğar ve düşmanlara dalar.',cd:22,big:1,f:(tw,st,mx,my,d)=>{const ts=skCyc(skAll(mx,my,2000),3);if(!ts.length)return false;
     ts.forEach((e,j)=>G.sk.push({k:'phx',tgt:e,x0:mx+(j-1)*80,y0:my-110-Math.abs(j-1)*-30,x:mx,y:my-40,lx:e.tx,ly:e.ty,k2:-.3-j*.2,dmg:st.dmg*1.6,R:d.splash*1.3,st:'dive',face:1}));sfx('phx');return true;}}],
 'Kara Delik':[
@@ -3367,7 +3367,7 @@ const SKL={
     for(let k=0;k<3;k++){const x=side<0?EDGE_L-140-k*230:EDGE_R+140+k*230;skLater(k*.35,()=>G.e2.push({k:'jaws',x:clamp(x,WL+100,WR-100),t:0,R:170,dmg:st.dmg*7}));}
     for(const s of [-1,1])G.e2.push({k:'tail',side:s,t:0,dmg:st.dmg*2,hit:new Set()});sfx('rumble');sfx('roar');G.shake=Math.max(G.shake,16);return true;}}],
 'KIYAMET SAATİ':[
-  {n:'Geri Sarma',d:'Zamanı geri sarar: gemi %10 iyileşir, güvertedekiler denize itilir.',cd:14,f:(tw,st,mx,my)=>{const dk=G.enemies.filter(e=>e.alive&&e.state==='deck');if(!dk.length&&G.hp>=G.hpMax*.9)return false;skHeal(.1);
+  {n:'Geri Sarma',d:'Zamanı geri sarar: güvertedekiler denize itilir, dalga sonunda gemi %10 onarılır.',cd:14,f:(tw,st,mx,my)=>{const dk=G.enemies.filter(e=>e.alive&&e.state==='deck');if(!dk.length&&G.hp>=G.hpMax*.9)return false;skHeal(.1);
     for(const e of dk){knock(e,e.x<640?-1:1);e.hop=.6;}G.rewindT=1.4;sfx('teleport');sfx('tick',-900);return true;}},
   {n:'Çift Gece Yarısı',d:'Zaman iki kat sık durur.',pas:1}],
 'ÖLÜ YILDIZ':[
@@ -3517,7 +3517,7 @@ const CAB={
   top:{name:'TOP ATEŞİ',key:'Q',ico:'💣',bg:'linear-gradient(#ffb36b,#c2410c)',max:6,cd:l=>26-2*l,
     cost:l=>Math.round(120*Math.pow(1.7,l-1)),info:l=>`Dokunduğun yere ${save.cap.sel==='topcu'?8:5} gülle · hasar x${(1+.3*(l-1)).toFixed(1)} · ${26-2*l} sn`},
   tamir:{name:'ACİL TAMİR',key:'W',ico:'🔧',bg:'linear-gradient(#7cf38a,#15803d)',max:6,cd:l=>50-4*l,
-    cost:l=>Math.round(140*Math.pow(1.7,l-1)),info:l=>`Gemiyi %${Math.round((.16+.04*l)*(save.cap.sel==='demir'?1.5:1)*100)} onarır · ${50-4*l} sn`},
+    cost:l=>Math.round(140*Math.pow(1.7,l-1)),info:l=>`Gemiyi %${Math.round((.16+.04*l)*(save.cap.sel==='demir'?1.5:1)*100)} onarır (dalga içinde basılırsa dalga sonunda) · ${50-4*l} sn`},
   kraken:{name:'KRAKEN ÇAĞIR',key:'E',ico:'🐙',bg:'linear-gradient(#e879f9,#7e22ce)',max:6,cd:l=>110-8*l,
     cost:l=>l===0?400:Math.round(260*Math.pow(1.7,l-1)),info:l=>l===0?'Kilitli · Dev Kraken denizden yükselip her şeyi ezer':`${(6+l*.5).toFixed(1)} sn Kraken · hasar x${(1+.3*(l-1)).toFixed(1)} · ${Math.round((110-8*l)*(save.cap.sel==='cadi'?.5:1))} sn`},
 };
@@ -3530,7 +3530,7 @@ function useCap(k){if(G.mode!=='play'||G.paused||CR.on||!G.cab)return;const l=k=
   if(G.cab[k]>0){sfx('click');return;}
   if(k==='ozel'){capSpecial();return;}
   if(k==='top'){G.aim=G.aim==='top'?null:'top';sfx('click');if(G.aim)closePop();return;}
-  if(k==='tamir'){if(G.hp>=G.hpMax){toast('Gemi zaten tam canlı!');sfx('click');return;}skHeal((.16+.04*l)*(save.cap.sel==='demir'?1.5:1));
+  if(k==='tamir'){if(G.hp>=G.hpMax){toast('Gemi zaten tam canlı!');sfx('click');return;}skHeal((.16+.04*l)*(save.cap.sel==='demir'?1.5:1),'tam');
     for(let q=0;q<26;q++)P({type:q%2?'star':'glow',x:rand(340,960),y:DECK_Y+G.bob+rand(-10,60),vx:rand(-40,40),vy:-rand(60,180),size:rand(4,8),color:q%3?'#7cf38a':'#ffffff',life:1,vr:rand(-5,5)});
     sfx('buy');sfx('holy');G.cab[k]=capCd(k);capAnnounce(k);return;}
   if(k==='kraken'){if(G.sk.some(q=>q.k==='kraken')){toast('Kraken zaten denizde!');sfx('click');return;}const side=skSide(),hb=hpBase(G.level,G.wave);
@@ -4402,7 +4402,7 @@ HEAD.push(
 );
 // --- set kayıtları ---
 SETS.find(s=>s.id==='sea').m.push('Deniz Tanrısının Üç Dişlisi');SETS.find(s=>s.id==='fire').m.push('Güneş Arabası');SETS.find(s=>s.id==='cosmic').m.push('Hilal Yayı');
-SETS.push({id:'holy',ico:'✨',name:'Kutsal',col:'#fff1b0',m:['Melek Kılıcı','Güneş Işını','Kutsal Çan','İlahi Terazi','Melek Ordusu','Deniz Feneri'],t:[2,4],d:['Kutsal kuleler +%20 hasar','Kutsal kuleler +%40 hasar · gemi saniyede %1 iyileşir']});
+SETS.push({id:'holy',ico:'✨',name:'Kutsal',col:'#fff1b0',m:['Melek Kılıcı','Güneş Işını','Kutsal Çan','İlahi Terazi','Melek Ordusu','Deniz Feneri'],t:[2,4],d:['Kutsal kuleler +%20 hasar','Kutsal kuleler +%40 hasar · dalga sonunda gemi %8 onarılır']});
 for(const S of SETS)SETM[S.id]=new Set(S.m);
 setDmg=(f=>tw=>{let m=f(tw);const h=setLv('holy');if(h&&SETM.holy.has(TW[tw.t].name))m*=h>=2?1.4:1.2;return m;})(setDmg);
 function godDps(tw,st,d){const k=d.kind,n=(d.n||0)+tw.star-1;return k==='trident'?st.dmg*st.rate*3.5:k==='scales'?st.dmg*st.rate*3:k==='bell'?st.dmg*st.rate*6:k==='angels'?st.dmg*1.8*n*8*st.rate:k==='moonbow'?st.dmg*st.rate*2.2:st.dmg*st.rate*4;}
@@ -4440,7 +4440,7 @@ Object.assign(SKL,{
   {n:'Kıyamet Hükmü',d:'Ekrandaki herkes canının %15\'i kadar yargılanır.',cd:22,big:1,f:(tw,st,mx,my)=>{const ok=godJudge(mx,my,st,99,.15,true);if(ok){skTint('#fff1b0',.14,2);G.sk.push({k:'gate',t:0,dur:2.4});}return ok;}}],
 'Kutsal Çan':[
   {n:'Çifte Çan',d:'İki halka art arda, 1.2 sn sersemletme.',cd:10,f:(tw,st,mx,my)=>{if(!gkFoes().length)return false;godRing(mx,my,st.dmg,1.2,0);godRing(mx,my,st.dmg,1.2,.45);return true;}},
-  {n:'Kutsal Ezgi',d:'3 halka çalar, gemi ve tayfa %6 iyileşir.',cd:22,big:1,f:(tw,st,mx,my)=>{if(!gkFoes().length&&G.hp>=G.hpMax)return false;for(let j=0;j<3;j++)godRing(mx,my,st.dmg*1.2,1,j*.4);skHeal(.06);for(const a of G.allies)if(a.alive)a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.35);skTint('#fff1b0',.12,1.6);return true;}}],
+  {n:'Kutsal Ezgi',d:'3 halka çalar, tayfa %35 iyileşir, dalga sonunda gemi %6 onarılır.',cd:22,big:1,f:(tw,st,mx,my)=>{if(!gkFoes().length&&G.hp>=G.hpMax)return false;for(let j=0;j<3;j++)godRing(mx,my,st.dmg*1.2,1,j*.4);skHeal(.06);for(const a of G.allies)if(a.alive)a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.35);skTint('#fff1b0',.12,1.6);return true;}}],
 'Melek Ordusu':[
   {n:'Başmelek',d:'Dev bir başmelek iner, inişte ışık dalgası yayar.',cd:12,f:(tw,st,mx,my)=>{if(!gkFoes().length)return false;godAngels(mx,my,1,st.dmg*3,7,1.7);return true;}},
   {n:'Cennet Ordusu',d:'6 melek savaşçı birden iner.',cd:24,big:1,f:(tw,st,mx,my)=>{if(!gkFoes().length)return false;godAngels(mx,my,6,st.dmg*1.3,9,1);G.sk.push({k:'gate',t:0,dur:2.4});return true;}}],
@@ -4458,7 +4458,7 @@ Object.assign(SKL,{
 const CREW_TYPES=[
   {id:'tayfa',name:'Tayfa',w:3,desc:'Dengeli',look:{},b:{}},
   {id:'topcu',name:'Topçu',w:2,desc:'+%15 hasar',look:{shirt:'#4a4f58',stripe:'#2e3238',band:'#ff8c1a'},b:{dmg:1.15},acc:'topcu'},
-  {id:'asci',name:'Çırak Aşçı',w:2,desc:'Gemiye +0.25 can/sn',look:{shirt:'#f4f1ea',stripe:'#d9d2c0',band:null},b:{regen:.25},acc:'asci'},
+  {id:'asci',name:'Çırak Aşçı',w:2,desc:'Dalga sonunda gemiye %1.5 can',look:{shirt:'#f4f1ea',stripe:'#d9d2c0',band:null},b:{regen:1.5},acc:'asci'},
   {id:'kurt',name:'Yaşlı Kurt',w:2,desc:'+%20 can',look:{shirt:'#5a3a22',stripe:'#3e2716',band:null},b:{hp:1.2},acc:'kurt'},
   {id:'kiz',name:'Korsan Kız',w:2,desc:'%15 hızlı saldırı',look:{shirt:'#c0392b',stripe:'#ffffff',band:'#7a1f1f'},b:{spd:1.15},acc:'kiz'},
   {id:'lostromo',name:'Lostromo',w:1.5,desc:'+%10 can ve hasar, iri',look:{shirt:null,stripe:null,band:null},b:{hp:1.1,dmg:1.1,size:1.12},acc:'lostromo'},
@@ -4514,7 +4514,7 @@ CREW_ITEMS.push(
   {type:'skill',r:4,name:'Hayalet Tayfa',ico:'👻',desc:'6 sn boyunca savaşan 2 ölümsüz hayalet kopya çağırır (14 sn)',sk:'ghosts',cd:14},
   {type:'style',r:0,name:'Gözcü',ico:'🔭',desc:'%20 kritik (3x), %10 daha hızlı koşar',crit:.2,mv:1.1,look:{shirt:'#3b6e8f',band:'#d97706',stripe:'#e8d8b0',spy:1}},
   {type:'style',r:1,name:'Kaptan Yardımcısı',ico:'🎖️',desc:'+%20 can ve hasar; yanında başka tayfa olan herkes +%15 hasar vurur',hp:1.2,dmg:1.2,aura:1.15,look:{shirt:'#1f3b73',stripe:'#ffd84d',band:null,pants:'#e8e2d0',mate:1}},
-  {type:'style',r:1,name:'Aşçı',ico:'🍳',desc:'+%15 can, gemiye 0.25 can/sn, vuruşları %20 ihtimalle sersemletir',hp:1.15,regen:.25,stunC:.2,look:{shirt:'#f7f4ec',stripe:'#d9d2c0',band:null,pants:'#3a3a3a',chef:1}},
+  {type:'style',r:1,name:'Aşçı',ico:'🍳',desc:'+%15 can, dalga sonunda gemiye %1.5 can, vuruşları %20 ihtimalle sersemletir',hp:1.15,regen:1.5,stunC:.2,look:{shirt:'#f7f4ec',stripe:'#d9d2c0',band:null,pants:'#3a3a3a',chef:1}},
   {type:'style',r:3,name:'Deniz Büyücüsü',ico:'🧙',desc:'Uzaktan büyü topu atar, +%30 hasar; vurduğu düşman %25 ihtimalle 2 sn kurbağa olur',ranged:400,magic:1,frog:.25,dmg:1.3,look:{shirt:'#1e3a8a',stripe:'#7dd3fc',band:null,pants:'#172554',wiz:1}},
   {type:'style',r:5,name:'Korsan Kral',ico:'👑',desc:'2.5x can, 2.2x hasar, %30 az hasar; öldürdüğü düşman +3 altın; 10 sn\'de bir nida: tüm tayfa 3 sn %50 hızlı',hp:2.5,dmg:2.2,def:.7,king:1,look:{shirt:'#8b0000',stripe:'#ffd84d',band:null,pants:'#2b1d12',crown:1}},
 );
@@ -5084,7 +5084,7 @@ function ciStats(I){const S=[];const x=(k,v)=>S.push([k,v]);
     if(I.kraken)x('Dokunaçlar','4 düşman');if(I.light)x('Işık dalgası','✔');if(I.tstop)x('Zaman durdurma','✔');if(I.voidh)x('Kara delik','✔');if(I.doom)x('Meteor yağmuru','her '+I.doom+'. vuruş');}
   else if(I.type==='skill'){x('Bekleme',I.cd+' sn');if(I.sk==='portal')x('Özel','Anime karakteri');}
   else{if(I.hp&&I.hp!==1)x('Can','x'+I.hp);if(I.dmg&&I.dmg!==1)x('Hasar','x'+I.dmg);if(I.def&&I.def<1)x('Alınan hasar',pctS(1-I.def)+' az');if(I.crit)x('Kritik',pctS(I.crit)+' (3x)');
-    if(I.mv&&I.mv!==1)x('Hareket hızı','x'+I.mv);if(I.size&&I.size!==1)x('Boyut','x'+I.size);if(I.ranged)x('Uzaktan saldırı',I.ranged+' menzil');if(I.regen)x('Gemi onarımı','+'+I.regen+' can/sn');
+    if(I.mv&&I.mv!==1)x('Hareket hızı','x'+I.mv);if(I.size&&I.size!==1)x('Boyut','x'+I.size);if(I.ranged)x('Uzaktan saldırı',I.ranged+' menzil');if(I.regen)x('Dalga sonu onarım','+%'+I.regen+' gemi canı');
     if(I.stunC)x('Sersemletme',pctS(I.stunC));if(I.aura)x('Takım aurası','+'+pctS(I.aura-1)+' hasar');if(I.frog)x('Kurbağa',pctS(I.frog));if(I.king)x('Kral nidası','10 sn');
     if(I.rage)x('Öfke','can azaldıkça 2x');if(I.ls)x('Can çalma',pctS(I.ls));if(I.iaido)x('İaido kesişi','her '+I.iaido+'. vuruş 5x');if(I.turret)x('Taret','15 sn\'de bir');if(I.bats)x('Yarasa sürüsü','öldürünce');}
   return S;}
@@ -5199,7 +5199,7 @@ CREW_ITEMS.push(
   {type:'skill',r:5,name:'Ejder Nefesi',ico:'🐲',desc:'Ağzından ateş püskürtür: önündeki koni alanda 3 sn boyunca 6x hasar ve yanma (11 sn)',sk:'breath',cd:11},
   {type:'style',r:2,name:'Berserker',ico:'🪓',desc:'+%30 can; canı azaldıkça hasarı artar (en fazla 2x), %15 can çalar',hp:1.3,rage:1,ls:.15,look:{shirt:null,stripe:null,band:null,pants:'#5a3a22',bhelm:1,rbeard:1}},
   {type:'style',r:3,name:'Samuray',ico:'⛩️',desc:'%20 kritik, +%30 hasar; her 4. vuruş tek hamlede 5x iaido kesişi',crit:.2,dmg:1.3,iaido:4,look:{shirt:'#1e293b',stripe:'#b91c1c',band:null,pants:'#111111',samu:1}},
-  {type:'style',r:2,name:'Mühendis',ico:'🔧',desc:'15 sn\'de bir yanına 6 sn ateş eden taret kurar, gemiye +0.15 can/sn',turret:1,regen:.15,look:{shirt:'#a16207',stripe:'#78350f',band:null,pants:'#3f3f46',eng:1}},
+  {type:'style',r:2,name:'Mühendis',ico:'🔧',desc:'15 sn\'de bir yanına 6 sn ateş eden taret kurar, dalga sonunda gemiye %1 can',turret:1,regen:1,look:{shirt:'#a16207',stripe:'#78350f',band:null,pants:'#3f3f46',eng:1}},
   {type:'style',r:5,name:'Vampir Lordu',ico:'🦇',desc:'1.6x can, 1.8x hasar, %30 can çalar; öldürdüğü düşmandan saldıran yarasa sürüsü çıkar',hp:1.6,dmg:1.8,ls:.3,bats:1,look:{shirt:'#1a0b12',stripe:'#7f1d1d',band:null,pants:'#0b0508',vamp:1,pale:1}},
 );
 CI_BY_R.forEach((arr,r)=>{arr.length=0;CREW_ITEMS.forEach((d,i)=>{if(d.r===r)arr.push(i);});});
@@ -5544,7 +5544,7 @@ const AWK_EL={
   ice:['❄️','Mutlak Sıfır','Çevredeki herkes 2 sn donar ve 4x hasar alır','#bfeaff'],
   sea:['🌊','Dev Dalga','Denizden dev bir dalga kalkar, yolundakileri süpürür','#3dd9ff'],
   cosmic:['🌌','Olay Ufku','Hedefte kara delik açılır','#c77dff'],
-  holy:['✨','İlahi Işık','Hedefe 7x ışık sütunu, gemi %2 iyileşir','#fff1b0'],
+  holy:['✨','İlahi Işık','Hedefe 7x ışık sütunu, dalga sonuna %2 onarım','#fff1b0'],
   none:['💫','Uyanış Dalgası','Hedefe 6x altın şok dalgası, 1 sn sersemletme','#ffd84d'],
 };
 function awkEl(tw){const S=setsOfTower(TW[tw.t].name).filter(x=>AWK_EL[x.id]);return S.length?S[0].id:'none';}
@@ -5578,7 +5578,7 @@ function awkTick(i,s,tw,dt){tw.awkCd=(tw.awkCd===undefined?3:tw.awkCd)-dt;const 
   else if(el==='ice'){for(const e of skAll(T.tx,T.ty,170)){dealDamage(e,hb*4,{col:'#bfeaff'});if(e.alive&&!e.isBoss){e.slowT=Math.max(e.slowT,2);e.slowF=1;e.frzT=2;}}P({type:'ring',x:T.tx,y:T.ty,size:220,r0:10,lw:8,color:'#bfeaff',life:.6});sfx('ice');}
   else if(el==='sea'){godTide(T.tx<640?-1:1,hb*5);}
   else if(el==='cosmic'){spawnSing(T.tx,T.ty,st,tw);dealDamage(T,hb*4,{col:'#c77dff'});}
-  else if(el==='holy'){skHit(T.tx,T.ty,95,hb*7,'#fff1b0');for(let k=0;k<14;k++)P({type:'glow',x:T.tx,y:T.ty-k*40,size:50,color:'#fff1b0',life:.6});G.hp=Math.min(G.hpMax,G.hp+G.hpMax*.02);sfx('holy');}
+  else if(el==='holy'){skHit(T.tx,T.ty,95,hb*7,'#fff1b0');for(let k=0;k<14;k++)P({type:'glow',x:T.tx,y:T.ty-k*40,size:50,color:'#fff1b0',life:.6});shipHealAdd(G.hpMax*.02);sfx('holy');}
   else{skHit(T.tx,T.ty,120,hb*6,'#ffd84d');for(const e of skFoes(T.tx,T.ty,120))stunE(e,1);P({type:'ring',x:T.tx,y:T.ty,size:200,r0:10,lw:8,color:'#ffd84d',life:.5});sfx('boom');}}
 function drawAwk(c,x,tw){const t=G.vt,E=AWK_EL[awkEl(tw)],y=DECK_Y+G.bob;c.save();
   c.globalCompositeOperation='lighter';glow(c,x,y-50,90,E[3],.25+.08*Math.sin(t*3));glow(c,x,y-50,60,'#ff9cf0',.18);
@@ -5596,7 +5596,7 @@ function drawAwk(c,x,tw){const t=G.vt,E=AWK_EL[awkEl(tw)],y=DECK_Y+G.bob;c.save(
 const PETS=[
   {id:'pasa',name:'Gemi Kedisi Paşa',price:600,desc:'Tayfa +%10 can · güvertede uyur, fare kovalar',ap:()=>{G.m.petHp=1.1;}},
   {id:'mimi',name:'Maymun Mimi',price:800,desc:'+%5 altın · direkten muz kabuğu atıp düşmanı kaydırır',ap:()=>{G.m.gold*=1.05;}},
-  {id:'dede',name:'Kaplumbağa Dede',price:1200,desc:'Gemi +0.3 can/sn · boss gelince kabuğuna saklanır',ap:()=>{G.m.regen+=.3;}},
+  {id:'dede',name:'Kaplumbağa Dede',price:1200,desc:'Her dalga sonunda gemi %4 onarılır · boss gelince kabuğuna saklanır',ap:()=>{G.m.whp=(G.m.whp||0)+4;}},
   {id:'kor',name:'Mini Ejder Kor',price:3000,desc:'Geminin üstünde uçar, 4 sn\'de bir ateş topu atar',ap:()=>{}},
 ];
 const COSM=[
@@ -5660,7 +5660,7 @@ function updPet(dt){const sel=(save.ext.pets||{}).sel;if(!sel||(G.mode!=='play'&
     else{p.st='sleep';p.tm=rand(4,8);}p.y=deckYAt(p.x);}
   else if(p.id==='dede'){const boss=G.mode==='play'&&G.boss&&G.boss.alive;if(boss){p.st='shell';}else if(p.st==='shell'){p.st='idle';p.tm=1;floatText(p.x,DECK_Y-50+G.bob,'Gitti mi?','#c7f0a8',13);}
     if(p.st==='idle'&&p.tm<=0){p.st='walk';p.tx=rand(470,900);p.tm=12;}else if(p.st==='walk'){const d=p.tx-p.x;p.face=Math.sign(d)||p.face;p.x+=Math.sign(d)*Math.min(Math.abs(d),18*dt);if(Math.abs(d)<2||p.tm<=0){p.st='idle';p.tm=rand(3,6);if(Math.random()<.4)floatText(p.x,DECK_Y-50+G.bob,pick(['Hıh...','Eskiden...','Acele yok evlat.']),'#c7f0a8',13);}}
-    p.y=deckYAt(p.x);if(G.mode==='play'&&G.m.regen&&Math.random()<dt*1.5)P({type:'glow',x:p.x+rand(-10,10),y:p.y+G.bob-14,vy:-30,size:4,color:'#7cf38a',life:.6});}
+    p.y=deckYAt(p.x);if(G.mode==='play'&&G.m.whp&&Math.random()<dt*1.5)P({type:'glow',x:p.x+rand(-10,10),y:p.y+G.bob-14,vy:-30,size:4,color:'#7cf38a',life:.6});}
   else if(p.id==='mimi'){p.y=330+Math.sin(p.t*.6)*90;p.x=610+Math.sin(p.t*1.3)*3;p.cd-=dt;
     if(fight&&p.cd<=0){const ts=G.enemies.filter(e=>e.alive&&(e.state==='deck'||e.state==='climb')),T=ts.length?pick(ts):G.enemies.find(e=>e.alive&&seaState(e.state));p.cd=T?6:1;
       if(T){p.throwT=.4;p.shots.push({k:'banana',x0:p.x,y0:p.y+G.bob,x1:T.tx,y1:T.ty,tgt:T,t:0,T:.6});sfx('sling');}}}
@@ -5883,7 +5883,7 @@ function sfGo(n){const S=sefer();if(!n)return;
   ice:['Yavaşlatma %30 güçlü · gemi %10 az hasar alır (buz zırhı)','Donmuş düşmanlar 2x hasar alır, ölünce buz patlaması'],
   sea:['Deniz kuleleri +%15 hasar · denizdekiler %25 yavaş','20 sn\'de bir yardımcı köpekbalığı çağrılır'],
   cosmic:['+%10 kritik şansı · kozmik kuleler +%20 hasar','Kritikler 3x · 12 sn\'de bir küçük kara delik açılır'],
-  holy:['Gemi saniyede %0.3 iyileşir · %10 az hasar alır','Saniyede %0.5 iyileşme · tayfa iyileştirmesi yarıya iner · gemi bir kez ölümcül darbeden %20 canla kurtulur']};
+  holy:['Dalga sonunda gemi %6 onarılır · %10 az hasar alır','Dalga sonunda ek %8 onarım · tayfa onarımı yarıya iner · gemi bir kez ölümcül darbeden %20 canla kurtulur']};
   for(const S of SETS)if(D[S.id])S.d=D[S.id];}
 SETS.push(
   {id:'topcu',ico:'💣',name:'Topçu',col:'#d97706',m:['Güverte Topu','Havan Topu','Mancınık','Hayalet Topçu','Sapan'],t:[2,4],d:['Gülleler %25 daha geniş patlar','12 sn\'de bir gökten top yaylımı yağar']},
@@ -5918,7 +5918,6 @@ function setTimers(dt){if(G.mode!=='play'||G.phase!=='wave')return;G.setTm=G.set
   if(setLv('cosmic')>=2)tick('cosmic',12,()=>{const a=skAll(640,400,3000);if(!a.length)return;const e=skClus(a.filter(x=>!x.isBoss),100)||a[0];spawnSing(e.tx,e.ty,{dmg:hb*.7*p},{star:1});floatText(e.tx,e.ty-60,'🌌 KARA DELİK','#c77dff',18,true);});
   if(setLv('topcu')>=2)tick('topcu',12,()=>{const ts=skCyc(skAll(640,400,3000),6);ts.forEach((e,j)=>skLater(j*.12,()=>{const ox=rand(400,880),oy=Math.min(WT,0)-40,x1=e.tx+rand(-30,30),y1=e.ty;G.projs.push({k:'ball',x0:ox,y0:oy,x1,y1,x:ox,y:oy,t:0,T:.6,h:40,dmg:hb*1.2*p,splash:80,tgt:null,cr:0,cdur:0});sfx('cannon');}));floatText(640,DECK_Y-220,'💣 TOP YAYLIMI!','#f59e0b',22,true);});
   if(setLv('muhafiz')>=2)tick('muhafiz',20,()=>{if(G.allies.filter(a=>a.alive&&a.summon&&!a.ghost).length<2)spawnGuard();});
-  if(setLv('holy')>=1&&G.hp<G.hpMax)G.hp=Math.min(G.hpMax,G.hp+G.hpMax*.003*p*dt);
   // köpekbalıkları
   for(const k of (G.sharks||[])){k.t+=dt;if(k.jump>0){k.jump-=dt;continue;}const a=G.enemies.filter(e=>e.alive&&(e.state==='swim'||e.state==='boat'||e.state==='raft'||e.state==='climb'));if(!k.tgt||!k.tgt.alive)k.tgt=a.length?a.sort((p_,q)=>Math.abs(p_.x-k.x)-Math.abs(q.x-k.x))[0]:null;
     const tx=k.tgt?k.tgt.x:(k.side<0?WL-100:WR+100);k.x+=Math.sign(tx-k.x)*Math.min(Math.abs(tx-k.x),260*dt);k.cd-=dt;
@@ -6314,9 +6313,18 @@ function renderCapSkins(){const box=$('capSkins');if(!box)return;box.innerHTML='
 {const _bc=buildCapTab;buildCapTab=function(){_bc.apply(this,arguments);const box=$('caps');if(!box)return;[...box.children].forEach((d,i)=>{const C=CAPS[i],S=C&&SKINS.find(s=>s.cap===C.id);if(!S)return;const cp=d.querySelector('.cp');if(cp)cp.insertAdjacentHTML('beforebegin',`<div class="cd" style="color:#7fe9ff">🚢 Özel gemi: ${S.name}</div>`);});};}
 {const _pc=pickCap;pickCap=function(id){const had=save.cap.own.includes(id);_pc.apply(this,arguments);const S=SKINS.find(s=>s.cap===id);if(!had&&save.cap.own.includes(id)&&S)setTimeout(()=>toast(`🚢 ${S.name} açıldı! GEMİ sekmesinden takabilirsin.`),1100);};}
 
+
+// ---- DALGA SONU ONARIMI: gemi canı artık sadece dalga sonunda gelir ----
+const WH_CAP=.35;// pasif + skill onarımının dalga başı tavanı (gemi canının %35'i)
+function crewWaveHealP(){let s=0;const hm=setLv('holy')>=1?.5:1;for(const a of G.allies)if(a.alive&&!a.summon&&a.regen)s+=a.regen*hm;return s;}
+function holyWaveHealP(){const L=setLv('holy');return (L>=1?6*setPw():0)+(L>=2?8:0);}
+function waveHealParts(){const pct=(G.m.whp||0)+crewWaveHealP()+holyWaveHealP(),pas=G.hpMax*pct/100,pool=G.whPool||0;return {pct,pas,pool,capped:Math.min(G.hpMax*WH_CAP,pas+pool),tam:G.whTam||0};}
+function waveHealEst(){const w=waveHealParts();return Math.round(15+w.capped+w.tam);}
+function shipHealAdd(h){if(h<=0)return;if(G.mode==='play'&&G.phase==='wave'){G.whPool=(G.whPool||0)+h;floatText(640,DECK_Y-170,'+'+Math.round(h)+' ONARIM ⏳','#7cf38a',20,true);return;}G.hp=Math.min(G.hpMax,G.hp+h);}
+
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
-function updGod(dt){if(setLv('holy')>=2&&G.phase==='wave'&&G.hp<G.hpMax)G.hp=Math.min(G.hpMax,G.hp+G.hpMax*.005*dt);
+function updGod(dt){
   for(let i=G.gk.length-1;i>=0;i--){const q=G.gk[i];q.t+=dt;let dead=false;
     switch(q.k){
     case 'trid':{if(!q.back){q.x+=q.vx*dt;q.y+=q.vy*dt;q.L+=1300*dt;if(q.L>=q.R||q.x<WL-60||q.x>WR+60||q.y>SEA_Y+40||q.y<WT-60){q.back=true;q.hit=new Set();}}
@@ -6619,7 +6627,7 @@ function castSkill(a,T){if(a.anime)return castAnime(a,T);const K=a.skill,sk=K.sk
     for(let q=0;q<8;q++)P({type:'glow',x:lerp(x0,a.x,q/8),y:a.y+G.bob-28,size:14,color:'#bff3ff',life:.35});crewHit(a,T,2);skillText(a,K);return true;}
   if(sk==='spin'){const near=G.enemies.filter(e=>e.alive&&e.state!=='pulled'&&Math.hypot(e.tx-a.tx,e.ty-a.ty)<95);if(!near.length)return false;
     near.forEach(e=>{const [dm]=crewDmg(a,1.5);dealDamage(e,dm,{col:'#bff3ff'});if(e.alive)knock(e,e.x>a.x?1:-1);});a.spinT=.5;P({type:'ring',x:a.tx,y:a.ty,size:110,r0:10,lw:6,color:'#bff3ff',life:.4});sfx('wind');skillText(a,K);return true;}
-  if(sk==='heal'){if(a.hp>a.maxHp*.6&&G.hp>G.hpMax*.8)return false;a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.35);G.hp=Math.min(G.hpMax,G.hp+5);
+  if(sk==='heal'){if(a.hp>a.maxHp*.6&&G.hp>G.hpMax*.8)return false;a.hp=Math.min(a.maxHp,a.hp+a.maxHp*.35);shipHealAdd(5);
     for(let q=0;q<12;q++)P({type:'glow',x:a.tx+rand(-16,16),y:a.ty+rand(-10,20),vy:-rand(30,90),size:rand(4,8),color:'#7cf38a',life:.8});floatText(a.tx,a.ty-50,'+CAN','#7cf38a',20,true);sfx('holy');return true;}
   if(sk==='alpha'){const ts=G.enemies.filter(e=>e.alive&&e.state!=='pulled'&&e.state!=='fall'&&Math.hypot(e.tx-a.tx,e.ty-a.ty)<380).sort((p,q)=>Math.hypot(p.tx-a.tx,p.ty-a.ty)-Math.hypot(q.tx-a.tx,q.ty-a.ty)).slice(0,4);
     if(!ts.length)return false;a.inv=ts.length*.12+.4;a.alphaT=ts.length*.12+.1;let px=a.tx,py=a.ty;
@@ -6761,7 +6769,7 @@ function animeRevive(a){
   if(a.anime==='reinhard'&&!a.phx){a.phx=1;a.hp=a.maxHp;a.inv=1.5;for(let i=0;i<40;i++){const an=rand(0,TAU),s=rand(120,420);P({type:'glow',x:a.tx,y:a.ty,vx:Math.cos(an)*s,vy:Math.sin(an)*s-120,size:rand(6,12),color:pick(['#ff8a3c','#ffcf6b','#ff3d0a']),life:.8,drag:2});}
     P({type:'ring',x:a.tx,y:a.ty,size:120,r0:10,lw:6,color:'#ffcf6b',life:.5});animeLine(a,'FENİKS KORUMASI!');sfx('phx');sfx('holy');return true;}
   if(a.anime==='subaru'&&!(a.rbd>0)){a.rbd=22;a.hp=a.maxHp;a.inv=1.6;a.state='deck';a.x=rand(600,700);a.y=DECK_Y;a.deckX=a.x;a.rot=0;a.tgt=null;a.j=null;
-    G.hp=Math.min(G.hpMax,G.hp+G.hpMax*.1);for(const e of G.enemies)if(e.alive&&e.state==='deck'){knock(e,e.x<640?-1:1);e.hop=.6;}
+    shipHealAdd(G.hpMax*.1);for(const e of G.enemies)if(e.alive&&e.state==='deck'){knock(e,e.x<640?-1:1);e.hop=.6;}
     G.rewindT=1.4;stamp('ÖLÜMDEN DÖNÜŞ',640,240,70,'#c9b6ff',0,{life:1.8,rot:0,shake:6});sfx('teleport');sfx('heartbeat');sfx('whisper');return true;}
   return false;}
 function updAnimeFx(dt){
@@ -6906,7 +6914,6 @@ function updAllies(dt){
     else if(G.crewT<=0){G.crewT=crewInterval(save.ship.crew)*(G.m.crewF||1);if(al.length<crewMax())spawnCrew();}}
   for(const a of G.allies){if(!a.alive)continue;if(a.grab){a.t+=dt;continue;}a.t+=dt;a.flash=Math.max(0,a.flash-dt);a.hop=Math.max(0,a.hop-dt*2.5);a.cd-=dt;a.atkT+=dt;
     a.inv=Math.max(0,(a.inv||0)-dt);a.alphaT=Math.max(0,(a.alphaT||0)-dt);a.spinT=Math.max(0,(a.spinT||0)-dt);a.cast=Math.max(0,(a.cast||0)-dt);a.fuga=Math.max(0,(a.fuga||0)-dt);a.rbd=Math.max(0,(a.rbd||0)-dt);a.lift=lerp(a.lift||0,a.liftT||0,Math.min(1,dt*6));
-    if(a.regen&&G.phase==='wave')G.hp=Math.min(G.hpMax,G.hp+a.regen*(setLv('holy')>=1?.5:1)*dt);
     a.retarget-=dt;if(!a.tgt||!a.tgt.alive||a.retarget<=0){a.tgt=G.phase==='wave'?pickCrewTarget(a):null;a.retarget=.4;}
     const T=a.tgt;
     if(a.skill&&G.phase==='wave'){a.skCd-=dt;if(a.skCd<=0){if(castSkill(a,T))a.skCd=a.anime?ANIME[a.anime].cd:a.skill.cd;else a.skCd=.5;}}
@@ -7122,7 +7129,7 @@ function startAnchor(){G.wave++;G.augPicked=G.sefer?!(G.seferAug>0):false;
     G.queue.push({t:forced?1.2:last?lt+2:rand(4,7),kind:'tung'});G.queue.sort((a,b)=>a.t-b.t);}
   rollMiniBoss(bw);
   G.phase='anchor';G.pt=0;G.f.anc=0;G.spd=0;sfx('chain');banner('DEMİR AT!',null,'#7fd6ff',1.2,230);buildDots();}
-function waveCleared(){G.phase='cleared';stInc('wave');if(setLv('talih')>=3){G.m.free++;floatText(640,DECK_Y-200,'🍀 BEDAVA SANDIK!','#22c55e',22,true);}if(G.barutW&&G.wave>=G.barutW){G.m.dmg/=1.3;G.barutW=0;}G.merchant=(G.endless||G.wave<G.waves)&&(G.forceShop||Math.random()<.3)?1:0;G.forceShop=false;G.weather=null;G.tsu=null;G.pt=0;const heal=Math.min(15,G.hpMax-G.hp);G.hp+=heal;const sub=[];if(heal>0)sub.push(`+${Math.round(heal)} gemi canı`);
+function waveCleared(){G.phase='cleared';stInc('wave');if(setLv('talih')>=3){G.m.free++;floatText(640,DECK_Y-200,'🍀 BEDAVA SANDIK!','#22c55e',22,true);}if(G.barutW&&G.wave>=G.barutW){G.m.dmg/=1.3;G.barutW=0;}G.merchant=(G.endless||G.wave<G.waves)&&(G.forceShop||Math.random()<.3)?1:0;G.forceShop=false;G.weather=null;G.tsu=null;G.pt=0;const W_=waveHealParts(),heal=Math.max(0,Math.min(15+W_.capped+W_.tam,G.hpMax-G.hp));G.hp+=heal;G.whPool=0;G.whTam=0;const sub=[];if(heal>0){sub.push(`+${Math.round(heal)} gemi canı`);floatText(640,DECK_Y-190,'🔧 +'+Math.round(heal)+' CAN','#7cf38a',30,true);}
   if(G.endless){if(G.wave<=10){save.pearls+=5;G.runP+=5;sub.push('+5 İnci');}else{save.keys+=1;G.runK+=1;sub.push('+1 🔑');}G.ecl=G.wave;if(G.weekly)weeklyWave(G.wave);else if(G.wave>(save.bestWave||0))save.bestWave=G.wave;writeSave();}
   banner(!G.endless&&G.wave>=G.waves?'SON DALGA TEMİZ!':'DALGA TEMİZLENDİ!',sub.join(' · ')||null,'#7cf38a',1.6);sfx('merge');buildDots(true);}
 function victory(){G.phase='victory';stInc('win');G.pt=0;G.fwT=0;sfx('victory');banner('ZAFER!',`Level ${G.level} tamamlandı`,'#ffd84d',2.8);closePop();}
@@ -7156,7 +7163,7 @@ function updatePlay(dt){
   if(G.tstop){updTimeStop(dt);return;}
   G.pt+=dt;
   if(G.phase!=='victory'&&G.phase!=='defeat'&&G.phase!=='teleport'){G.goldAcc+=income()*dt;if(G.goldAcc>=1){const n=Math.floor(G.goldAcc);G.gold+=n;G.goldAcc-=n;}
-    if(G.m.regen&&G.hp>0)G.hp=Math.min(G.hpMax,G.hp+G.m.regen*dt);}
+  }
   const t=G.pt;
   switch(G.phase){
     case 'teleport':
@@ -7979,7 +7986,7 @@ function updHUD(){
   if(G.mode!=='play')return;const g=Math.floor(G.gold);
   if(lastHud.g!==g){lastHud.g=g;$('hGold').textContent=fmt(g);}
   const inc='+'+income()+'/sn';if(lastHud.inc!==inc){lastHud.inc=inc;$('hInc').textContent=inc;}
-  const hp=Math.max(0,Math.ceil(G.hp));if(lastHud.hp!==hp){lastHud.hp=hp;const p=hp/G.hpMax*100;$('hHp').style.width=p+'%';$('hHpLag').style.width=p+'%';$('hHpT').textContent=hp+' / '+G.hpMax;$('hHp').className=p<30?'low':p<60?'mid':'';}
+  const hp=Math.max(0,Math.ceil(G.hp)),hpk=hp+'|'+(G.phase==='wave'?waveHealEst():0);if(lastHud.hp!==hpk){lastHud.hp=hpk;const p=hp/G.hpMax*100;$('hHp').style.width=p+'%';$('hHpLag').style.width=p+'%';$('hHpT').textContent=hp+' / '+G.hpMax+(G.phase==='wave'&&G.mode==='play'?' · ⏳+'+waveHealEst():'');$('hHp').className=p<30?'low':p<60?'mid':'';}
   $('crates').classList.toggle('hide',G.phase==='victory'||G.phase==='defeat');
   CBTN.forEach(b=>{const k=b.k,cost=crateCost(k),fN=k===2?(G.m.freeE||0):k===0?G.m.free:0,free=fN>0,can=free||G.gold>=cost;const pl=free?'BEDAVA x'+fN:k===6&&cost>=10000?fmt(cost/1000)+'K':fmt(cost);
     if(b.pl!==pl){b.pl=pl;b.pn.textContent=pl;}if(b.can!==can){b.can=can;b.el.classList.toggle('no',!can);}
