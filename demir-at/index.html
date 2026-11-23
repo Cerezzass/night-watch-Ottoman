@@ -670,7 +670,7 @@ const TW=[
   {r:1,name:'Alev Kazanı',desc:'Yakındaki tüm düşmanları alevle yakar.',kind:'flame',dmg:26,rate:0,range:300,cone:.55,muz:32,sy:-74},
   // EPIC
   {r:2,name:'Buz Kristali',desc:'Delip geçen buz parçaları, düşmanı yavaşlatır.',kind:'ice',dmg:26,rate:1.1,range:520,pierce:3,slow:.45,muz:66,sy:-104},
-  {r:2,name:'Havan Topu',desc:'Dev patlamalı ağır mermiler.',kind:'ball',ammo:'mortar',dmg:85,rate:.36,range:740,splash:135,muz:34,sy:-82},
+  {r:2,name:'Havan Topu',desc:'Dev patlamalı ağır mermiler.',kind:'ball',ammo:'mortar',dmg:62,rate:.36,range:740,splash:135,muz:34,sy:-82},
   {r:2,name:'Ok Bataryası',desc:'Beş düşmana birden ok yağdırır.',kind:'multi',ammo:'arrow',dmg:15,rate:.95,range:560,n:5,muz:40,sy:-82},
   {r:2,name:'Zehir Kazanı',desc:'Yere zehirli bulut bırakan kazanlar fırlatır.',kind:'cloud',dmg:40,rate:.42,range:620,cr:95,cdur:3.2,muz:52,sy:-88},
   // LEGENDARY
@@ -711,7 +711,7 @@ const TW=[
   {r:5,name:'Takımyıldız',desc:'Düşmanları yıldızla işaretler, çizgilerle bağlar ve hepsini patlatır.',kind:'constel',dmg:650,rate:.55,range:900,n:5,muz:92,sy:-126},
   // --- YENİ THE END KULELERİ ---
   {r:6,name:'LEVİATAN',desc:'Derinliklerin sonu. Dev çenesiyle tekneleri yutar, kuyruğuyla denizi süpürür.',kind:'levi',dmg:1400,rate:.25,range:1300,muz:112,sy:-160,sc:.7},
-  {r:6,name:'KIYAMET SAATİ',desc:'Zamanın sonu. Gece yarısı zamanı durdurur; akrep ve yelkovan herkesi keser.',kind:'doom',dmg:900,rate:.085,range:1300,muz:98,sy:-172,sc:.66},
+  {r:6,name:'KIYAMET SAATİ',desc:'Zamanın sonu. Gece yarısı zamanı durdurur; akrep ve yelkovan herkesi keser.',kind:'doom',dmg:1500,rate:.085,range:1300,muz:98,sy:-172,sc:.66},
   {r:6,name:'ÖLÜ YILDIZ',desc:'Bir yıldızın sonu. Kara meteorlar yağdırır, çöküp süpernova ve kara deliğe dönüşür.',kind:'dstar',dmg:700,rate:3,range:1300,muz:108,sy:-160,sc:.68},
   // --- YENİ KULELER 3 ---
   {r:2,name:'Savaş Davulu',desc:'Yanındaki 2 kulenin saldırı hızını %35 artırır; kendisi ses dalgasıyla vurur.',kind:'drum',dmg:22,rate:1,range:360,muz:66,sy:-104},
@@ -897,7 +897,7 @@ function dpsOf(tw){const st=towerStats(tw),d=TW[tw.t],k=d.kind;
   if(k==='whirl')return st.dmg*d.dur*st.rate*2.2;if(k==='boomer')return st.dmg*st.rate*3;if(k==='ricochet')return st.dmg*st.rate*(d.n+tw.star-1)*.85;
   if(k==='drum')return st.dmg*st.rate*3;if(k==='mine')return st.dmg*st.rate*1.6;if(k==='net')return st.dmg*st.rate*2;if(k==='lighthouse')return st.dmg*2;if(k==='siren')return st.dmg*3;if(k==='volcano')return st.dmg*st.rate*1.6+st.dmg*.6*3*st.rate*1.5;
   if(k==='ufo')return st.dmg*st.rate+st.dmg*3;if(k==='mirror')return 0;if(k==='cdragon')return st.dmg*st.rate*4;
-  if(k==='levi')return st.dmg*(.3*(2+tw.star-1)+6*st.rate*2);if(k==='doom')return st.dmg*(.12*5+3*2*st.rate*6);if(k==='dstar')return st.dmg*st.rate*1.6+st.dmg*6*6/14;
+  if(k==='levi')return st.dmg*(.3*(2+tw.star-1)+6*st.rate*2);if(k==='doom')return st.dmg*(.3*5+8*2*st.rate*6);if(k==='dstar')return st.dmg*st.rate*1.6+st.dmg*6*6/14;
   if(k==='orbital')return st.dmg*st.rate*2.6;if(k==='split')return st.dmg*st.rate*3.5;if(k==='constel')return st.dmg*st.rate*(d.n+tw.star-1)*1.2;return st.dmg*st.rate;}
 
 // =====================================================================
@@ -2225,7 +2225,7 @@ function render(){
 // =====================================================================
 function climbX(side,y){return side<0?324-(SEA_Y-y)/(SEA_Y-STERN_Y)*8:948+(SEA_Y-y)/(SEA_Y-410)*34;}
 function spawnL(){return Math.min(WL-70,-60);}function spawnR(){return Math.max(WR+70,1340);}
-function mkEnemy(type,side,x,y,state){const d=EN[type],hp=hpBase(G.level,G.wave)*d.hp*(G.weather==='kizilay'?1.25:1);seeEnemy(type);
+function mkEnemy(type,side,x,y,state){const d=EN[type],hp=hpBase(G.level,G.wave)*d.hp*(G.weather==='kizilay'?1.25:1)*(G.endless&&G.level>10?Math.pow(1.09/1.06,G.level-10):1);seeEnemy(type);
   return {type,d,side,x,y,state,hp,maxHp:hp,alive:true,t:Math.random()*5,flash:0,slowT:0,slowF:0,spd:d.spd*(G.wmod&&G.wmod.fast?1.6:1),s:d.size*1.25,deckX:x,atkT:0,hop:0,ghost:false,tx:x,ty:y,rad:16*d.size,vx:0,vy:0,eid:++EID,boat:null,sing:null,poisonT:0,pdps:0,burnT:0};}
 function pickType(L){const h=Math.max(0,L-10),pool=[['tayfa',10]];if(L>=3)pool.push(['kaba',3+L*.2]);if(L>=4)pool.push(['bombaci',2.6+h*.1]);if(L>=6)pool.push(['kaptan',.8+L*.05+h*.12]);if(L>=11)pool.push(['zirhli',1.6+h*.18]);if(L>=7)pool.push(['buyucu',1.1+h*.08]);if(L>=8)pool.push(['kalkanli',1.5+h*.12]);
   let t=pool.reduce((a,p)=>a+p[1],0)*Math.random();for(const p of pool){t-=p[1];if(t<=0)return p[0];}return 'tayfa';}
@@ -2882,8 +2882,8 @@ function updLevi(tw,st,d,mx,my,dt){
     if(L+R){tw.tailCd=7;G.e2.push({k:'tail',side:L>=R?-1:1,t:0,dmg:st.dmg*1.4,hit:new Set()});sfx('splash');}else tw.tailCd=.6;}}
 function updDoom(tw,st,d,mx,my,dt){
   for(const e of G.enemies){if(!e.alive||Math.hypot(e.tx-mx,e.ty-my)>st.range)continue;e.age=Math.min(1,(e.age||0)+dt*.16);e.slowT=Math.max(e.slowT,.2);e.slowF=Math.max(e.slowF||0,.35*e.age);}
-  tw.tick=(tw.tick===undefined?1:tw.tick)-dt;if(tw.tick<=0){tw.tick=1;sfx('tick',-700);let any=0;for(const e of G.enemies)if(e.alive&&e.state!=='pulled'&&Math.hypot(e.tx-mx,e.ty-my)<st.range){dealDamage(e,st.dmg*.12,{col:'#e8d8b0',crit:false});any=1;}
-    const b=G.boss;if(b&&b.alive&&!b.invuln){dealDamage(b,st.dmg*.12,{col:'#e8d8b0',crit:false});any=1;}if(any)P({type:'ring',x:mx,y:my,size:160,r0:16,lw:3,color:'#ffd89a',life:.5});}
+  tw.tick=(tw.tick===undefined?1:tw.tick)-dt;if(tw.tick<=0){tw.tick=1;sfx('tick',-700);let any=0;for(const e of G.enemies)if(e.alive&&e.state!=='pulled'&&Math.hypot(e.tx-mx,e.ty-my)<st.range){dealDamage(e,st.dmg*.3,{col:'#e8d8b0',crit:false});any=1;}
+    const b=G.boss;if(b&&b.alive&&!b.invuln){dealDamage(b,st.dmg*.3,{col:'#e8d8b0',crit:false});any=1;}if(any)P({type:'ring',x:mx,y:my,size:160,r0:16,lw:3,color:'#ffd89a',life:.5});}
   tw.charge=Math.min(1,(tw.charge||0)+dt*st.rate*(tw.star>=3?2:1));
   if(tw.charge>=1&&!G.tstop&&(G.enemies.some(e=>e.alive&&e.state!=='pulled')||(G.boss&&G.boss.alive&&!G.boss.invuln))){tw.charge=0;startTimeStop(tw,st,mx,my);}}
 function updDstar(tw,st,d,mx,my,dt){
@@ -2895,7 +2895,7 @@ function updDstar(tw,st,d,mx,my,dt){
   if(tw.charge>=1&&!tw.gone){tw.charge=0;tw.gone=1;G.e2.push({k:'collapse',x0:mx,y0:my,x:mx,y:my,t:0,dmg:st.dmg,tw,R:14});sfx('riser',1);sfx('implode');}}
 // ---------------- ZAMAN DURDU ----------------
 function startTimeStop(tw,st,mx,my){const tg=G.enemies.filter(e=>e.alive&&e.state!=='pulled');if(G.boss&&G.boss.alive&&!G.boss.invuln)tg.push(G.boss);tg.sort((a,b)=>a.tx-b.tx);
-  G.tstop={t:0,dur:3.3,mx,my,tg,marks:[],dmg:st.dmg*3,store:new Map(),h1:{x:mx,y:my,a:-Math.PI/2,i:-1},h2:{x:mx,y:my,a:-Math.PI/2,i:tg.length},f:{}};
+  G.tstop={t:0,dur:3.3,mx,my,tg,marks:[],dmg:st.dmg*8,store:new Map(),h1:{x:mx,y:my,a:-Math.PI/2,i:-1},h2:{x:mx,y:my,a:-Math.PI/2,i:tg.length},f:{}};
   stamp('GECE YARISI',640,190,100,'#ff3b3b',0,{life:1.3,rot:0,shake:18});stamp('ZAMAN DURDU',640,300,58,'#f2e6c8',.75,{life:2.3,rot:0,shake:6});
   sfx('bell');if(AU.mus)AU.mus.gain.value=0;G.flash=.7;G.flashCol='#f2e6c8';G.shake=16;}
 function tsPos(S,list,u){const n=list.length;if(!n)return {x:S.mx,y:S.my,i:-1,a:0};const f=clamp(u,0,1)*n,i=Math.min(n-1,Math.floor(f)),k=f-i;
@@ -4348,7 +4348,7 @@ function drawAtmosFront(c){if(!HQ())return;const k=thKind(),t=G.vt,W=WR-WL+40,H=
 // =====================================================================
 const GODLY_NEW=[
   {r:4,name:'Deniz Tanrısının Üç Dişlisi',desc:'Hattı delip geri dönen dev üç dişli fırlatır. Her 3. atışta dev gelgit dalgası çağırır.',kind:'trident',dmg:260,rate:.6,range:950,muz:96,sy:-134},
-  {r:4,name:'İlahi Terazi',desc:'En güçlü düşmanları tartar; ağır basana yargı sütunu iner, canının %8\'i kadar ek hasar verir.',kind:'scales',dmg:220,rate:.5,range:1100,muz:92,sy:-130},
+  {r:4,name:'İlahi Terazi',desc:'En güçlü düşmanları tartar; ağır basana yargı sütunu iner, canının %8\'i kadar ek hasar verir (boss\'ta %1).',kind:'scales',dmg:220,rate:.5,range:1100,muz:92,sy:-130},
   {r:4,name:'Kutsal Çan',desc:'Çan çalar; tüm ekrana yayılan ışık halkaları herkese vurur ve sersemletir.',kind:'bell',dmg:200,rate:.32,range:1400,muz:96,sy:-142},
   {r:4,name:'Melek Ordusu',desc:'Gökten mızraklı melek savaşçılar iner, 8 sn savaşıp göğe döner.',kind:'angels',dmg:110,rate:.2,range:1100,n:2,muz:80,sy:-120},
   {r:4,name:'Hilal Yayı',desc:'Hilal oklar vurunca 3\'e bölünür. Ara ara dolunay doğar ve ok yağmuru başlar.',kind:'moonbow',dmg:170,rate:1,range:950,muz:68,sy:-118},
@@ -4407,7 +4407,7 @@ for(const S of SETS)SETM[S.id]=new Set(S.m);
 setDmg=(f=>tw=>{let m=f(tw);const h=setLv('holy');if(h&&SETM.holy.has(TW[tw.t].name))m*=h>=2?1.4:1.2;return m;})(setDmg);
 function godDps(tw,st,d){const k=d.kind,n=(d.n||0)+tw.star-1;return k==='trident'?st.dmg*st.rate*3.5:k==='scales'?st.dmg*st.rate*3:k==='bell'?st.dmg*st.rate*6:k==='angels'?st.dmg*1.8*n*8*st.rate:k==='moonbow'?st.dmg*st.rate*2.2:st.dmg*st.rate*4;}
 function godStat(d,st,rt,rg){const k=d.kind;
-  return k==='trident'?`Üç dişli ${fmt(st.dmg)} (gidiş+dönüş) · ${rt}/sn · 3. atış gelgit`:k==='scales'?`Yargı ${fmt(st.dmg)} + canın %8'i · ${rt}/sn`:k==='bell'?`Çan halkası ${fmt(st.dmg)} + sersemletme · her ${Math.round(1/st.rate)} sn`
+  return k==='trident'?`Üç dişli ${fmt(st.dmg)} (gidiş+dönüş) · ${rt}/sn · 3. atış gelgit`:k==='scales'?`Yargı ${fmt(st.dmg)} + canın %8'i (boss %1) · ${rt}/sn`:k==='bell'?`Çan halkası ${fmt(st.dmg)} + sersemletme · her ${Math.round(1/st.rate)} sn`
    :k==='angels'?`${d.n} melek · vuruş ${fmt(st.dmg)} · 8 sn · her ${Math.round(1/st.rate)} sn`:k==='moonbow'?`Hilal ok ${fmt(st.dmg)} → 3'e bölünür · ${rt}/sn`:`Araba ${fmt(st.dmg)} + yanma · her ${Math.round(1/st.rate)} sn`;}
 // --- saldırılar ---
 function godFire(tw,tgt,st,d,mx,my,a){const k=d.kind;tw.shots=(tw.shots||0)+1;
@@ -4902,7 +4902,7 @@ function updCapPerks(dt){updCapSpecial(dt);
   if(G.m.voidX){for(const e of G.enemies){if(!e.alive||e.isBoss||e.state==='pulled'||e.hp>e.maxHp*.07||e.hp<=0)continue;
       CPX.fx.push({k:'verase',x:e.tx,y:e.ty,t:0});killEnemy(e,{});}}
   for(const q of CPX.fx){q.t+=dt;if(q.t<0)continue;
-    if(q.k==='sunb'){const b=q.tgt;if(b&&b.alive){q.x=b.tx;q.y=b.ty;}if(!q.done&&q.t>.25){q.done=true;if(b&&b.alive)dealDamage(b,b.maxHp*.06,{col:'#fff3b0'});for(const e of skFoes(q.x,q.y,90))dealDamage(e,hpBase(G.level,G.wave)*4,{col:'#fff3b0'});G.flash=Math.max(G.flash,.25);G.flashCol='#fff6d0';G.shake=Math.max(G.shake,7);sfx('strike');}if(q.t>.9)q.dead=true;}
+    if(q.k==='sunb'){const b=q.tgt;if(b&&b.alive){q.x=b.tx;q.y=b.ty;}if(!q.done&&q.t>.25){q.done=true;if(b&&b.alive)dealDamage(b,b.maxHp*.06,{col:'#fff3b0',crit:false});for(const e of skFoes(q.x,q.y,90))dealDamage(e,hpBase(G.level,G.wave)*4,{col:'#fff3b0'});G.flash=Math.max(G.flash,.25);G.flashCol='#fff6d0';G.shake=Math.max(G.shake,7);sfx('strike');}if(q.t>.9)q.dead=true;}
     else if(q.k==='vsw'){const e=q.tgt;if(e&&e.alive&&q.t<.3){q.x=e.tx;q.y=e.ty;}if(!q.done&&q.t>=.45){q.done=true;skHit(q.x,q.y,75,q.dmg,'#b388ff');P({type:'ring',x:q.x,y:q.y,size:90,r0:6,lw:5,color:'#b388ff',life:.4});burst(q.x,q.y,'#e0ccff',14,300,2.6,.4);G.shake=Math.max(G.shake,5);sfx('endHit');}if(q.t>.8)q.dead=true;}
     else if(q.k==='verase'){if(q.t>.5)q.dead=true;}}
   CPX.fx=CPX.fx.filter(q=>!q.dead);}
@@ -5113,7 +5113,7 @@ function capSpecial(){const id=save.cap.sel,hb=hpBase(G.level,G.wave);
   if(id==='gunes'){G.aim=G.aim==='sun'?null:'sun';sfx('click');if(G.aim)closePop();return;}
   if(id==='void'){const ts=G.enemies.filter(e=>e.alive&&!e.isBoss&&e.state!=='pulled').sort((a,b)=>b.maxHp-a.maxHp).slice(0,3),B=skBoss();if(!ts.length&&!B){toast('Silinecek düşman yok');sfx('click');return;}
     ts.forEach((e,j)=>skLater(j*.25,()=>{if(!e.alive)return;CPX.fx.push({k:'verase2',x:e.tx,y:e.ty,t:0,s:e.s||1});killEnemy(e,{});sfx('glitch');}));
-    if(B)skLater(.8,()=>{if(B.alive){dealDamage(B,B.maxHp*.08,{col:'#b388ff'});CPX.fx.push({k:'verase2',x:B.tx,y:B.ty,t:0,s:3});}});
+    if(B)skLater(.8,()=>{if(B.alive){dealDamage(B,B.maxHp*.08,{col:'#b388ff',crit:false});CPX.fx.push({k:'verase2',x:B.tx,y:B.ty,t:0,s:3});}});
     CPX.glitch=2;capSay('silin.',1.8,true);sfx('endHum');}
   else if(id==='davy'){const side=Math.random()<.5?-1:1;CPX.fx.push({k:'gship',side,t:0,T:2.6,x:side<0?WL-200:WR+200,hit:new Set(),dmg:hb*6,dropped:false});capSay('YELKENLERİ AÇIN, RUHLAR!',2,true);sfx('moan');sfx('horn');}
   else if(id==='esmeralda'){G.rallyM=1.4;G.rallyT=10;if(!(CPX.ferT>0))G.m.gold*=2;CPX.ferT=10;CPX.fx.push({k:'scroll',t:0});capSay('FERMANIMDIR: SALDIRIN!',2,true);sfx('horn');sfx('victory');
@@ -5143,7 +5143,7 @@ function updCapSpecial(dt){if(CPX.glitch>0)CPX.glitch-=dt;if(CPX.ferT>0){CPX.fer
       if(q.t>.4&&q.t<3.4&&e&&e.alive&&Math.random()<dt*2.5)dealDamage(e,q.dmg*.12,{col:'#e0a6ff'});
       if(q.t>3.4&&!q.slam){q.slam=true;if(e&&e.alive)dealDamage(e,q.dmg*.6,{col:'#e0a6ff'});splash(q.x,SEA_Y,16);G.shake=Math.max(G.shake,7);sfx('thud');}
       if(q.t>4)q.dead=true;}
-    else if(q.k==='spear'){if(!q.done&&q.t>=.5){q.done=true;const B=skBoss();if(B&&Math.hypot(B.tx-q.x,B.ty-q.y)<130+(B.rad||0))dealDamage(B,B.maxHp*.12,{col:'#fff3b0'});
+    else if(q.k==='spear'){if(!q.done&&q.t>=.5){q.done=true;const B=skBoss();if(B&&Math.hypot(B.tx-q.x,B.ty-q.y)<130+(B.rad||0))dealDamage(B,B.maxHp*.12,{col:'#fff3b0',crit:false});
         for(const e of skFoes(q.x,q.y,130))dealDamage(e,hb*15,{col:'#fff3b0'});explosion(q.x,q.y,110,'#ffd84d');P({type:'ring',x:q.x,y:q.y,size:230,r0:20,lw:8,color:'#fff3b0',life:.6});
         G.flash=Math.max(G.flash,.45);G.flashCol='#fff6d0';G.shake=Math.max(G.shake,14);sfx('strike');sfx('bigboom');}
       if(q.t>1.3)q.dead=true;}
@@ -6338,7 +6338,7 @@ function updGod(dt){
       if(Math.random()<.9)P({type:'drop',x:q.x+rand(-30,30),y:SEA_Y-rand(60,120),vx:q.side*rand(60,200),vy:-rand(100,260),g:900,size:rand(2,4),color:'#ffffff',life:1,sea:true});
       dead=q.side<0?q.x<WL-120:q.x>WR+120;break;}
     case 'judge':{if(q.t<0)break;const e=q.tgt;if(!q.done&&e&&e.alive&&e.state!=='pulled'){q.x=e.tx;q.y=e.ty;}
-      if(!q.done&&q.t>=.55){q.done=true;if(e&&e.alive){const extra=e.maxHp*(e.isBoss?q.pct*.35:q.pct);dealDamage(e,q.dmg+extra,{col:'#fff1b0'});}
+      if(!q.done&&q.t>=.55){q.done=true;if(e&&e.alive){dealDamage(e,q.dmg,{col:'#fff1b0'});if(e.alive)dealDamage(e,e.maxHp*(e.isBoss?q.pct*.125:q.pct),{col:'#fff1b0',crit:false});}
         explosion(q.x,q.y,60,'#fff1b0');P({type:'ring',x:q.x,y:q.y+10,size:90,r0:10,lw:5,color:'#ffd84d',life:.5});G.shake=Math.max(G.shake,q.heavy?6:3);sfx('strike');}
       dead=q.t>=1.15;break;}
     case 'ring':{q.R+=950*dt;for(const e of G.enemies){if(!e.alive||e.state==='pulled'||q.hit.has(e))continue;if(Math.hypot(e.tx-q.x,e.ty-q.y)<q.R){gkHit(q,e,q.dmg,'#fff1b0');if(e.alive&&!e.isBoss){e.slowT=Math.max(e.slowT,q.stun);e.slowF=1;}
@@ -6459,8 +6459,8 @@ function updEnd3(dt){
         for(let q=0;q<30;q++)P({type:'drop',x:m.x+rand(-20,20),y:SEA_Y,vx:rand(-200,200),vy:-rand(200,560),g:900,size:rand(2,5),color:pick(['#ffffff','#d6f0ff']),life:1.4,sea:true});G.shake=Math.max(G.shake,7);sfx('boom');}
       G.mines.splice(i,1);}}
   for(let i=G.lava.length-1;i>=0;i--){const L=G.lava[i];L.t+=dt;let acc=0;
-    for(const e of G.enemies){if(!e.alive)continue;const dx=e.tx-L.x,dy=(e.ty-L.y)/.5;if(dx*dx+dy*dy<(L.R+e.rad)*(L.R+e.rad)){acc+=dealDamage(e,L.dps*dt,{noText:true,crit:false,dot:1});e.burnT=.5;}}
-    const b=G.boss;if(b&&b.alive&&!b.invuln&&Math.hypot(b.tx-L.x,b.ty-L.y)<L.R+b.rad)acc+=dealDamage(b,L.dps*dt,{noText:true,crit:false,dot:1});
+    for(const e of G.enemies){if(!e.alive||e._lv===G.vt)continue;const dx=e.tx-L.x,dy=(e.ty-L.y)/.5;if(dx*dx+dy*dy<(L.R+e.rad)*(L.R+e.rad)){e._lv=G.vt;acc+=dealDamage(e,L.dps*dt,{noText:true,crit:false,dot:1});e.burnT=.5;}}
+    const b=G.boss;if(b&&b.alive&&!b.invuln&&b._lv!==G.vt&&Math.hypot(b.tx-L.x,b.ty-L.y)<L.R+b.rad){b._lv=G.vt;acc+=dealDamage(b,L.dps*dt,{noText:true,crit:false,dot:1});}
     L.acc+=acc;L.accT-=dt;if(L.accT<=0){if(L.acc>.5)floatText(L.x+rand(-20,20),L.y-30,fmt(L.acc),'#ffb36b',17);L.acc=0;L.accT=.4;}
     if(Math.random()<dt*8)P({type:L.sea?'smoke':'glow',x:L.x+rand(-L.R,L.R)*.8,y:L.y+rand(-6,6),vy:-rand(30,70),size:rand(6,12),color:L.sea?'#d8d8e0':'#ff8a3c',life:.8});
     if(L.t>=L.dur)G.lava.splice(i,1);}}
