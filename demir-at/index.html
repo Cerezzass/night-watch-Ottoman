@@ -2244,7 +2244,7 @@ function spawnBoat(side,crew,ghost,x0){const x=x0!==undefined?x0:(side<0?spawnL(
   const b={side,x,y:SEA_Y+4,t:Math.random()*3,state:'come',crew:[],ut:0,sinkT:0,ghost:!!ghost,w:64+crew.length*20};
   crew.forEach(tp=>{const e=mkEnemy(tp,side,x,SEA_Y,'boat');e.boat=b;e.ghost=!!ghost;b.crew.push(e);G.enemies.push(e);});G.boats.push(b);}
 function spawnSwim(side,x0){const x=x0!==undefined?x0:(side<0?spawnL():spawnR());const e=mkEnemy('yuzucu',side,x,SEA_Y+6,'swim');G.enemies.push(e);return e;}
-function spawnEv(ev){if(ev.kind==='boat')spawnBoat(ev.side,ev.crew);else if(ev.kind==='swim')spawnSwim(ev.side);else if(ev.kind==='boss')spawnBoss();else if(ev.kind==='tung')spawnTung();else if(ev.kind==='raft')spawnRaft(ev.side);else if(ev.kind==='balon')spawnBalon(ev.side);else if(ev.kind==='dalgic')spawnDiver(ev.side);else if(ev.kind==='mb')spawnMB(ev.mb);}
+function spawnEv(ev){if(ev.kind==='boat')spawnBoat(ev.side,ev.crew);else if(ev.kind==='swim')spawnSwim(ev.side);else if(ev.kind==='boss')spawnBoss(G.sefer?G.seferBoss:undefined);else if(ev.kind==='tung')spawnTung();else if(ev.kind==='raft')spawnRaft(ev.side);else if(ev.kind==='balon')spawnBalon(ev.side);else if(ev.kind==='dalgic')spawnDiver(ev.side);else if(ev.kind==='mb')spawnMB(ev.mb);}
 function startClimb(e){e.state='climb';e.y=SEA_Y+4;e.x=climbX(e.side,e.y);splash(e.x,SEA_Y,5);}
 function tickDots(e,dt){
   if(e.burnT>0)e.burnT-=dt;
@@ -5762,6 +5762,109 @@ function openWeekly(){auInit();sfx('click');const S=wkSt(),wk=curWeek();
     <div class="wkl">${rows.length?rows.map((r,i)=>`<div class="${r.id===LB.uid?'me':''}"><span>${i<3?['🥇','🥈','🥉'][i]:'#'+(i+1)} ${r.nick}</span><span>${r.wks} dalga</span></div>`).join(''):`<div style="justify-content:center;color:#9fb3d6">${LB.state==='ok'?'Bu hafta henüz kimse yok. İlk sen ol!':'Haftalık sıralama için oyunu claude.ai\'de aç ve rekorlarda takma ad seç.'}</div>`}</div>
     <button class="btn big" id="wkGo">BAŞLA</button>`;
   $('wkGo').onclick=e=>{e.stopPropagation();$('wkOv').classList.remove('show');startWeekly();};$('wkOv').classList.add('show');}
+// =====================================================================
+//  SEFER MODU (Deniz Haritası, roguelite): 13 duraklı harita, final boss.
+//  Kuleler, altın, gemi canı ve güçlendirmeler sefer boyunca kalır.
+// =====================================================================
+const SF_T={battle:{ico:'⚔️',n:'Savaş',c:'#c9a227'},elite:{ico:'💀',n:'Elit Savaş',c:'#ff3b5c'},treasure:{ico:'💰',n:'Hazine',c:'#ffd84d'},shop:{ico:'🛒',n:'Tüccar',c:'#7cf38a'},
+  event:{ico:'❓',n:'Gizemli Olay',c:'#9fd8ff'},rest:{ico:'🏝️',n:'Liman',c:'#3dd9ff'},boss:{ico:'👑',n:'Final Boss',c:'#ff9cf0'}};
+const SF_ONE=new Set(['Sandık Dolusu','Yıldız Hediyesi','Bedava Kutular','Kopya Makinesi','Set Ustası']);
+const sefer=()=>save.ext&&save.ext.sefer;
+function genSefer(){const R=seedRand('sf'+Date.now()+Math.random()),N=[],cols=[];let id=0;
+  for(let d=0;d<=12;d++){const n=d===0||d===12?1:d===11?2:2+Math.floor(R()*3),col=[];
+    for(let k=0;k<n;k++){const y=n===1?.5:clamp((k+.5)/n+(R()-.5)*.14/n,.06,.94);let type;
+      if(d===0)type='battle';else if(d===12)type='boss';else if(d===11)type='rest';else if(d===6)type='treasure';
+      else{const r=R();type=r<.4?'battle':r<.58?'event':r<.69?'shop':r<.79&&d>=2?'treasure':r<.91&&d>=3?'elite':d>=4?'rest':'battle';}
+      const nd={id:id++,d,y,type,next:[]};col.push(nd);N.push(nd);}cols.push(col);}
+  for(let d=0;d<12;d++){const A=cols[d],B=cols[d+1];
+    A.forEach((a,i)=>{const j=Math.round(i*(B.length-1)/Math.max(1,A.length-1));a.next.push(B[j].id);if(R()<.55&&B.length>1){const j2=clamp(j+(R()<.5?-1:1),0,B.length-1);if(!a.next.includes(B[j2].id))a.next.push(B[j2].id);}});
+    B.forEach(b=>{if(!A.some(a=>a.next.includes(b.id))){let best=A[0],bd=9;for(const a of A){const dd=Math.abs(a.y-b.y);if(dd<bd){bd=dd;best=a;}}best.next.push(b.id);}});}
+  return N;}
+function newSefer(){save.ext.sefer={map:genSefer(),cur:-1,vis:[],pend:null,gold:350,hpf:1,towers:[null,null,null,null,null],augs:[],augHp:0,setB:{},cargo:[pickTw(rollRarity(2,1))],freeAug:0,kills:0,depth:0,
+  bossKind:pick(['kraken','ghost','serpent','dragon','crab','cthulhu','hydra']),t0:Date.now()};writeSave();}
+function sfReach(S){if(S.cur<0)return S.map.filter(n=>n.d===0).map(n=>n.id);const c=S.map.find(n=>n.id===S.cur);return c?c.next:[];}
+function sfStar(S){const c=S.towers.map((t,i)=>t&&t.star<3?i:-1).filter(i=>i>=0);if(!c.length){S.gold+=200;return 'Yükseltilecek kule yok: +200 altın';}const i=pick(c);S.towers[i].star++;return `${TW[S.towers[i].t].name} ${'★'.repeat(S.towers[i].star)} oldu!`;}
+function restoreTw(T,i){const x=G.slots[i].x;return Object.assign(mkTw(T.t,T.star),{stun:0,cd:.4,ang:x<640?-2.4:-.7,rec:0,flash:0,drop:1,heat:0,acc:0,accT:.3,sCd:1.5,mergeT:0,id:++TID,beamT:null,last:null,stack:T.stack||0,s2:T.s2||0,awk:!!T.awk});}
+function completeNode(id){const S=sefer();if(!S)return;const n=S.map.find(x=>x.id===id);S.cur=id;if(!S.vis.includes(id))S.vis.push(id);if(n)S.depth=Math.max(S.depth,n.d);S.pend=null;writeSave();}
+// ---- savaş ----
+function startSeferBattle(node){const S=sefer();S.pend=node.id;writeSave();$('seferOv').classList.remove('show');
+  startLevel();G.sefer=true;G.seferNode=node.type;let L=Math.round(3+node.d*2.6)+(node.type==='elite'?3:0);if(node.type==='boss')L=36;else if(L%5===0)L++;
+  G.level=L;G.waves=node.type==='boss'?5:node.type==='elite'?4:3;setTheme(themeFor(L));buildDots();
+  for(const ai of S.augs){const A=AUGS[ai];if(A&&!SF_ONE.has(A.name))A.ap(G.m);}G.augs=S.augs.slice();G.augHp=S.augHp||0;if(S.setB)G.m.setB=Object.assign({},S.setB);renderAugRow();
+  G.gold=S.gold;G.hp=Math.max(1,Math.round(G.hpMax*S.hpf));
+  S.towers.forEach((T,i)=>{G.slots[i].tower=T?restoreTw(T,i):null;});refreshEndTheme();
+  G.seferAug=(node.type==='elite'?1:0)+(S.freeAug||0);S.freeAug=0;G.shopTw=(S.cargo||[]).slice();S.cargo=[];G.seferBoss=node.type==='boss'?S.bossKind:undefined;writeSave();
+  setTimeout(()=>{if(G.sefer)banner(`🗺️ SEFER · ${node.d+1}. DURAK`,`${SF_T[node.type].ico} ${SF_T[node.type].n} · ${G.waves} dalga`,SF_T[node.type].c,2.4,250);},500);}
+function seferAfterBattle(win){const S=sefer();if(!S){enterLobby();return;}const node=S.map.find(n=>n.id===S.pend);
+  if(!win){S.kills=(S.kills||0)+G.kills;enterLobby();finishSefer(false);return;}
+  S.gold=G.gold;S.hpf=clamp(G.hp/G.hpMax,.05,1);S.towers=G.slots.map(s=>s.tower&&s.tower.drop>=1?{t:s.tower.t,star:Math.min(3,s.tower.star),stack:s.tower.stack||0,s2:s.tower.s2||0,awk:!!s.tower.awk}:null);
+  S.augs=G.augs.slice();S.augHp=G.augHp||0;S.setB=G.m.setB?Object.assign({},G.m.setB):{};S.cargo=(G.shopTw||[]).slice();if(G.placing)S.cargo.push(G.placing.t);S.kills=(S.kills||0)+G.kills;
+  let msg='Zafer! Haritaya dönüldü.';if(node&&node.type==='elite'){const b=250+node.d*40;S.gold+=b;msg=`💀 Elit savaş kazanıldı! +${b} altın`;}
+  completeNode(S.pend||(node&&node.id));enterLobby();if(node&&node.type==='boss'){finishSefer(true);return;}openSefer(msg);}
+function finishSefer(win){const S=sefer();if(!S)return;const dp=S.depth+(win?1:0),pe=20*dp+(win?300:0),ke=Math.floor(dp/2)+(win?10:0);save.pearls+=pe;save.keys+=ke;
+  stInc('sefer');if(win)stInc('seferWin');save.ext.sefer=null;writeSave();buildLobby();
+  openSefer();$('sfMap').innerHTML='';$('sfHead').innerHTML='';showSfModal(`<h3 style="color:${win?'#ffd84d':'#ff8a8a'}">${win?'🏆 SEFER TAMAMLANDI!':'⚓ SEFER BİTTİ'}</h3>
+    <p>${win?'Final bossunu yendin, denizlerin efsanesisin!':'Gemin battı ama tayfa yeni bir sefere hazır.'}</p><p><b>${dp}</b> durak · <b>${S.kills||0}</b> düşman</p>
+    <div class="sfrw">+${pe} İnci · +${ke} 🔑</div><button class="btn" id="sfEnd">LOBİ</button>`,true);
+  $('sfEnd').onclick=e=>{e.stopPropagation();$('seferOv').classList.remove('show');hideSfModal();};sfx(win?'victory':'defeat');}
+// ---- arayüz ----
+{const st=document.createElement('style');st.textContent=`#bSefer{display:block;width:100%;margin-top:6px;background:linear-gradient(#e9c46a,#9a6a00);color:#2a1a00}
+#seferOv .ovin{display:flex;flex-direction:column;background:linear-gradient(#2a1d0f,#120c05);border-color:#c9a227}
+#sfHead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin-bottom:6px}
+#sfHead .sc{font-family:'Lilita One';font-size:14px;color:#f4e3b5;background:rgba(0,0,0,.35);border:1px solid rgba(201,162,39,.5);border-radius:10px;padding:3px 9px}
+#sfHead button{font-family:'Lilita One';font-size:13px;border:0;border-radius:10px;padding:5px 10px;cursor:pointer}
+#sfMap{position:relative;flex:1;min-height:200px;border-radius:16px;overflow:hidden;background:radial-gradient(circle at 30% 30%,#f2deb0,#d9bd84 60%,#b89558);box-shadow:inset 0 0 40px rgba(90,58,18,.6)}
+#sfMap svg{position:absolute;inset:0;width:100%;height:100%}
+.sfn{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;background:#f8ecd0;border:3px solid #7a5a2a;box-shadow:0 3px 0 rgba(60,35,10,.5);cursor:default;transition:transform .15s}
+.sfn.vis{opacity:.55;filter:sepia(.5)}.sfn.vis::after{content:'✕';position:absolute;color:#b3192b;font-size:30px;font-family:'Lilita One';opacity:.85}
+.sfn.cur{border-color:#ff3b5c;box-shadow:0 0 0 4px rgba(255,59,92,.35)}
+.sfn.go{cursor:pointer;border-color:var(--c);animation:sfp 1s infinite;opacity:1}.sfn.go:hover{transform:translate(-50%,-50%) scale(1.15)}
+@keyframes sfp{50%{box-shadow:0 0 0 7px rgba(255,216,77,.35),0 3px 0 rgba(60,35,10,.5)}}
+.sfn.boss{width:58px;height:58px;font-size:30px;border-width:4px}
+.sfleg{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px;font-family:'Lilita One';font-size:12px;color:#d8c08a}
+#sfModal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,6,2,.6);z-index:3;border-radius:22px}
+#sfModal.show{display:flex}#sfModal .sfm{width:min(520px,92%);max-height:92%;overflow-y:auto;background:linear-gradient(#3a2814,#1c1208);border:3px solid #c9a227;border-radius:18px;padding:14px;text-align:center;color:#f4e3b5}
+#sfModal h3{margin:0 0 6px;font-family:'Lilita One';font-weight:normal;font-size:24px;color:#ffd84d}#sfModal p{margin:4px 0;font:14px system-ui,sans-serif}
+.sfc{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}.sfc button{flex:1;min-width:130px;font-family:'Lilita One';font-size:15px;border:2px solid #c9a227;border-radius:12px;padding:9px 8px;background:rgba(255,255,255,.07);color:#fff;cursor:pointer}
+.sfc button small{display:block;font:12px system-ui,sans-serif;color:#e8d8b0;margin-top:3px}.sfc button:disabled{opacity:.4;cursor:default}
+.sfrw{font-family:'Lilita One';font-size:20px;color:#ffd84d;margin:8px 0}
+@media (max-height:520px){.sfn{width:34px;height:34px;font-size:17px;border-width:2px}.sfn.boss{width:44px;height:44px;font-size:22px}#sfHead .sc{font-size:12px;padding:2px 6px}.sfleg{display:none}}`;document.head.appendChild(st);
+  const b=$('bWeekly');if(b){const w=document.createElement('button');w.className='btn';w.id='bSefer';w.textContent='🗺️ SEFER MODU';b.parentNode.insertBefore(w,b.nextSibling);w.onclick=e=>{e.stopPropagation();auInit();sfx('click');if(!sefer())newSefer();openSefer();};}
+  const ov=document.createElement('div');ov.id='seferOv';ov.className='ovl';ov.innerHTML=`<div class="ovin"><button class="px" id="sfX">✕</button><div class="ovt">🗺️ SEFER</div><div id="sfHead"></div><div id="sfMap"></div><div class="sfleg">${Object.values(SF_T).map(T=>`<span>${T.ico} ${T.n}</span>`).join('')}</div><div id="sfModal"></div></div>`;
+  document.body.appendChild(ov);ov.onpointerdown=e=>e.stopPropagation();$('sfX').onclick=e=>{e.stopPropagation();ov.classList.remove('show');hideSfModal();sfx('click');buildLobby();};}
+function updSeferBtn(){const b=$('bSefer'),S=sefer();if(b)b.textContent=S?`🗺️ SEFERE DEVAM (${S.cur<0?0:S.depth+1}/13)`:'🗺️ SEFER MODU';}
+function showSfModal(html,keep){const m=$('sfModal');m.innerHTML=`<div class="sfm">${html}</div>`;m.classList.add('show');m.onpointerdown=e=>e.stopPropagation();}
+function hideSfModal(){$('sfModal').classList.remove('show');}
+function openSefer(msg){const S=sefer();$('seferOv').classList.add('show');hideSfModal();if(!S)return;renderSefer();if(msg)toast(msg);}
+function renderSefer(){const S=sefer();if(!S)return;const R=new Set(sfReach(S)),tw=S.towers.filter(Boolean);
+  $('sfHead').innerHTML=`<span class="sc">📍 ${S.cur<0?0:S.depth+1}/13</span><span class="sc">🪙 ${fmt(S.gold)}</span><span class="sc">❤️ %${Math.round(S.hpf*100)}</span><span class="sc">🗼 ${tw.map(t=>`<b style="color:${RAR[TW[t.t].r].color}">${'★'.repeat(t.star)}</b>`).join(' ')||'—'}</span><span class="sc">🃏 ${S.augs.length}</span>${S.cargo.length?`<span class="sc">📦 ${S.cargo.length} kule</span>`:''}${S.freeAug?`<span class="sc">✨ +${S.freeAug} güçlendirme</span>`:''}<button id="sfQuit" style="background:#7a1f1f;color:#fff">SEFERİ BIRAK</button>`;
+  const P=n=>({x:4+n.d/12*92,y:10+n.y*80});let svg='<svg viewBox="0 0 100 100" preserveAspectRatio="none">';
+  for(const n of S.map)for(const id of n.next){const m=S.map.find(x=>x.id===id),a=P(n),b=P(m),on=S.vis.includes(n.id)&&(S.vis.includes(m.id)||R.has(m.id));svg+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${on?'#b3192b':'#7a5a2a'}" stroke-width="${on?.7:.4}" stroke-dasharray="1.2 1" vector-effect="non-scaling-stroke" style="stroke-width:${on?3:2}px"/>`;}
+  svg+='</svg>';let h=svg;
+  for(const n of S.map){const p=P(n),T=SF_T[n.type],cls=['sfn',n.type==='boss'?'boss':'',S.vis.includes(n.id)?'vis':'',n.id===S.cur?'cur':'',R.has(n.id)?'go':''].join(' ');h+=`<div class="${cls}" data-id="${n.id}" style="left:${p.x}%;top:${p.y}%;--c:${T.c}" title="${T.n}">${T.ico}</div>`;}
+  $('sfMap').innerHTML=h;$('sfMap').querySelectorAll('.sfn.go').forEach(el=>el.onclick=e=>{e.stopPropagation();sfx('click');sfGo(S.map.find(x=>x.id===+el.dataset.id));});
+  $('sfQuit').onclick=e=>{e.stopPropagation();showSfModal(`<h3>Seferi bırak?</h3><p>Ulaştığın durağa göre ödül alırsın, harita silinir.</p><div class="sfc"><button id="sfQy">EVET, BIRAK</button><button id="sfQn">DEVAM</button></div>`);
+    $('sfQy').onclick=ev=>{ev.stopPropagation();finishSefer(false);};$('sfQn').onclick=ev=>{ev.stopPropagation();hideSfModal();};};}
+function sfGo(n){const S=sefer();if(!n)return;
+  if(n.type==='battle'||n.type==='elite'||n.type==='boss'){showSfModal(`<h3>${SF_T[n.type].ico} ${SF_T[n.type].n}</h3><p>${n.type==='boss'?'Seferin son bossu seni bekliyor. 5 dalga, sonunda büyük boss!':n.type==='elite'?'Zorlu düşmanlar ve bir mini boss. Kazanırsan bonus altın ve 1 güçlendirme.':'3 dalgalık bir deniz savaşı.'}</p><div class="sfc"><button id="sfGoB">SAVAŞA GİR ⚔️</button><button id="sfGoN">VAZGEÇ</button></div>`);
+    $('sfGoB').onclick=e=>{e.stopPropagation();hideSfModal();startSeferBattle(n);};$('sfGoN').onclick=e=>{e.stopPropagation();hideSfModal();};return;}
+  const done=(msg)=>{completeNode(n.id);hideSfModal();renderSefer();if(msg)toast(msg);sfx('coin');};
+  if(n.type==='treasure'){const g=200+n.d*60;showSfModal(`<h3>💰 HAZİNE ADASI</h3><p>Sandıklardan birini seç:</p><div class="sfc"><button id="t1">🎁 Gizemli Kule<small>Epic veya üstü bir kule (sonraki savaşta yerleştir)</small></button><button id="t2">🪙 Altın Sandığı<small>+${g} altın</small></button><button id="t3">🃏 Güçlendirme<small>Sonraki savaşta ek güçlendirme seç</small></button></div>`);
+    $('t1').onclick=e=>{e.stopPropagation();const t=pickTw(rollRarity(4,2));S.cargo.push(t);done(`${TW[t].name} kargoya eklendi!`);};$('t2').onclick=e=>{e.stopPropagation();S.gold+=g;done(`+${g} altın`);};$('t3').onclick=e=>{e.stopPropagation();S.freeAug=(S.freeAug||0)+1;done('Sonraki savaşta ek güçlendirme!');};}
+  else if(n.type==='shop'){const items=[{id:'tamir',n:'🔧 Tamir',d:'Gemi %35 iyileşir',p:100+n.d*15,ok:()=>S.hpf<1,ap:()=>{S.hpf=Math.min(1,S.hpf+.35);}},{id:'kule',n:'🎁 Gizemli Kule',d:'Epic+ kule kargoya',p:350+n.d*40,ap:()=>{S.cargo.push(pickTw(rollRarity(4,2)));}},
+      {id:'yildiz',n:'⭐ Yıldız Tozu',d:'Rastgele bir kulen +1 ★',p:700+n.d*60,ok:()=>S.towers.some(t=>t&&t.star<3),ap:()=>toast(sfStar(S))},{id:'kart',n:'🃏 Güçlendirme',d:'Sonraki savaşta ek seçim',p:600+n.d*50,ap:()=>{S.freeAug=(S.freeAug||0)+1;}},{id:'inci',n:'🦪 İnci Kesesi',d:'+20 İnci (kalıcı)',p:400,ap:()=>{save.pearls+=20;}}];
+    const sold={};const draw=()=>{showSfModal(`<h3>🛒 SEYYAR TÜCCAR</h3><p>Altının: <b>🪙 ${fmt(S.gold)}</b></p><div class="sfc">${items.map((I,i)=>`<button data-i="${i}" ${sold[i]||S.gold<I.p||(I.ok&&!I.ok())?'disabled':''}>${I.n}<small>${I.d}<br>${sold[i]?'SATILDI':'🪙 '+fmt(I.p)}</small></button>`).join('')}</div><div class="sfc"><button id="sfLeave" style="flex:0 0 auto;min-width:160px;background:#3b82f6">AYRIL ⛵</button></div>`);
+      $('sfModal').querySelectorAll('button[data-i]').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=+b.dataset.i,I=items[i];if(sold[i]||S.gold<I.p)return;S.gold-=I.p;sold[i]=1;I.ap();writeSave();sfx('buy');draw();renderSefer();});$('sfLeave').onclick=e=>{e.stopPropagation();done();};};draw();}
+  else if(n.type==='rest'){showSfModal(`<h3>🏝️ DOST LİMAN</h3><p>Tayfa karaya çıktı. Ne yapalım?</p><div class="sfc"><button id="r1">🔧 Tamir<small>Gemi %35 iyileşir</small></button><button id="r2">⭐ Eğitim<small>Rastgele bir kulen +1 ★</small></button></div>`);
+    $('r1').onclick=e=>{e.stopPropagation();S.hpf=Math.min(1,S.hpf+.35);done('Gemi onarıldı!');};$('r2').onclick=e=>{e.stopPropagation();done(sfStar(S));};}
+  else if(n.type==='event'){const EV=[
+      {t:'⚓ BATIK GEMİ ENKAZI',d:'Dipte parıldayan bir şey var...',a:['🤿 Dal','%60 Epic+ kule, %40 gemi %20 hasar',()=>{if(Math.random()<.6){const t=pickTw(rollRarity(4,2));S.cargo.push(t);return `Hazine! ${TW[t].name} kargoda`;}S.hpf=Math.max(.05,S.hpf-.2);return 'Köpekbalığı! Gemi %20 hasar aldı';}],b:['🚣 Geç','Hiçbir şey olmaz',()=>'Yolunuza devam ettiniz'] },
+      {t:'🧜 DENİZ KIZI ŞARKISI',d:'Büyüleyici bir ses tayfayı çağırıyor.',a:['👂 Dinle','Rastgele kule +1 ★ ama gemi -%15 can',()=>{S.hpf=Math.max(.05,S.hpf-.15);return sfStar(S);}],b:['🔇 Kulakları tıka','+120 altın bulursun',()=>{S.gold+=120;return '+120 altın';}]},
+      {t:'🎲 KUMARBAZ KORSAN',d:'"Zar at bakalım evlat!"',a:['🎲 200 altın yatır','%50 ihtimalle 500 altın',()=>{if(S.gold<200)return 'Yeterli altının yok!';S.gold-=200;if(Math.random()<.5){S.gold+=500;return 'Kazandın! +500 altın';}return 'Kaybettin... -200 altın';}],b:['👋 Reddet','Hiçbir şey olmaz',()=>'Kumarbaz omuz silkti']},
+      {t:'🏮 HAYALET FENER',d:'Sisin içinde yeşil bir ışık yanıp sönüyor.',a:['🕯️ Yaklaş','+1 güçlendirme ama düşmanlar +%10 can',()=>{S.freeAug=(S.freeAug||0)+1;S.augHp=(S.augHp||0)+.1;return 'Lanetli güç! Sonraki savaşta ek güçlendirme';}],b:['⛵ Uzak dur','Gemi %10 iyileşir',()=>{S.hpf=Math.min(1,S.hpf+.1);return 'Güvenle uzaklaştınız';}]},
+      {t:'🏝️ TERK EDİLMİŞ ADA',d:'Kumların altında bir şey var gibi.',a:['⛏️ Kaz','150-400 altın',()=>{const g=randi(150,400);S.gold+=g;return `+${g} altın buldunuz!`;}],b:['😴 Dinlen','Gemi %25 iyileşir',()=>{S.hpf=Math.min(1,S.hpf+.25);return 'Tayfa dinlendi';}]}];
+    const E=EV[(n.id*7+S.map.length)%EV.length];showSfModal(`<h3>${E.t}</h3><p>${E.d}</p><div class="sfc"><button id="e1">${E.a[0]}<small>${E.a[1]}</small></button><button id="e2">${E.b[0]}<small>${E.b[1]}</small></button></div>`);
+    $('e1').onclick=e=>{e.stopPropagation();done(E.a[2]());};$('e2').onclick=e=>{e.stopPropagation();done(E.b[2]());};}}
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
 function updGod(dt){if(setLv('holy')>=2&&G.phase==='wave'&&G.hp<G.hpMax)G.hp=Math.min(G.hpMax,G.hp+G.hpMax*.01*dt);
@@ -6549,16 +6652,17 @@ function enterMenu(){G.mode='menu';clearWorld();resetMatchMods();setTheme(THEMES
 function enterLobby(){G.mode='lobby';clearWorld();resetMatchMods();setTheme(themeFor(save.level));setLobbyCam(false);G.spd=0;G.anc.y=1;G.cap=0;G.phase='';G.paused=false;
   showScreen('lobby');buildLobby();checkAch(true);lbSync();}
 function startLevel(){
-  G.endless=false;G.weekly=false;G.wmod=null;G.bossKeys=0;G.runP=0;G.runK=0;G.ecl=0;
+  G.endless=false;G.weekly=false;G.wmod=null;G.sefer=false;G.seferNode=null;G.seferAug=0;G.seferBoss=undefined;G.bossKeys=0;G.runP=0;G.runK=0;G.ecl=0;
   G.mode='play';G.level=save.level;G.waves=G.level<=10?5:10;G.wave=0;G.gold=100;G.goldAcc=0;G.hp=G.hpMax=100+SHIP_HP_PER*save.ship.hp;G.kills=0;G.allies=[];G.crewT=3;G.animeCd=0;G.resultShown=false;G.paused=false;
   clearWorld();resetMatchMods();G.phase='teleport';G.pt=0;G.cam.tx=0;G.cam.ty=0;G.cam.tz=1;G.cap=0;G.anc.y=1;
   showScreen('hud');buildDots();sfx('click');}
 function startEndless(){startLevel();G.endless=true;G.level=1;G.waves=Infinity;G.thL=1;setTheme(themeFor(1));buildDots();}
 function endlessSub(){const t=[];if(G.wave>1&&(G.wave-1)%10===0)t.push(`Düşmanlar +%5 güçlendi (toplam +%${Math.round((endBuff()-1)*100)})`);if(G.wave===11)t.push('Artık her dalga +1 🔑');return t.join(' · ')||null;}
 function startSail(){G.phase='sail';G.pt=0;G.sailDur=G.wave===0?3.4:3.0;G.f.chainR=0;}
-function startAnchor(){G.wave++;G.augPicked=false;
+function startAnchor(){G.wave++;G.augPicked=G.sefer?!(G.seferAug>0):false;
   if(G.endless){const n=G.wave;G.level=1+Math.floor((n-1)/3);if(G.level!==G.thL){G.thL=G.level;setTheme(themeFor(G.level));}G.queue=buildWave(G.level,((n-1)%3)+1,3,n%10===0);}
-  else G.queue=buildWave(G.level,G.wave,G.waves);
+  else G.queue=buildWave(G.level,G.wave,G.waves,G.sefer?(G.seferNode==='boss'&&G.wave===G.waves):undefined);
+  if(G.sefer&&G.seferNode==='elite'&&G.wave===G.waves){const lt=G.queue.length?G.queue[G.queue.length-1].t:2;G.queue.push({t:lt+2.5,kind:'mb',mb:pick(['squid','kelp'])});G.queue.sort((a,b)=>a.t-b.t);}
   rollWeather();
   const bw=isBossWave();
   // Tung Tung Sahur: boss olmayan levellerin son dalgasında %40, diğer dalgalarda %5
@@ -6589,7 +6693,7 @@ function openAug(tier){
   $('aug').classList.add('show');closePop();sfx('augOpen');if(tier===2)sfx('choir',4);}
 function pickAug(k){
   if(!G.augOpen||performance.now()-(G.augT0||0)<1000)return;const ai=G.augChoice[k],A=AUGS[ai],T=AUG_T[G.augTier];
-  G.augOpen=false;G.augPicked=true;$('aug').classList.remove('show');
+  G.augOpen=false;G.augPicked=true;if(G.sefer&&G.seferAug>0)G.seferAug--;$('aug').classList.remove('show');
   G.augHp+=T.hp;G.augs.push(ai);A.ap(G.m);sfx('augPick',G.augTier);renderAugRow();
   banner(A.name,A.desc,T.c,1.9,250);
   const cx=640,cy=300;for(let i=0;i<40+G.augTier*30;i++){const a=rand(0,TAU),s=rand(150,600);P({type:i%3?'spark':'star',x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,size:i%3?3:rand(5,9),color:G.augTier===2?hueHex(rand(0,360)):T.c,life:rand(.5,1),drag:2,g:150,vr:rand(-6,6)});}
@@ -7370,7 +7474,7 @@ cv.addEventListener('pointerdown',ev=>{auInit();if(G.mode!=='play'||CR.on||G.pau
 // =====================================================================
 function showScreen(id){for(const s of ['menu','lobby','hud','result','pause'])$(s).classList.toggle('show',s===id||(id==='pause'&&s==='hud'));}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('show'),1400);}
-function buildLobby(){buildCapTab();renderAchBtn();renderPetCos();
+function buildLobby(){buildCapTab();renderAchBtn();renderPetCos();updSeferBtn();
   $('lBest').textContent=save.bestWave?`Sonsuz mod rekoru: ${save.bestWave} dalga`:'İlk 10 dalga +5 İnci, sonra her dalga +1 🔑 · her 10 dalgada güçlendirme';
   $('lLevel').textContent=save.level;const L=save.level,N=L<=10?5:10,sub=$('lSub');
   if(L%5===0){sub.textContent=`${N} Dalga · BOSS: ${bossFor(L).name}`;sub.classList.add('boss');}else{sub.textContent=`${N} Dalga`;sub.classList.remove('boss');}
@@ -7438,6 +7542,7 @@ function drawCrateIcon(b,k,can,n){
   if(can&&k===2&&Math.random()<.3){c.globalCompositeOperation='lighter';glow(c,rand(30,140),rand(20,110),rand(4,8),pick(['#ffd84d','#e07bff','#ffffff']),.9);c.globalCompositeOperation='source-over';}
   if(n>1){c.fillStyle='#e23b3b';circle(c,150,26,16);c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(150,26,16,0,TAU);c.stroke();textC(c,'x'+Math.min(n,99),150,27,16,'#ffffff',3);}}
 function showResult(win){
+  if(G.sefer){G.resultShown=true;seferAfterBattle(win);return;}
   G.resultShown=true;const L=G.level;let pearls;
   if(G.endless){const cl=G.ecl||0;save.bestWave=Math.max(save.bestWave||0,cl);const best=save.bestWave;writeSave();
     const t=$('rTitle');t.textContent='SONSUZ MOD BİTTİ';t.className='rtitle win';t.style.fontSize='44px';
