@@ -68,10 +68,10 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 .ubuy[disabled]{filter:grayscale(.9) brightness(.7)}
 .odds{margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.25)}
 .odds h4{font-family:'Lilita One';font-weight:400;font-size:15px;color:#9fb3d6;margin-bottom:6px;letter-spacing:1px}
-.orow{display:grid;grid-template-columns:1fr 44px 44px 48px 48px;gap:3px;font-family:'Lilita One';font-size:13px;padding:2px 0;align-items:center}
+.orow{display:grid;grid-template-columns:minmax(0,1fr) 36px 38px 42px 40px 38px;gap:2px;font-family:'Lilita One';font-size:11px;padding:2px 0;align-items:center}
 .orow span:not(:first-child){text-align:right}
 .orow.oh{color:#9fb3d6;font-size:12px;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:4px;margin-bottom:2px}
-.orow.oh span:nth-child(3){color:#cfe3ff}.orow.oh span:nth-child(4){color:#e9b6ff}.orow.oh span:nth-child(5){color:#bff3ff}
+.orow.oh span:nth-child(3){color:#cfe3ff}.orow.oh span:nth-child(4){color:#e9b6ff}.orow.oh span:nth-child(5){color:#ffe45c}.orow.oh span:nth-child(6){color:#bff3ff}
 .tabs{display:flex;gap:6px;margin:0 0 10px}
 .tab{flex:1;font-size:15px;padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.08);color:#9fb3d6}
 .tab.on{background:linear-gradient(#45537a,#2a3456);color:#fff;border-color:rgba(255,216,77,.5);box-shadow:0 3px 0 #151b31}
@@ -325,7 +325,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
   .hand{display:none}
   .skins{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
 }
-@media (max-height:520px){.btn.big{font-size:32px;padding:12px 50px}.rtitle{font-size:46px}.crateBtn{width:96px}.crateBtn canvas{width:96px;height:85px}.cprice{font-size:15px}.ctag{display:none}.lvlchip{font-size:16px}.goldchip{font-size:20px}.bossbar{top:66px}}
+@media (max-height:520px){.btn.big{font-size:32px;padding:12px 50px}.rtitle{font-size:46px}.crateBtn{width:74px}.crateBtn canvas{width:74px;height:65px}.cprice{font-size:15px}.ctag{display:none}.lvlchip{font-size:16px}.goldchip{font-size:20px}.bossbar{top:66px}}
 @media (max-width:640px){.dots{display:grid;grid-template-columns:repeat(5,12px)}#crates{flex-direction:column-reverse;align-items:flex-end}.crateBtn{width:90px}.crateBtn canvas{width:90px;height:79px}.cprice{font-size:14px}.ctag{display:none}.hpwrap{max-width:none}.lvlchip{min-width:0}.placebar{font-size:15px}}
 </style>
 <canvas id="game"></canvas>
@@ -385,7 +385,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
       <h4 class="sech">KOLEKSİYON</h4>
       <div id="coll"></div>
     </div>
-    <div class="tip">Sandıklar 100, 500 ve 1000 altın. 500'lük sandık Epic ve üstü şansını 2 kat artırır, 1000'likten en kötü Legendary çıkar (klavye: 1-2-3). Kazandığın her maçta 5-10 🔑, her boss için ekstra 🔑 kazanırsın; TAYFA sekmesindeki Silah, Skill ve Stil sandıklarını anahtarla açarsın, kuşandıkların her maçta tayfana takılır. Her levele 100 altınla başlarsın. Aynı 3 kuleyi koyarsan birleşip ★ atlar (Bronz → Gümüş → Altın). Her dalgadan sonra bir güçlendirme seçersin, ama düşmanlar da güçlenir. Kuleye tıklayıp satabilirsin.</div>
+    <div class="tip">Sandıklar 100, 500 ve 1000 altın. 500'lük sandık Epic ve üstü şansını 2 kat artırır, 1000'likten en kötü Epic, 10.000'lik Kral Sandığından en kötü Legendary çıkar ve Godly şansı 3 kat (klavye: 1-2-3-4). Kazandığın her maçta 5-10 🔑, her boss için ekstra 🔑 kazanırsın; TAYFA sekmesindeki Silah, Skill ve Stil sandıklarını anahtarla açarsın, kuşandıkların her maçta tayfana takılır. Her levele 100 altınla başlarsın. Aynı 3 kuleyi koyarsan birleşip ★ atlar (Bronz → Gümüş → Altın). Her dalgadan sonra bir güçlendirme seçersin, ama düşmanlar da güçlenir. Kuleye tıklayıp satabilirsin.</div>
   </div></div>
 </div>
 
@@ -401,7 +401,8 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
   <div class="bl"><button class="btn icon dark" id="bPause">II</button><button class="btn icon dark" id="bSpeed">x1</button><button class="btn icon dark" id="bMute">🔊</button></div>
   <div class="capbar" id="capBar"></div>
   <div id="crates">
-    <div class="crateBtn" data-k="2" style="--pc:rgba(224,123,255,.75);--tc:#f0c4ff"><canvas class="crateIco"></canvas><div class="cprice"><i class="coin"></i><span class="cpn">1000</span></div><div class="ctag">LEGENDARY+</div></div>
+    <div class="crateBtn" data-k="6" style="--pc:rgba(255,216,77,.85);--tc:#fff3b0"><canvas class="crateIco"></canvas><div class="cprice"><i class="coin"></i><span class="cpn">10K</span></div><div class="ctag">LEGENDARY+</div></div>
+    <div class="crateBtn" data-k="2" style="--pc:rgba(224,123,255,.75);--tc:#f0c4ff"><canvas class="crateIco"></canvas><div class="cprice"><i class="coin"></i><span class="cpn">1000</span></div><div class="ctag">EN KÖTÜ EPIC</div></div>
     <div class="crateBtn" data-k="1" style="--pc:rgba(159,216,255,.75);--tc:#d6ecff"><canvas class="crateIco"></canvas><div class="cprice"><i class="coin"></i><span class="cpn">500</span></div><div class="ctag">ŞANS x2</div></div>
     <div class="crateBtn" data-k="0"><canvas class="crateIco"></canvas><div class="cprice"><i class="coin"></i><span class="cpn">100</span></div><div class="ctag">NORMAL</div></div>
   </div>
@@ -810,10 +811,11 @@ const critChance=()=>.08+save.up.luck*.005+G.m.crit;
 const CRATES=[
   {cost:100,mult:1,name:'NORMAL SANDIK',body:['#a8692f','#5a3214'],band:['#b7791f','#ffe27a'],trim:'#ffd84d',plate:'#8f1d1d',lid:['#c07a38','#7a451c'],edge:'#4a2810',glow:'#ffcf3d',beam:'#ffe27a'},
   {cost:500,mult:2,sub:'EPIC+ ŞANS x2',name:'GÜMÜŞ SANDIK',body:['#6a8cb8','#22365a'],band:['#7f8c9e','#ffffff'],trim:'#e6eef8',plate:'#1d4f8f',lid:['#89acd8','#2c466e'],edge:'#14223a',glow:'#9fd8ff',beam:'#cfeaff'},
-  {cost:1000,mult:4,min:3,sub:'EN KÖTÜ LEGENDARY',name:'EFSANE SANDIK',body:['#8445d0','#2a0c55'],band:['#b7791f','#ffe27a'],trim:'#ffd84d',plate:'#6d1fa8',lid:['#a865ec','#3d1478'],edge:'#1c0636',glow:'#e07bff',beam:'#f3c6ff'},
+  {cost:1000,mult:4,min:2,sub:'EN KÖTÜ EPIC',name:'EFSANE SANDIK',body:['#8445d0','#2a0c55'],band:['#b7791f','#ffe27a'],trim:'#ffd84d',plate:'#6d1fa8',lid:['#a865ec','#3d1478'],edge:'#1c0636',glow:'#e07bff',beam:'#f3c6ff'},
   {crew:'wep',sub:'SADECE SİLAH',name:'SİLAH SANDIĞI',body:['#9a3a2a','#3d120c'],band:['#6b6f78','#e8edf2'],trim:'#e8edf2',plate:'#7a1f1f',lid:['#b8503a','#5a1a10'],edge:'#2a0a06',glow:'#ff8a6b',beam:'#ffd0c0'},
   {crew:'skill',sub:'SADECE SKILL',name:'SKILL SANDIĞI',body:['#3b4fc0','#121a52'],band:['#7a5cff','#e6dcff'],trim:'#ffe45c',plate:'#2a2a8a',lid:['#5a6ee0','#1d2570'],edge:'#0a0d30',glow:'#8fa0ff',beam:'#e0e6ff'},
   {crew:'style',sub:'SADECE STİL',name:'STİL SANDIĞI',body:['#2a8a5a','#0d3d26'],band:['#b7791f','#ffe27a'],trim:'#ffe27a',plate:'#14603a',lid:['#3aa676','#145036'],edge:'#082a1a',glow:'#7cf3b0',beam:'#d0ffe6'},
+  {cost:10000,mult:10,min:3,boost:3,sub:'EN KÖTÜ LEGENDARY',name:'KRAL SANDIĞI',body:['#e0a919','#5a3a00'],band:['#8b0d2a','#ff5a7a'],trim:'#fff3b0',plate:'#8b0d2a',lid:['#ffd84d','#8a5a00'],edge:'#3a2400',glow:'#ffe45c',beam:'#fff6c0'},
 ];
 let chestTier=0;
 const crateCost=k=>{const b=CRATES[k||0].cost;return G.mode==='play'?Math.max(b*.5,Math.round(b*(1+G.m.cost/100))):b;};
@@ -829,10 +831,10 @@ const UPS={
   luck:{name:'ŞANS',ico:'🍀',bg:'linear-gradient(#7cf38a,#1f9e45)',max:30,cost:l=>Math.round(40*Math.pow(1.45,l)),desc:l=>`Nadir kule ve kritik şansı artar (Unreal %${(oddsPct(l)[5]).toFixed(2)} → %${(oddsPct(l+1)[5]).toFixed(2)})`},
 };
 // mult: Epic ve üstünün yüzdesi tam olarak mult katına çıkar, kalan pay Common/Uncommon'dan düşer
-function oddsW(luck,mult,min){const k=1+.06*(luck===undefined?save.up.luck+(G.mode==='play'?G.m.luck:0):luck);const w=RAR.map((R,i)=>R.w*Math.pow(k,i));
+function oddsW(luck,mult,min,boost){if(boost){const w=oddsW(luck,mult,min);return w.map((x,i)=>i>=4?x*boost:x);}const k=1+.06*(luck===undefined?save.up.luck+(G.mode==='play'?G.m.luck:0):luck);const w=RAR.map((R,i)=>R.w*Math.pow(k,i));
   if(!mult||mult===1)return min?w.map((x,i)=>i<min?0:x):w;const t=w.reduce((a,b)=>a+b,0),p=w.map(x=>x/t);let rare=0;for(let i=2;i<RAR.length;i++){p[i]*=mult;rare+=p[i];}
   if(rare>.95){const s=.95/rare;for(let i=2;i<RAR.length;i++)p[i]*=s;rare=.95;}const s=(1-rare)/(p[0]+p[1]);p[0]*=s;p[1]*=s;return min?p.map((x,i)=>i<min?0:x):p;}
-function oddsPct(luck,mult,min){const w=oddsW(luck,mult,min),t=w.reduce((a,b)=>a+b,0);return w.map(x=>x/t*100);}
+function oddsPct(luck,mult,min,boost){const w=oddsW(luck,mult,min,boost),t=w.reduce((a,b)=>a+b,0);return w.map(x=>x/t*100);}
 // ---------------- TAYFA KUTUSU EŞYALARI ----------------
 const CI_T={wep:{n:'SİLAH'},skill:{n:'SKILL'},style:{n:'STİL'}};
 const CREW_ITEMS=[
@@ -904,7 +906,7 @@ function dpsOf(tw){const st=towerStats(tw),d=TW[tw.t],k=d.kind;
 const cv=$('game'),ctx=cv.getContext('2d');
 const fxc=$('fx'),fx=fxc.getContext('2d');
 const gbuf=document.createElement('canvas'),gctx=gbuf.getContext('2d');
-const CBTN=[...document.querySelectorAll('.crateBtn')].sort((a,b)=>a.dataset.k-b.dataset.k).map(el=>{const cv_=el.querySelector('canvas');return {el,cv:cv_,c:cv_.getContext('2d'),pn:el.querySelector('.cpn')};});
+const CBTN=[...document.querySelectorAll('.crateBtn')].sort((a,b)=>a.dataset.k-b.dataset.k).map(el=>{const cv_=el.querySelector('canvas');return {el,k:+el.dataset.k,cv:cv_,c:cv_.getContext('2d'),pn:el.querySelector('.cpn')};});
 let DPR=1,SW=0,SH=0;const V={s:1,ox:0,oy:0,l:0,r:W,t:0,b:H};
 let WL=0,WR=W,WT=0,WB=H;
 function resize(){
@@ -6328,21 +6330,21 @@ function update(rdt){
 const CW=150,CH=176,STEP=162;
 function canOpen(){return G.mode==='play'&&!CR.on&&!G.placing&&!G.paused&&!G.augOpen&&['teleport','sail','anchor','wave','cleared'].includes(G.phase);}
 const pickTw=r=>pick(TW_BY_R[r]);
-function rollRarity(mult,min){if(G.force>=0){const f=G.force;G.force=-1;return f;}const w=oddsW(undefined,mult,min),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;for(let i=0;i<RAR.length;i++){r-=w[i];if(r<=0)return i;}return 0;}
+function rollRarity(mult,min,boost){if(G.force>=0){const f=G.force;G.force=-1;return f;}const w=oddsW(undefined,mult,min,boost),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;for(let i=0;i<RAR.length;i++){r-=w[i];if(r<=0)return i;}return 0;}
 function openCrate(k){
   k=k||0;if(!canOpen())return;
   const C=CRATES[k],cost=crateCost(k);
   if(k===0&&G.m.free>0)G.m.free--;
-  else{if(G.gold<cost){toast(`Yetersiz altın! ${C.name} ${cost} altın.`);const b=CBTN[k].el;b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');sfx('shipHit');return;}G.gold-=cost;}
+  else{if(G.gold<cost){toast(`Yetersiz altın! ${C.name} ${cost} altın.`);const b=(CBTN.find(x=>x.k===k)||CBTN[0]).el;b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');sfx('shipHit');return;}G.gold-=cost;}
   closePop();auInit();
   Object.assign(CR,{on:true,ph:'drop',t:0,parts:[],fired:{},fast:false,flash:0,shake:0,lid:null,tier:k,crew:false});
   // CR.win = nadirlik, CR.wt = çıkan kule
-  CR.win=rollRarity(C.mult,C.min);CR.wt=pickTw(CR.win);if(CR.win===6&&G.forceT!=null){CR.wt=G.forceT;G.forceT=null;}seeTower(CR.wt);stInc('crates');CR.items=[];const w=oddsW(undefined,C.mult,C.min);
+  CR.win=rollRarity(C.mult,C.min,C.boost);CR.wt=pickTw(CR.win);if(CR.win===6&&G.forceT!=null){CR.wt=G.forceT;G.forceT=null;}seeTower(CR.wt);stInc('crates');CR.items=[];const w=oddsW(undefined,C.mult,C.min,C.boost);
   for(let i=0;i<64;i++){let r=Math.random()*w.reduce((a,b)=>a+b,0),k=0;for(;k<RAR.length;k++){r-=w[k];if(r<=0)break;}CR.items.push(pickTw(Math.min(RAR.length-1,k)));}
   CR.items[CR.winIdx]=CR.wt;
   if(CR.win<4&&Math.random()<.4)CR.items[CR.winIdx+(Math.random()<.5?1:-1)]=pickTw(Math.random()<.3?5:4);
   CR.off0=4*STEP;CR.off=CR.off0;CR.target=CR.winIdx*STEP+CW/2+rand(-.42,.42)*CW;CR.last=Math.floor(CR.off/STEP);
-  fxc.classList.add('on');sfx('drop');if(k>0)sfx('reveal',k+1);}
+  fxc.classList.add('on');sfx('drop');if(k>0)sfx('reveal',Math.min(5,k+1));}
 // Lobide anahtarla açılan tayfa sandıkları (silah / skill / stil)
 function openCrewChest(type){auInit();if(CR.on||G.mode!=='lobby')return;
   if(save.keys<KEY_COST){toast(`Yetersiz anahtar! ${KEY_COST} 🔑 gerekli · kazandığın maçlarda ve bosslardan 🔑 kazanırsın`);sfx('shipHit');return;}
@@ -6882,17 +6884,19 @@ function drawLid(c){
   if(chestTier===3){c.strokeStyle=C.trim;c.lineWidth=4;c.lineCap='round';line(c,-14,-58,14,-34);line(c,14,-58,-14,-34);c.fillStyle=C.trim;circle(c,-14,-58,3);circle(c,14,-58,3);}
   if(chestTier===4){c.fillStyle=C.trim;c.beginPath();c.moveTo(4,-62);c.lineTo(-8,-46);c.lineTo(-1,-46);c.lineTo(-5,-32);c.lineTo(8,-50);c.lineTo(1,-50);c.closePath();c.fill();}
   if(chestTier===5)star(c,0,-47,11,C.trim,0);
+  if(chestTier===6){c.fillStyle='#fff3b0';c.beginPath();c.moveTo(-22,-40);c.lineTo(-24,-60);c.lineTo(-11,-50);c.lineTo(0,-68);c.lineTo(11,-50);c.lineTo(24,-60);c.lineTo(22,-40);c.closePath();c.fill();c.strokeStyle='#8a5a00';c.lineWidth=2;c.stroke();c.fillStyle='#e63946';circle(c,0,-50,4);c.fillStyle='#3b82f6';circle(c,-13,-46,3);circle(c,13,-46,3);}
   if(chestTier===2){c.fillStyle=C.trim;for(const x of [-20,0,20]){c.beginPath();c.moveTo(x-6,-50+Math.abs(x)*.35);c.lineTo(x,-64+Math.abs(x)*.35);c.lineTo(x+6,-50+Math.abs(x)*.35);c.fill();}}
   c.strokeStyle=C.edge;c.lineWidth=2.5;c.beginPath();c.moveTo(-66,-8);c.lineTo(-66,-34);c.quadraticCurveTo(0,-76,66,-34);c.lineTo(66,-8);c.stroke();
   c.fillStyle=C.trim;rr(c,-12,-24,24,26,5);c.fill();c.fillStyle=C.edge;circle(c,0,-14,4);c.fillRect(-1.5,-14,3,8);}
 function drawChest(c,x,y,s,lid,gk,label,gr){
   const C=CRATES[chestTier];
   c.save();c.translate(x,y);c.scale(s,s);
-  if(gk>0){c.globalCompositeOperation='lighter';glow(c,0,-10,gr||150,C.glow,.5*gk);if(chestTier===2)glow(c,0,-10,(gr||150)*.6,'#ffd84d',.3*gk);c.globalCompositeOperation='source-over';}
+  if(gk>0){c.globalCompositeOperation='lighter';glow(c,0,-10,gr||150,C.glow,.5*gk);if(chestTier===2||chestTier===6)glow(c,0,-10,(gr||150)*.6,'#ffd84d',(chestTier===6?.5:.3)*gk);c.globalCompositeOperation='source-over';}
   c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.ellipse(0,66,72,10,0,0,TAU);c.fill();
   let g=c.createLinearGradient(0,-10,0,62);g.addColorStop(0,C.body[0]);g.addColorStop(1,C.body[1]);c.fillStyle=g;rr(c,-64,-10,128,72,10);c.fill();
   c.strokeStyle='rgba(10,5,20,.4)';c.lineWidth=2;line(c,-64,14,64,14);line(c,-64,38,64,38);
   if(chestTier===1){c.fillStyle='rgba(255,255,255,.55)';for(const [px,py] of [[-56,-2],[56,-2],[-56,54],[56,54]])circle(c,px,py,2.6);}
+  if(chestTier===6){for(const [px,py,col] of [[-22,24,'#e63946'],[22,24,'#3b82f6'],[0,30,'#84e33a'],[-56,-2,'#ffffff'],[56,-2,'#ffffff'],[-56,54,'#ffffff'],[56,54,'#ffffff']]){c.fillStyle=col;circle(c,px,py,px&&Math.abs(px)<30?4.5:2.8);}c.globalCompositeOperation='lighter';glow(c,0,26,50,'#ffe45c',.35+.15*Math.sin(G.vt*4));c.globalCompositeOperation='source-over';}
   if(chestTier===2){c.globalCompositeOperation='lighter';const gg=c.createRadialGradient(0,26,2,0,26,40);gg.addColorStop(0,'rgba(255,170,255,.55)');gg.addColorStop(1,'rgba(255,170,255,0)');c.fillStyle=gg;c.fillRect(-64,-10,128,72);c.globalCompositeOperation='source-over';}
   g=c.createLinearGradient(-8,0,8,0);g.addColorStop(0,C.band[0]);g.addColorStop(.5,C.band[1]);g.addColorStop(1,C.band[0]);c.fillStyle=g;c.fillRect(-48,-10,12,72);c.fillRect(36,-10,12,72);
   c.fillStyle=C.trim;rr(c,-67,54,134,10,4);c.fill();c.strokeStyle=C.edge;c.lineWidth=2.5;rr(c,-64,-10,128,72,10);c.stroke();
@@ -7042,8 +7046,8 @@ function buildLobby(){buildCapTab();renderAchBtn();
   for(const k of Object.keys(UPS)){const u=UPS[k],l=save.up[k],max=l>=u.max,cost=u.cost(l);
     h+=`<div class="up" id="up-${k}"><div class="ui" style="background:${u.bg}">${u.ico}</div><div class="inf"><div class="un">${u.name}<small>Lv ${l}</small></div><div class="ud">${max?'MAKSİMUM':u.desc(l)}</div></div><button class="ubuy" data-k="${k}" ${max||save.pearls<cost?'disabled':''}><i class="pearl"></i>${max?'—':fmt(cost)}</button></div>`;}
   $('ups').innerHTML=h;$('ups').querySelectorAll('.ubuy').forEach(b=>b.onclick=e=>{e.stopPropagation();buyUp(b.dataset.k);});
-  const pcs=CRATES.filter(C=>!C.crew).map(C=>oddsPct(undefined,C.mult,C.min)),cp=crewOddsPct('skill'),f=v=>'%'+(v<.01?+v.toFixed(4):v<1?v.toFixed(2):v.toFixed(1));
-  $('odds').innerHTML=`<div class="orow oh"><span>SANDIK</span><span>100</span><span>500</span><span>1000</span><span>TAYFA</span></div>`+RAR.map((R,i)=>`<div class="orow"><span class="${i===5?'unreal-txt':i===6?'end-txt':''}" style="color:${R.color}">${R.name}</span>${pcs.map(p=>`<span>${f(p[i])}</span>`).join('')}<span>${f(cp[i])}</span></div>`).join('');
+  const pcs=CRATES.filter(C=>!C.crew).map(C=>oddsPct(undefined,C.mult,C.min,C.boost)),cp=crewOddsPct('skill'),f=v=>v===0?'–':'%'+(v<.01?+v.toFixed(3):v<1?v.toFixed(2):v.toFixed(1));
+  $('odds').innerHTML=`<div class="orow oh"><span>SANDIK</span><span>100</span><span>500</span><span>1000</span><span>10K</span><span>TAYFA</span></div>`+RAR.map((R,i)=>`<div class="orow"><span class="${i===5?'unreal-txt':i===6?'end-txt':''}" style="color:${R.color}">${R.name}</span>${pcs.map(p=>`<span>${f(p[i])}</span>`).join('')}<span>${f(cp[i])}</span></div>`).join('');
   // GEMİ sekmesi
   let sh='';for(const k of Object.keys(SHIP_UPS)){const u=SHIP_UPS[k],l=save.ship[k],max=l>=u.max,cost=u.cost(l);
     sh+=`<div class="up" id="sup-${k}"><div class="ui" style="background:${u.bg}">${u.ico}</div><div class="inf"><div class="un">${u.name}<small>Lv ${l}</small></div><div class="ud">${max?'MAKSİMUM':u.desc(l)}</div></div><button class="ubuy" data-k="${k}" ${max||save.pearls<cost?'disabled':''}><i class="pearl"></i>${max?'—':fmt(cost)}</button></div>`;}
@@ -7090,14 +7094,14 @@ function updHUD(){
   const inc='+'+income()+'/sn';if(lastHud.inc!==inc){lastHud.inc=inc;$('hInc').textContent=inc;}
   const hp=Math.max(0,Math.ceil(G.hp));if(lastHud.hp!==hp){lastHud.hp=hp;const p=hp/G.hpMax*100;$('hHp').style.width=p+'%';$('hHpLag').style.width=p+'%';$('hHpT').textContent=hp+' / '+G.hpMax;$('hHp').className=p<30?'low':p<60?'mid':'';}
   $('crates').classList.toggle('hide',G.phase==='victory'||G.phase==='defeat');
-  CBTN.forEach((b,k)=>{const cost=crateCost(k),free=k===0&&G.m.free>0,can=free||G.gold>=cost;const pl=free?'BEDAVA x'+G.m.free:fmt(cost);
+  CBTN.forEach(b=>{const k=b.k,cost=crateCost(k),free=k===0&&G.m.free>0,can=free||G.gold>=cost;const pl=free?'BEDAVA x'+G.m.free:k===6&&cost>=10000?fmt(cost/1000)+'K':fmt(cost);
     if(b.pl!==pl){b.pl=pl;b.pn.textContent=pl;}if(b.can!==can){b.can=can;b.el.classList.toggle('no',!can);}
     drawCrateIcon(b,k,can,(free?G.m.free:0)+Math.floor(G.gold/cost));});
   if(G.phase==='cleared'&&lastHud.ph!=='cleared')buildDots();lastHud.ph=G.phase;updCapBar();updWxChip();updSetBox();}
 function drawCrateIcon(b,k,can,n){
   const c=b.c,w=b.cv.width,h=b.cv.height;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);const s=w/170;c.setTransform(s,0,0,s,0,0);
-  const C=CRATES[k],bounce=can?-Math.abs(Math.sin(G.vt*3.2+k))*7:0;chestTier=k;
-  if(can){c.globalCompositeOperation='lighter';c.save();c.translate(85,70);c.rotate(G.vt*(.8+k*.3));for(let i=0;i<8+k*2;i++){c.rotate(TAU/(8+k*2));c.fillStyle=rgba(C.beam,.18+k*.04);c.beginPath();c.moveTo(-4,0);c.lineTo(-14,-80);c.lineTo(14,-80);c.lineTo(4,0);c.closePath();c.fill();}c.restore();c.globalCompositeOperation='source-over';}
+  const C=CRATES[k],kv=k===6?3:k,bounce=can?-Math.abs(Math.sin(G.vt*3.2+k))*7:0;chestTier=k;
+  if(can){c.globalCompositeOperation='lighter';c.save();c.translate(85,70);c.rotate(G.vt*(.8+kv*.3));for(let i=0;i<8+kv*2;i++){c.rotate(TAU/(8+kv*2));c.fillStyle=rgba(C.beam,.18+kv*.04);c.beginPath();c.moveTo(-4,0);c.lineTo(-14,-80);c.lineTo(14,-80);c.lineTo(4,0);c.closePath();c.fill();}c.restore();c.globalCompositeOperation='source-over';}
   drawChest(c,85,72+bounce,.92,can?.06+.06*Math.sin(G.vt*7+k):0,can?.6+.4*Math.sin(G.vt*4+k):0,true,80);
   if(can&&k===2&&Math.random()<.3){c.globalCompositeOperation='lighter';glow(c,rand(30,140),rand(20,110),rand(4,8),pick(['#ffd84d','#e07bff','#ffffff']),.9);c.globalCompositeOperation='source-over';}
   if(n>1){c.fillStyle='#e23b3b';circle(c,150,26,16);c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(150,26,16,0,TAU);c.stroke();textC(c,'x'+Math.min(n,99),150,27,16,'#ffffff',3);}}
@@ -7127,7 +7131,7 @@ if($('bReset'))$('bReset').onclick=()=>{const b=$('bReset');
 $('bBack').onclick=e=>{e.stopPropagation();sfx('click');enterMenu();};
 $('tapArea').onclick=()=>{auInit();startLevel();};
 $('bEndless').onclick=e=>{e.stopPropagation();auInit();startEndless();};
-CBTN.forEach((b,k)=>b.el.onclick=e=>{e.stopPropagation();auInit();openCrate(k);});
+CBTN.forEach(b=>b.el.onclick=e=>{e.stopPropagation();auInit();openCrate(b.k);});
 $('bSpeed').onclick=e=>{e.stopPropagation();G.speedMul=G.speedMul===1?2:1;$('bSpeed').textContent='x'+G.speedMul;sfx('click');};
 $('bPause').onclick=e=>{e.stopPropagation();if(CR.on||G.augOpen)return;$('pSub').textContent=G.endless?'Pes edersen buraya kadar kazandıkların kayıtlı kalır.':'Pes edersen bu levelden ödül alamazsın.';G.paused=true;showScreen('pause');sfx('click');};
 $('pResume').onclick=()=>{G.paused=false;showScreen('hud');sfx('click');};
@@ -7137,6 +7141,7 @@ window.addEventListener('keydown',e=>{
   if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
   if(e.code==='Space'){e.preventDefault();if(CR.on)crateClick();else openCrate(0);}
   else if(e.code==='Digit1'||e.code==='Digit2'||e.code==='Digit3'){if(!CR.on)openCrate(+e.code.slice(5)-1);}
+  else if(e.code==='Digit4'){if(!CR.on)openCrate(6);}
   else if(e.code==='KeyQ'||e.code==='KeyW'||e.code==='KeyE'){if(G.mode==='play')useCap({KeyQ:'top',KeyW:'tamir',KeyE:'kraken'}[e.code]);}
   else if(e.code==='KeyR'){if(G.mode==='play')useCap('ozel');}
   else if(e.code==='Escape'){if(G.mode==='play'&&!CR.on){if(G.paused){$('pResume').onclick();}else $('bPause').onclick(e);}}
