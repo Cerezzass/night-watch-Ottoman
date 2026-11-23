@@ -4179,7 +4179,7 @@ function setDmg(tw){const nm=TW[tw.t].name;let m=1;if(setLv('fire')>=2&&SETM.fir
 function dotMult(e){if(e.dotFire){const f=setLv('fire');return f>=2?2:f>=1?1.4:1;}return setLv('poison')>=1?1.5:1;}
 function setStun(e){if(setLv('zap')>=2&&e&&e.alive&&!e.isBoss&&Math.random()<.2){e.slowT=Math.max(e.slowT,.8);e.slowF=1;e.frzT=Math.max(e.frzT||0,.5);}}
 function setTags(t){const nm=TW[t].name;return SETS.filter(S=>SETM[S.id].has(nm)).map(S=>`<span style="color:${S.col}">${S.ico} ${S.name}</span>`).join(' · ');}
-function updSetBox(){const el=$('setBox');if(!el)return;const N=G.setN||{},L=G.setL||{},list=SETS.filter(S=>N[S.id]>0).sort((a,b)=>(L[b.id]-L[a.id])||(N[b.id]-N[a.id]));
+function updSetBoxOld(){const el=$('setBox');if(!el)return;const N=G.setN||{},L=G.setL||{},list=SETS.filter(S=>N[S.id]>0).sort((a,b)=>(L[b.id]-L[a.id])||(N[b.id]-N[a.id]));
   const sig=list.map(S=>S.id+N[S.id]).join(',');if(updSetBox.s===sig)return;updSetBox.s=sig;
   el.innerHTML=list.map(S=>{const n=N[S.id],lv=L[S.id],nx=S.t[Math.min(lv,1)],pips=S.t.map((th,k)=>`<i class="${lv>k?'on':''}">${th}</i>`).join('');
     return `<div class="setc ${lv?'on':''}" data-id="${S.id}" style="--c:${S.col}"><span class="si">${S.ico}</span><b>${S.name}</b><span class="sn">${n}/${lv>=2?S.t[1]:nx}</span><span class="sp">${pips}</span></div>`;}).join('');
@@ -4935,6 +4935,78 @@ function capHead(c,L,t,mode){
   if(L.sun){c.fillStyle='#fff6d0';circle(c,0,-13,2.6);c.globalCompositeOperation='lighter';glow(c,0,-13,9,'#ffd84d',.8);c.globalCompositeOperation='source-over';}
   if(L.voidC){c.fillStyle='#07050f';c.beginPath();c.arc(0,-1,11,Math.PI*.95,Math.PI*2.05);c.lineTo(10,8);c.quadraticCurveTo(0,4,-10,8);c.closePath();c.fill();c.strokeStyle='#6d28d9';c.lineWidth=1.2;c.beginPath();c.arc(0,-1,11,Math.PI*.95,Math.PI*2.05);c.stroke();
     c.fillStyle='#000';circle(c,2,1,6.5);c.globalCompositeOperation='lighter';const bl=(t%4)<.12?.2:1;glow(c,1.5,-.5,6,'#b388ff',.9*bl);glow(c,5.5,-.5,6,'#b388ff',.9*bl);c.globalCompositeOperation='source-over';c.fillStyle=rgba('#f0e6ff',bl);circle(c,1.5,-.5,1.1);circle(c,5.5,-.5,1.1);}}
+// =====================================================================
+//  TFT TARZI SET PANELİ: altıgen bronz/altın ikonlar, pasif setler, set detayı,
+//  kule ikonları (sahada/eksik), kule bilgisi, sandıkta set ilerlemesi
+// =====================================================================
+{const st=document.createElement('style');st.textContent=`
+.setc .hx{width:22px;height:24px;display:inline-flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#3a4256;font-size:13px;flex:none}
+.setc .hx.t1{background:linear-gradient(#e7a46a,#8a4b1c)}.setc .hx.t2{background:linear-gradient(#fff2a8,#c9971c);box-shadow:0 0 8px #ffd84d}
+.setc .si{display:none}
+.setpas{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:170px;pointer-events:auto}
+.setpas .setc{padding:2px;border-radius:8px;gap:0;background:rgba(8,14,32,.5)}.setpas .setc b,.setpas .setc .sp{display:none}.setpas .setc .sn{display:none}.setpas .setc .hx{opacity:.6;filter:grayscale(1)}
+.setc.sel{outline:2px solid #fff;outline-offset:1px}
+#setPop{position:absolute;z-index:6;width:300px;max-width:calc(100vw - 24px);background:linear-gradient(#141c33,#0b1124);border:2px solid var(--c,#555);border-radius:14px;padding:10px 12px 12px;color:#dbe3f5;font-family:'Lilita One',Impact,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 18px color-mix(in srgb,var(--c) 40%,transparent);display:none;pointer-events:auto;max-height:calc(100vh - 20px);overflow-y:auto}
+#setPop.show{display:block;animation:spIn .16s ease-out}
+@keyframes spIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+#setPop .sph{display:flex;align-items:center;gap:8px;font-size:20px;color:#fff}
+#setPop .sph .hx{width:34px;height:38px;font-size:19px;display:inline-flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:#3a4256}
+#setPop .sph .hx.t1{background:linear-gradient(#e7a46a,#8a4b1c)}#setPop .sph .hx.t2{background:linear-gradient(#fff2a8,#c9971c)}
+#setPop .sph small{margin-left:auto;font-size:15px;color:var(--c)}
+#setPop .spt{margin-top:8px;display:flex;flex-direction:column;gap:4px;font-family:system-ui,sans-serif;font-size:13px;line-height:1.3}
+#setPop .spt div{display:flex;gap:7px;align-items:flex-start;color:#6f7a96}#setPop .spt div b{font-family:'Lilita One';min-width:22px;text-align:center;border-radius:6px;background:rgba(255,255,255,.08);padding:0 4px;color:#8d98b3}
+#setPop .spt div.on{color:#fff}#setPop .spt div.on b{background:var(--c);color:#0a0f1e}
+#setPop .spg{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+#setPop .spg .tk{position:relative;width:52px;height:52px;border-radius:9px;border:2px solid var(--r);background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.12),rgba(0,0,0,.35));cursor:pointer;overflow:hidden}
+#setPop .spg .tk canvas{width:100%;height:100%;display:block}
+#setPop .spg .tk.off{filter:grayscale(1) brightness(.75);border-color:#3a4256}
+#setPop .spg .tk.off::after{content:'🔒';position:absolute;right:2px;bottom:0;font-size:11px;filter:none}
+#setPop .spg .tk i{position:absolute;left:2px;top:1px;font-style:normal;font-size:10px;color:#ffd84d;text-shadow:0 1px 2px #000}
+#setPop .spg .tk.pick{outline:2px solid #fff;outline-offset:1px}
+#setPop .spi{margin-top:8px;font-family:system-ui,sans-serif;font-size:12.5px;color:#b9c3dc;min-height:16px;line-height:1.35}
+#setPop .spi b{font-family:'Lilita One';font-size:14px}
+@media (max-height:520px){#setPop{width:260px;padding:7px 9px}#setPop .sph{font-size:16px}#setPop .spg .tk{width:42px;height:42px}#setPop .spt{font-size:11.5px}.setc .hx{width:18px;height:20px;font-size:11px}}
+`;document.head.appendChild(st);
+const d=document.createElement('div');d.id='setPop';$('setBox').parentNode.appendChild(d);}
+const TW_BY_NAME={};TW.forEach((t,i)=>{if(TW_BY_NAME[t.name]===undefined)TW_BY_NAME[t.name]=i;});
+const SP={open:null,pick:-1};
+const setTierCls=(S,lv)=>lv<=0?'':lv>=S.t.length?'t2':'t1';
+function setsOfTower(name){return SETS.filter(S=>S.m.includes(name));}
+function boardTowers(){const m={};for(const s of G.slots){const tw=s.tower;if(tw&&tw.drop>=1){const n=TW[tw.t].name;m[n]=Math.max(m[n]||0,tw.star);}}return m;}
+function renderSetPop(){const el=$('setPop');const S=SETS.find(x=>x.id===SP.open);if(!S){el.classList.remove('show');return;}
+  const N=(G.setN||{})[S.id]||0,lv=(G.setL||{})[S.id]||0,on=boardTowers();el.style.setProperty('--c',S.col);
+  const nx=S.t.find(x=>x>N);
+  let h=`<div class="sph"><span class="hx ${setTierCls(S,lv)}">${S.ico}</span>${S.name}<small>${N}${nx?' / '+nx:' · MAKS'}</small></div><div class="spt">`;
+  S.t.forEach((th,k)=>{h+=`<div class="${lv>k?'on':''}"><b>${th}</b><span>${S.d[k]}</span></div>`;});
+  h+=`</div><div class="spg">`;
+  const mem=S.m.map(n=>TW_BY_NAME[n]).filter(i=>i!==undefined).sort((a,b)=>TW[a].r-TW[b].r);
+  mem.forEach(i=>{const T=TW[i],o=on[T.name];h+=`<div class="tk ${o?'':'off'} ${SP.pick===i?'pick':''}" data-t="${i}" style="--r:${RAR[T.r].color}"><canvas width="104" height="104"></canvas>${o?`<i>${'★'.repeat(o)}</i>`:''}</div>`;});
+  h+=`</div><div class="spi">${SP.pick>=0?towerInfoLine(SP.pick,on):'Bir kuleye dokun: bilgisini gör'}</div>`;
+  el.innerHTML=h;
+  el.querySelectorAll('.tk').forEach(tk=>{const t=+tk.dataset.t,cv_=tk.querySelector('canvas'),c=cv_.getContext('2d');c.save();const sc=.85*(TW[t].sc||1);c.translate(52,101);c.scale(sc,sc);
+      try{drawTower(c,t,on[TW[t].name]||1,G.vt+t,-.6,0,{});}catch(e){}c.restore();
+    tk.onpointerdown=e=>e.stopPropagation();tk.onclick=e=>{e.stopPropagation();SP.pick=SP.pick===t?-1:t;sfx('click');renderSetPop();};});
+  el.onpointerdown=e=>e.stopPropagation();el.onclick=e=>e.stopPropagation();
+  el.classList.add('show');placeSetPop();}
+function towerInfoLine(t,on){const T=TW[t],R=RAR[T.r],ss=setsOfTower(T.name);
+  return `<b style="color:${R.color}">${T.name}</b> · <span style="color:${R.color}">${R.name}</span>${on[T.name]?' · <span style="color:#7cf38a">gemide '+'★'.repeat(on[T.name])+'</span>':' · <span style="color:#ff8a8a">gemide yok</span>'}<br>Setler: ${ss.map(x=>`<span style="color:${x.col}">${x.ico} ${x.name}</span>`).join(' · ')}<br><span style="opacity:.8">${T.desc||''}</span>`;}
+function placeSetPop(){const el=$('setPop'),chip=document.querySelector(`#setBox .setc[data-id="${SP.open}"]`),box=$('setBox'),par=el.offsetParent||document.body;if(!chip)return;
+  const cr=chip.getBoundingClientRect(),pr=par.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;
+  let left=cr.left-pr.left-w-10;if(left<6)left=6;let top=cr.top-pr.top-6;top=Math.max(6,Math.min(top,pr.height-h-6));el.style.left=left+'px';el.style.top=top+'px';
+  document.querySelectorAll('#setBox .setc').forEach(c=>c.classList.toggle('sel',c.dataset.id===SP.open));}
+function closeSetPop(){if(!SP.open)return;SP.open=null;SP.pick=-1;$('setPop').classList.remove('show');document.querySelectorAll('#setBox .setc.sel').forEach(c=>c.classList.remove('sel'));}
+addEventListener('pointerdown',()=>closeSetPop());
+function updSetBox(){const el=$('setBox');if(!el)return;if(G.mode!=='play'){if(updSetBox.s!==''){el.innerHTML='';updSetBox.s='';closeSetPop();}return;}
+  const N=G.setN||{},L=G.setL||{},act=SETS.filter(S=>N[S.id]>0).sort((a,b)=>(L[b.id]-L[a.id])||(N[b.id]-N[a.id])),pas=SETS.filter(S=>!(N[S.id]>0));
+  const sig=act.map(S=>S.id+N[S.id]).join(',')+'|'+pas.length;if(updSetBox.s===sig)return;updSetBox.s=sig;
+  const chip=(S,full)=>{const n=N[S.id]||0,lv=L[S.id]||0,nx=S.t.find(x=>x>n)||S.t[S.t.length-1],pips=S.t.map((th,k)=>`<i class="${lv>k?'on':''}">${th}</i>`).join('');
+    return `<div class="setc ${lv?'on':''}" data-id="${S.id}" style="--c:${S.col}" title="${S.name}"><span class="hx ${setTierCls(S,lv)}">${S.ico}</span><b>${S.name}</b><span class="sn">${n}/${nx}</span><span class="sp">${pips}</span></div>`;};
+  el.innerHTML=act.map(S=>chip(S)).join('')+(pas.length?`<div class="setpas">${pas.map(S=>chip(S)).join('')}</div>`:'');
+  el.querySelectorAll('.setc').forEach(c=>{c.onpointerdown=e=>e.stopPropagation();c.onclick=e=>{e.stopPropagation();const id=c.dataset.id;if(SP.open===id){closeSetPop();sfx('click');return;}SP.open=id;SP.pick=-1;sfx('click');renderSetPop();};});
+  if(SP.open)renderSetPop();}
+// sandıkta set ilerlemesi
+function crateSetLine(tt){if(G.mode!=='play')return null;const nm=TW[tt].name,ss=setsOfTower(nm);if(!ss.length)return null;const on=boardTowers();
+  return ss.map(S=>{const n=(G.setN||{})[S.id]||0,n2=on[nm]?n:n+1,nx=S.t.find(x=>x>=n2&&x>n);return `${S.ico} ${S.name} ${n} → ${n2}`+(nx&&n2>=nx?' ✔':nx?` (${nx} için ${nx-n2} daha)`:'');}).join('   ');}
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
 function updGod(dt){if(setLv('holy')>=2&&G.phase==='wave'&&G.hp<G.hpMax)G.hp=Math.min(G.hpMax,G.hp+G.hpMax*.01*dt);
@@ -6379,7 +6451,7 @@ function drawShowcase(c,r,o){
   if(o.stats>0&&CR.crew){const I=CREW_ITEMS[tt],cur=G.crewGear[I.type];c.globalAlpha=o.stats;textC(c,CI_T[I.type].n+' · '+I.desc,640,510,22,'#cfe0ff',5);
     const l2=CR.dup?`Zaten vardı → +${CR.dupP} İnci`+(cur===tt?' · takılı':''):(cur!=null?'YENİ! · Şu an takılı: '+CREW_ITEMS[cur].name:'YENİ! · Yuva boş, hemen kuşan!');
     textC(c,l2,640,540,19,CR.dup?'#d6c8ff':'#7cf38a',4);c.globalAlpha=1;}
-  else if(o.stats>0){c.globalAlpha=o.stats;textC(c,statLine(tt),640,510,22,'#cfe0ff',5);textC(c,TW[tt].desc,640,537,19,'#a9bbd8',4);{const SL=skList(tt);if(mergeReady(tt))textC(c,'3\'LÜ BİRLEŞTİRME HAZIR → ★'+mergeStar(tt),640,565,21,'#ffd84d',5);else if(SL)textC(c,'★★ '+SL[0].n+'   ·   ★★★ '+SL[1].n,640,565,19,'#ffcf6b',4);}c.globalAlpha=1;}
+  else if(o.stats>0){c.globalAlpha=o.stats;textC(c,statLine(tt),640,510,22,'#cfe0ff',5);textC(c,TW[tt].desc,640,537,19,'#a9bbd8',4);{const sl=crateSetLine(tt);if(sl)textC(c,sl,640,594,19,'#ffe7a0',4);}{const SL=skList(tt);if(mergeReady(tt))textC(c,'3\'LÜ BİRLEŞTİRME HAZIR → ★'+mergeStar(tt),640,565,21,'#ffd84d',5);else if(SL)textC(c,'★★ '+SL[0].n+'   ·   ★★★ '+SL[1].n,640,565,19,'#ffcf6b',4);}c.globalAlpha=1;}
   if(o.prompt){c.globalAlpha=.55+.45*Math.sin(G.vt*5);textC(c,'DEVAM ETMEK İÇİN TIKLA',640,650,24,'#ffffff',5);c.globalAlpha=1;}}
 function drawLid(c){
   const C=CRATES[chestTier];
