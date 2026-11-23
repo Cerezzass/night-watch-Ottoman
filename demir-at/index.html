@@ -6554,6 +6554,85 @@ function lobbyPanelW(){const p=$('upPanel');if(p&&p.offsetWidth)return p.offsetW
   lobbyCamX=function(){if(isPortraitUI())return _x();return (lobbyPanelW()/2)/V.s/lobbyCamZ();};
   lobbyCamZ=function(){if(isPortraitUI())return _z();const free=SW-lobbyPanelW();return clamp(free/(840*V.s),.78,1);};}
 
+// =====================================================================
+//  LOBİ: açıklamalar karta basınca açılan detay penceresinde
+// =====================================================================
+{const st=document.createElement('style');st.textContent=`
+#isheet{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(4,6,16,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#isheet.show{display:flex;animation:isIn .16s ease-out}
+@keyframes isIn{from{opacity:0}to{opacity:1}}
+#isheet .isc{position:relative;display:flex;flex-direction:column;width:min(400px,100%);max-height:calc(100% - 8px);overflow:hidden;border-radius:22px;padding:0;background:linear-gradient(180deg,#1e2850,#0d1230);border:2px solid color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 0 1px rgba(0,0,0,.4),0 24px 60px rgba(0,0,0,.6),0 0 40px color-mix(in srgb,var(--c) 25%,transparent);animation:isPop .2s cubic-bezier(.2,1.4,.4,1)}
+@keyframes isPop{from{transform:scale(.9);opacity:.4}to{transform:scale(1);opacity:1}}
+#isheet .isx{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.08);color:#cbd5e1;font-size:16px;cursor:pointer;z-index:2}
+#isheet .isbody{flex:1 1 auto;overflow-y:auto;padding:16px 16px 4px;overscroll-behavior:contain}
+#isheet .isfoot{flex:0 0 auto;padding:4px 16px 16px;background:linear-gradient(rgba(13,18,48,0),#0d1230 30%)}
+#isheet .isp{display:flex;justify-content:center;margin:2px 0 8px}
+#isheet .isp canvas{width:min(240px,70%);height:auto;border-radius:14px;background:rgba(0,0,0,.25)}
+#isheet .isp canvas.sq{width:min(118px,36%)}
+@media (max-height:560px){#isheet{padding:8px}#isheet .isc{width:min(560px,100%)}#isheet .isbody{padding:12px 14px 4px}#isheet .isp{float:left;margin:0 12px 6px 0}#isheet .isp canvas{width:110px}#isheet .isp canvas.sq{width:54px}#isheet .ist{font-size:21px;text-align:left;padding-top:6px;padding-right:40px}#isheet .istag{font-size:11.5px;text-align:left}#isheet .isd{text-align:left}#isheet .isk{clear:both}#isheet .isd{margin-top:6px;font-size:13px}#isheet .isk{margin-top:8px;padding:6px 8px}#isheet .iskr{padding:5px 2px}#isheet .iski{flex-basis:28px;height:28px;font-size:15px}#isheet .isb{padding:8px;font-size:16px;margin-top:4px}#isheet .isfoot{padding:2px 14px 10px}}
+#isheet .ist{font-family:'Lilita One';font-size:26px;text-align:center;color:#fff;line-height:1.05}
+#isheet .istag{text-align:center;font-family:'Lilita One';font-size:13px;color:var(--c);margin-top:3px;letter-spacing:.5px}
+#isheet .isd{margin:10px 2px 0;font:600 14px/1.45 system-ui,-apple-system,sans-serif;color:#d6deef;text-align:center}
+#isheet .isk{margin:12px 0 0;padding:10px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.06)}
+#isheet .iskh{font-family:'Lilita One';font-size:13px;color:#9fb3d6;letter-spacing:1px;margin:0 2px 6px}
+#isheet .iskr{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-top:1px solid rgba(255,255,255,.05)}
+#isheet .iskr:first-of-type{border-top:none}
+#isheet .iski{flex:0 0 34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:var(--ib,rgba(255,255,255,.08))}
+#isheet .iskr b{display:block;font-family:'Lilita One';font-weight:400;font-size:14.5px;color:#fff;line-height:1.15}
+#isheet .iskr b em{font-style:normal;font-size:11px;color:#ffd84d;margin-left:4px}
+#isheet .iskr small{display:block;font:600 12.5px/1.35 system-ui,-apple-system,sans-serif;color:#b9c6e0;margin-top:2px}
+#isheet .iskr.off{opacity:.55}
+#isheet .isb{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;font-size:20px;padding:12px}
+#isheet .isb.ok{background:linear-gradient(#5be38a,#1f9d55);box-shadow:0 5px 0 #136b3a}
+#isheet .isb.eq{background:linear-gradient(#ffe27a,#d4a72c);color:#3a2600;box-shadow:0 5px 0 #8a6a10;cursor:default}
+#isheet .isb.buy{background:linear-gradient(#b48cff,#6d3fe0);box-shadow:0 5px 0 #3d1f8f}
+#isheet .isb.poor{background:linear-gradient(#6b7280,#3f4652);box-shadow:0 5px 0 #23272f;color:#e5e7eb}
+#isheet .isb.lock{background:linear-gradient(#475569,#1e293b);box-shadow:0 5px 0 #0f172a;color:#cbd5e1;font-size:16px}
+.hasinfo{position:relative}
+.hasinfo::after{content:'i';position:absolute;right:6px;top:6px;width:17px;height:17px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font:800 11px/17px Georgia,serif;text-align:center;pointer-events:none}
+#petBox .pd,#capSkins .pd{display:none}
+#caps .capc .cd:not(.csk){display:none}
+#caps .capc .csk{margin-top:2px}
+`;document.head.appendChild(st);}
+function closeInfoSheet(){const ov=$('isheet');if(ov)ov.classList.remove('show');}
+function openInfoSheet(o){let ov=$('isheet');if(!ov){ov=document.createElement('div');ov.id='isheet';document.body.appendChild(ov);
+    ov.addEventListener('click',e=>{e.stopPropagation();if(e.target===ov)closeInfoSheet();});ov.addEventListener('pointerdown',e=>e.stopPropagation());}
+  ov.innerHTML=`<div class="isc" style="--c:${o.color||'#ffd84d'}"><button class="isx" aria-label="Kapat">✕</button><div class="isbody"><div class="isp"></div><div class="ist">${o.title}</div>${o.tag?`<div class="istag">${o.tag}</div>`:''}${o.desc?`<div class="isd">${o.desc}</div>`:''}${o.extra||''}</div><div class="isfoot"><button class="btn isb ${o.cls||''}">${o.status}</button></div></div>`;
+  if(o.canvas){const cv=document.createElement('canvas');cv.width=o.canvas.width;cv.height=o.canvas.height;cv.getContext('2d').drawImage(o.canvas,0,0);if(o.square)cv.className='sq';ov.querySelector('.isp').appendChild(cv);}
+  ov.querySelector('.isx').onclick=e=>{e.stopPropagation();closeInfoSheet();sfx('click');};
+  ov.querySelector('.isb').onclick=e=>{e.stopPropagation();if(o.action)o.action(e);};
+  ov.classList.add('show');}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('isheet')&&$('isheet').classList.contains('show')){e.stopPropagation();closeInfoSheet();}},true);
+// durum metninden buton stili
+function sheetBtnCls(txt,poor,locked){if(locked)return 'lock';if(/✔/.test(txt))return 'eq';if(/^(TAK|SEÇ|YANINDA)/.test(txt.trim()))return 'ok';return poor?'poor':'buy';}
+// bir kart ızgarasını "basınca detay aç" yap: kartın eski tıklaması pencere butonuna taşınır
+function sheetify(boxId,info){const box=$(boxId);if(!box)return;
+  [...box.children].forEach((d,i)=>{if(!d.onclick||d._orig)return;const I=info(d,i);if(!I)return;d._orig=d.onclick;d.classList.add('hasinfo');
+    d.onclick=e=>{e.stopPropagation();auInit();sfx('click');showCardSheet(boxId,i,info);};});}
+function showCardSheet(boxId,i,info){const box=$(boxId),d=box&&box.children[i];if(!d)return;const I=info(d,i),st=(d.querySelector('.sp,.cp')||{}).textContent||'';
+  openInfoSheet(Object.assign({status:st.replace(/^\s+|\s+$/g,''),cls:sheetBtnCls(st,d.classList.contains('poor'),I.locked),canvas:d.querySelector('canvas'),
+    action:e=>{if(I.locked&&I.lockMsg){toast(I.lockMsg);sfx('shipHit');return;}d._orig.call(d,e);setTimeout(()=>{const nd=$(boxId)&&$(boxId).children[i];if(nd&&$('isheet').classList.contains('show'))showCardSheet(boxId,i,info);},60);}},I));}
+// ---- kaptan yetenekleri bölümü ----
+function capSkillHTML(C){const sk=C.sk||(typeof CAP_SK!=='undefined'&&CAP_SK[C.id]),ship=SKINS.find(s=>s.cap===C.id);
+  const row=(ico,bg,t,lv,txt,off)=>`<div class="iskr${off?' off':''}" style="--ib:${bg}"><span class="iski">${ico}</span><div><b>${t}${lv?`<em>${lv}</em>`:''}</b><small>${txt}</small></div></div>`;
+  let h=`<div class="isk"><div class="iskh">KAPTAN YETENEKLERİ</div>`;
+  h+=row('🧭','rgba(255,216,77,.18)','Pasif','',C.desc);
+  if(sk)h+=row(sk.ico||'✨',sk.bg||'rgba(180,140,255,.25)',`R · ${sk.name}`,'ÖZEL',sk.info||'');
+  for(const k of ['top','tamir','kraken']){const A=CAB[k],l=save.cap.ab[k]||0;h+=row(A.ico,A.bg,`${A.key} · ${A.name}`,l?'Lv '+l:'KİLİTLİ',A.info(l),!l);}
+  if(ship)h+=row('🚢','rgba(127,233,255,.18)',`Özel gemi: ${ship.name}`,'',ship.ev);
+  return h+'</div>';}
+// ---- bağlama ----
+function sheetifyLobby(){
+  // kaptanlar: kartta sadece isim + R yeteneği + durum
+  const cb=$('caps');if(cb)[...cb.children].forEach((d,i)=>{d.querySelectorAll('.cd').forEach(x=>{if(/^R ·/.test(x.textContent.trim()))x.classList.add('csk');});});
+  sheetify('caps',(d,i)=>{const C=CAPS[i];if(!C)return null;const own=save.cap.own.includes(C.id);return {title:C.name,tag:own?'KAPTAN':`${fmt(C.price)} İnci`,color:'#ffd84d',extra:capSkillHTML(C),square:true};});
+  sheetify('capSkins',(d,i)=>{const S=SKINS.filter(s=>s.cap)[i];if(!S)return null;const C=CAPS.find(x=>x.id===S.cap),own=save.cap.own.includes(S.cap);
+    return {title:S.name,tag:'👑 '+(C?C.name:'')+' kaptanına özel',color:'#ffd84d',desc:S.ev,locked:!own,lockMsg:own?null:`🔒 Önce ${C?C.name:'kaptanı'} aç (${C?fmt(C.price):''} İnci) — KAPTAN sekmesi`};});
+  sheetify('petBox',(d,i)=>{const P_=PETS[i];if(!P_)return null;return {title:P_.name,tag:'YOLDAŞ',color:'#7cf38a',desc:P_.desc};});}
+{const _b=buildLobby;buildLobby=function(){_b.apply(this,arguments);sheetifyLobby();};}
+{const _c=buildCapTab;buildCapTab=function(){_c.apply(this,arguments);sheetifyLobby();};}
+{const _r=renderPetCos;renderPetCos=function(){_r.apply(this,arguments);sheetifyLobby();};}
+
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
 function updGod(dt){
