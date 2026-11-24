@@ -871,9 +871,9 @@ const CI_BY_R=[0,1,2,3,4,5,6].map(r=>CREW_ITEMS.map((d,i)=>d.r===r?i:-1).filter(
 const CI_W=[48,30,15,5.5,1.3,.2,.05],CI_DUP=[5,10,25,60,150,400,1000],KEY_COST=10,CHEST_TIER={wep:3,skill:4,style:5};
 const CI_BY_TR={};['wep','skill','style'].forEach(t=>CI_BY_TR[t]=[0,1,2,3,4,5,6].map(r=>CREW_ITEMS.map((d,i)=>d.r===r&&d.type===t?i:-1).filter(i=>i>=0)));
 function savedGear(){const g={wep:null,skill:null,style:null};for(const t in g){const n=save.crewEq[t],i=n?CREW_ITEMS.findIndex(x=>x.name===n):-1;if(i>=0)g[t]=i;}return g;}
-function crewOddsW(type){const k=1+.06*(save.up.luck+(G.mode==='play'?G.m.luck:0));return CI_W.map((x,i)=>i===6&&type==='style'?0:x*Math.pow(k,i));}
+function crewOddsW(type){const k=1+.06*(save.up.luck+(G.mode==='play'?G.m.luck:0));return CI_W.map((x,i)=>x*Math.pow(k,i));}
 function crewOddsPct(type){const w=crewOddsW(type),t=w.reduce((a,b)=>a+b,0);return w.map(x=>x/t*100);}
-function rollCrewRar(type){if(G.force>=0){let f=Math.min(6,G.force);if(f===6&&type==='style')f=5;G.force=-1;return f;}const w=crewOddsW(type);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<7;i++){r-=w[i];if(r<=0)return i;}return 0;}
+function rollCrewRar(type){if(G.force>=0){const f=Math.min(6,G.force);G.force=-1;return f;}const w=crewOddsW(type);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<7;i++){r-=w[i];if(r<=0)return i;}return 0;}
 // L10 sonrası dalga içi artış da sertleşir; güçlendirmeler düşman canını ayrıca artırır (G.augHp)
 // L10 sonrası: ilk dalga yumuşak başlar (oyuncu 100 altınla başlıyor), her dalga katlanarak sertleşir
 const hpLvl=L=>L<=10?28*Math.pow(1.14,L-1):28*Math.pow(1.14,9)*Math.pow(1.06,L-10);
@@ -5847,7 +5847,8 @@ function hideSfModal(){$('sfModal').classList.remove('show');}
 function openSefer(msg){const S=sefer();$('seferOv').classList.add('show');hideSfModal();if(!S)return;renderSefer();if(msg)toast(msg);}
 function renderSefer(){const S=sefer();if(!S)return;const R=new Set(sfReach(S)),tw=S.towers.filter(Boolean);
   $('sfHead').innerHTML=`<span class="sc">📍 ${S.cur<0?0:S.depth+1}/13</span><span class="sc">🪙 ${fmt(S.gold)}</span><span class="sc">❤️ %${Math.round(S.hpf*100)}</span><span class="sc">🗼 ${tw.map(t=>`<b style="color:${RAR[TW[t.t].r].color}">${'★'.repeat(t.star)}</b>`).join(' ')||'—'}</span><span class="sc">🃏 ${S.augs.length}</span>${S.cargo.length?`<span class="sc">📦 ${S.cargo.length} kule</span>`:''}${S.freeAug?`<span class="sc">✨ +${S.freeAug} güçlendirme</span>`:''}<button id="sfQuit" style="background:#7a1f1f;color:#fff">SEFERİ BIRAK</button>`;
-  const P=n=>({x:4+n.d/12*92,y:10+n.y*80});let svg='<svg viewBox="0 0 100 100" preserveAspectRatio="none">';
+  const mp=$('sfMap'),vw=mp.clientWidth||innerWidth,vh=mp.clientHeight||innerHeight,vert=vh>vw*1.05;mp.classList.toggle('vert',vert);mp.style.setProperty('--ns',Math.round(clamp((vert?vh:vw)*.9/12*.82,24,44))+'px');
+  const P=n=>vert?{x:12+n.y*76,y:95-n.d/12*90}:{x:4+n.d/12*92,y:10+n.y*80};let svg='<svg viewBox="0 0 100 100" preserveAspectRatio="none">';
   for(const n of S.map)for(const id of n.next){const m=S.map.find(x=>x.id===id),a=P(n),b=P(m),on=S.vis.includes(n.id)&&(S.vis.includes(m.id)||R.has(m.id));svg+=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${on?'#b3192b':'#7a5a2a'}" stroke-width="${on?.7:.4}" stroke-dasharray="1.2 1" vector-effect="non-scaling-stroke" style="stroke-width:${on?3:2}px"/>`;}
   svg+='</svg>';let h=svg;
   for(const n of S.map){const p=P(n),T=SF_T[n.type],cls=['sfn',n.type==='boss'?'boss':'',S.vis.includes(n.id)?'vis':'',n.id===S.cur?'cur':'',R.has(n.id)?'go':''].join(' ');h+=`<div class="${cls}" data-id="${n.id}" style="left:${p.x}%;top:${p.y}%;--c:${T.c}" title="${T.n}">${T.ico}</div>`;}
@@ -6703,6 +6704,15 @@ function openCheat(){let ov=$('cheatOv');if(!ov){ov=document.createElement('div'
   const b=document.createElement('button');b.className='setbtn';b.innerHTML=`🧩 SETLER ${act.length?`<b style="color:#ffd84d">${act.length}</b>`:''} ${lab}<span class="car">▼</span>`;
   b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();el.classList.toggle('open');sfx('click');if(!el.classList.contains('open')&&typeof closeSetPop==='function')closeSetPop();};
   el.insertBefore(b,el.firstChild);};}
+
+
+// ---- Sefer haritası: düğüm boyu değişkene bağlı, ekran dönünce yeniden çiz ----
+{const st=document.createElement('style');st.textContent=`
+#sfMap .sfn{width:var(--ns,44px);height:var(--ns,44px);font-size:calc(var(--ns,44px)*.5);border-width:2px}
+#sfMap .sfn.boss{width:calc(var(--ns,44px)*1.3);height:calc(var(--ns,44px)*1.3);font-size:calc(var(--ns,44px)*.66)}
+#sfMap.vert{min-height:min(560px,62vh)}`;document.head.appendChild(st);
+  let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{const ov=$('seferOv');if(ov&&ov.classList.contains('show')&&sefer())renderSefer();},120);});}
+{const _o=openSefer;openSefer=function(){_o.apply(this,arguments);requestAnimationFrame(()=>{if(sefer()&&$('seferOv').classList.contains('show'))renderSefer();});};}
 
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
@@ -8336,7 +8346,7 @@ function buildLobby(){buildCapTab();renderAchBtn();renderPetCos();updSeferBtn();
     chs.querySelectorAll('.kbuy').forEach(b=>b.onclick=e=>{e.stopPropagation();openCrewChest(b.dataset.t);});}
   chs.querySelectorAll('canvas').forEach(cv_=>{const c=cv_.getContext('2d'),sv=chestTier;c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,170,150);chestTier=CHEST_TIER[cv_.dataset.t];drawChest(c,85,74,.92,0,.7,true,80);chestTier=sv;});
   chs.querySelectorAll('.kbuy').forEach(b=>b.classList.toggle('no',save.keys<KEY_COST));
-  {const cp=crewOddsPct('wep'),cs=crewOddsPct('skill');$('cOdds').innerHTML='Her sandık: '+RAR.slice(0,6).map((R,i)=>`<span style="color:${R.color}">${R.name[0]+R.name.slice(1).toLowerCase()} %${cp[i]<1?cp[i].toFixed(1):Math.round(cp[i])}</span>`).join(' · ')+` · <span class="end-txt">Silah ve skill sandığında THE END %${cs[6].toFixed(2)}</span><br>Aynısı tekrar çıkarsa İnciye dönüşür`;}
+  {const cp=crewOddsPct('wep'),cs=crewOddsPct('skill');$('cOdds').innerHTML='Her sandık: '+RAR.slice(0,6).map((R,i)=>`<span style="color:${R.color}">${R.name[0]+R.name.slice(1).toLowerCase()} %${cp[i]<1?cp[i].toFixed(1):Math.round(cp[i])}</span>`).join(' · ')+` · <span class="end-txt">Her sandıkta THE END %${cs[6].toFixed(2)}</span><br>Aynısı tekrar çıkarsa İnciye dönüşür`;}
   {const eq=savedGear();$('eqRow').innerHTML=['wep','skill','style'].map(t=>{const i=eq[t];if(i==null)return `<div class="eqs"><small>${CI_T[t].n}</small><span class="ei">➖</span>Boş</div>`;const I=CREW_ITEMS[i];return `<div class="eqs" style="--c:${RAR[I.r].color}"><small>${CI_T[t].n}</small><span class="ei">${I.ico}</span><span style="color:${RAR[I.r].color}">${I.name}</span></div>`;}).join('');}
   {let co='';for(const t of ['wep','skill','style']){const list=CREW_ITEMS.map((I,i)=>[I,i]).filter(([I])=>I.type===t).sort((p,q)=>p[0].r-q[0].r),n=list.filter(([I])=>save.crewInv.includes(I.name)).length;
     co+=`<div class="csub">${CI_T[t].n} · ${n}/${list.length}</div><div class="citems">`+list.map(([I,i])=>{const o=save.crewInv.includes(I.name),q=save.crewEq[t]===I.name;return `<div class="ci ${o?'':'lock'} ${q?'eq':''}" data-i="${i}" style="--c:${RAR[I.r].color}" ${o?`title="${I.desc}"`:''}><span class="ei">${o?I.ico:'❔'}</span>${o?I.name:R_SHORT(I.r)}</div>`;}).join('')+`</div>`;}
