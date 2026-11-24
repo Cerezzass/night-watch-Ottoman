@@ -419,7 +419,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 <div class="achpop" id="achPop"></div>
 <div id="cfgOv" class="ovl"><div class="ovin cfgin">
   <button class="px" id="cfgX">✕</button>
-  <div class="ovt">⚙️ AYARLAR</div>
+  <div class="ovt"><span id="cfgGear" style="display:inline-block;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none">⚙️</span> AYARLAR</div>
   <div class="cxbody">
     <div class="cfs"><h4>🔊 SES</h4>
       <div class="cfr"><span>Müzik</span><input type="range" id="cMus" min="0" max="100"><b id="cMusV"></b></div>
@@ -5456,13 +5456,15 @@ const DQ=[
 const LOGIN_RW=[{p:50},{k:2},{p:100},{k:3},{p:150},{k:5},{p:300,k:10}];
 function dayKey(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function seedRand(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return ()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return ((h>>>0)%100000)/100000;};}
-function rwText(r){return [r.p?`+${r.p} İnci`:'',r.k?`+${r.k} 🔑`:''].filter(Boolean).join(' · ');}
-function giveRw(r){save.pearls+=r.p||0;save.keys+=r.k||0;}
+const rwMul=()=>1+(save.level||1)/8;
+function rwS(r){const m=rwMul();return {p:r.p?Math.round(r.p*m/5)*5||r.p:0,k:r.k?Math.max(r.k,Math.round(r.k*m)):0};}
+function rwText(r){r=rwS(r);return [r.p?`+${r.p} İnci`:'',r.k?`+${r.k} 🔑`:''].filter(Boolean).join(' · ');}
+function giveRw(r){r=rwS(r);save.pearls+=r.p||0;save.keys+=r.k||0;}
 function ensureDaily(){const X=save.ext,td=dayKey();
   if(!X.daily||X.daily.d!==td){const R=seedRand('dq'+td),pool=DQ.slice(),q=[];while(q.length<3){const i=Math.floor(R()*pool.length);const D=pool.splice(i,1)[0];q.push({id:D.id,base:(save.st||{})[D.st]||0,done:false});}X.daily={d:td,q};}
   X.login=X.login||{last:'',day:0,claimed:true};if(X.login.last!==td){X.login.day=(X.login.day%7)+1;X.login.last=td;X.login.claimed=false;}writeSave();}
 function dqProg(q){const D=DQ.find(x=>x.id===q.id);return Math.min(D.n,((save.st||{})[D.st]||0)-q.base);}
-function checkDaily(){if(!save.ext.daily)return;let ch=false;for(const q of save.ext.daily.q){if(q.done)continue;const D=DQ.find(x=>x.id===q.id);if(dqProg(q)>=D.n){q.done=true;giveRw(D.rw);ch=true;achPop({ico:D.ico,name:D.t.replace('{n}',D.n),p:D.rw.p,k:D.rw.k,tag:'GÜNLÜK GÖREV TAMAM'});}}if(ch){writeSave();updDailyDot();}}
+function checkDaily(){if(!save.ext.daily)return;let ch=false;for(const q of save.ext.daily.q){if(q.done)continue;const D=DQ.find(x=>x.id===q.id);if(dqProg(q)>=D.n){q.done=true;giveRw(D.rw);ch=true;achPop({ico:D.ico,name:D.t.replace('{n}',D.n),p:rwS(D.rw).p,k:rwS(D.rw).k,tag:'GÜNLÜK GÖREV TAMAM'});}}if(ch){writeSave();updDailyDot();}}
 function dailyClaimable(){const L=save.ext.login;return L&&!L.claimed;}
 function updDailyDot(){const b=$('bDaily');if(b)b.classList.toggle('dot',!!dailyClaimable());}
 {const st=document.createElement('style');st.textContent=`
@@ -5740,7 +5742,7 @@ const WMODS=[
   {id:'nocrew',ico:'🚫',name:'Tek Başına',desc:'Tayfa gelmez, kaptan yetenekleri 2 kat hızlı dolar'},
   {id:'crit',ico:'🎯',name:'Kritik Fırtınası',desc:'+%30 kritik şansı ama kuleler -%30 hasar'},
 ];
-const WK_RW=[{w:10,p:100},{w:20,k:5},{w:30,p:300,k:5}];
+const WK_RW=[{w:10,p:100},{w:20,k:5},{w:30,p:300,k:5},{w:40,p:500,k:8},{w:50,p:800,k:12}];
 function curWeek(d){d=d?new Date(d):new Date();const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return t.getUTCFullYear()+'-H'+Math.ceil(((t-y0)/864e5+1)/7);}
 function weekMods(){const R=seedRand('wk'+curWeek()),pool=WMODS.slice(),out=[];while(out.length<2){out.push(pool.splice(Math.floor(R()*pool.length),1)[0]);}return out;}
 function wkSt(){const X=save.ext,wk=curWeek();if(!X.weekly||X.weekly.wk!==wk)X.weekly={wk,best:0,got:[]};return X.weekly;}
@@ -5749,7 +5751,7 @@ function weekLeft(){const n=new Date(),d=(8-(n.getDay()||7))%7||7,end=new Date(n
 function startWeekly(){startEndless();G.weekly=true;G.wmod={};for(const M of weekMods())G.wmod[M.id]=true;const W=G.wmod;
   if(W.rich)G.gold=1500;if(W.glass){G.hpMax=Math.round(G.hpMax/2);G.hp=G.hpMax;G.m.dmg*=1.5;}if(W.gold)G.m.gold*=3;if(W.crit){G.m.crit+=.3;G.m.dmg*=.7;}if(W.nocrew)G.m.capCdr=Math.max(G.m.capCdr||0,.5);
   setTimeout(()=>{if(G.weekly)banner('⚔️ HAFTALIK MEYDAN OKUMA',weekMods().map(M=>M.ico+' '+M.name).join(' · '),'#ff9cf0',3,250);},600);}
-function weeklyWave(w){const S=wkSt();if(w>S.best){S.best=w;}for(const R of WK_RW){if(w>=R.w&&!S.got.includes(R.w)){S.got.push(R.w);giveRw(R);achPop({ico:'⚔️',name:`Haftalık: ${R.w}. dalga`,p:R.p,k:R.k,tag:'HAFTALIK ÖDÜL'});}}writeSave();try{lbSync();}catch(e){}}
+function weeklyWave(w){const S=wkSt();if(w>S.best){S.best=w;}for(const R of WK_RW){if(w>=R.w&&!S.got.includes(R.w)){S.got.push(R.w);giveRw(R);achPop({ico:'⚔️',name:`Haftalık: ${R.w}. dalga`,p:rwS(R).p,k:rwS(R).k,tag:'HAFTALIK ÖDÜL'});}}writeSave();try{lbSync();}catch(e){}}
 {const st=document.createElement('style');st.textContent=`#bWeekly{display:block;width:100%;margin-top:6px;background:linear-gradient(#ff9cf0,#a21caf);color:#fff}
 #wkOv .ovin{height:auto;max-height:94vh;width:min(560px,96vw);overflow-y:auto}
 .wkm{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;background:rgba(255,156,240,.08);border:2px solid rgba(255,156,240,.35);margin-bottom:6px}
@@ -6639,6 +6641,39 @@ function sheetifyLobby(){
   setTimeout(()=>{for(const k in ANIME)ANIME[k].cd=Math.round(ANIME[k].cd*1.5*2)/2;},0);}
 {const _u=updCrewFx;updCrewFx=function(dt){if(G.crSkCd>0&&G.phase==='wave')G.crSkCd-=dt;return _u.apply(this,arguments);};}
 
+
+// ---- GİZLİ HİLE PANELİ: Ayarlar başlığındaki çarka 3 sn basılı tut ----
+{const st=document.createElement('style');st.textContent=`
+#cheatOv{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(4,6,16,.7)}
+#cheatOv.show{display:flex}
+#cheatOv .chc{width:min(360px,100%);border-radius:22px;padding:16px;background:linear-gradient(180deg,#2a1440,#120a22);border:2px solid #b48cff;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(180,140,255,.3);position:relative}
+#cheatOv h3{font-family:'Lilita One';font-weight:400;font-size:24px;color:#e9d5ff;text-align:center;margin:0 0 4px}
+#cheatOv .chs{text-align:center;font:700 12px system-ui,sans-serif;color:#b9a6d6;margin-bottom:12px}
+#cheatOv .chg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#cheatOv .chb{border:none;border-radius:16px;padding:14px 6px;cursor:pointer;font-family:'Lilita One';font-size:17px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 4px 0 rgba(0,0,0,.35);transition:transform .06s}
+#cheatOv .chb:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+#cheatOv .chb i{font-style:normal;font-size:28px}
+#cheatOv .chb small{font:800 11px system-ui,sans-serif;opacity:.85}
+#cheatOv .chx{position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:50%;border:none;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
+#cfgGear.hold{animation:gearSpin .6s linear infinite}
+@keyframes gearSpin{to{transform:rotate(360deg)}}`;document.head.appendChild(st);}
+function cheatStats(){return `İnci ${fmt(save.pearls)} · Anahtar ${save.keys} · Taş ${(save.ext&&save.ext.stones)||0} · Level ${save.level}`;}
+function openCheat(){let ov=$('cheatOv');if(!ov){ov=document.createElement('div');ov.id='cheatOv';document.body.appendChild(ov);
+    ov.innerHTML=`<div class="chc"><button class="chx">✕</button><h3>🛠️ HİLE PANELİ</h3><div class="chs" id="chStat"></div><div class="chg">
+      <button class="chb" data-k="p" style="background:linear-gradient(#c4b5fd,#7c3aed)"><i>🦪</i>+1000 İnci<small>her tıklamada</small></button>
+      <button class="chb" data-k="k" style="background:linear-gradient(#fde68a,#d97706);color:#3a2400"><i>🔑</i>+10 Anahtar<small>her tıklamada</small></button>
+      <button class="chb" data-k="s" style="background:linear-gradient(#7fe9ff,#0e7490)"><i>💎</i>+1 Uyanış Taşı<small>her tıklamada</small></button>
+      <button class="chb" data-k="l" style="background:linear-gradient(#86efac,#15803d)"><i>⏫</i>+1 Level<small>her tıklamada</small></button></div></div>`;
+    ov.addEventListener('click',e=>{e.stopPropagation();if(e.target===ov)ov.classList.remove('show');});ov.addEventListener('pointerdown',e=>e.stopPropagation());
+    ov.querySelector('.chx').onclick=e=>{e.stopPropagation();ov.classList.remove('show');};
+    ov.querySelectorAll('.chb').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.k;save.ext=save.ext||{};
+      if(k==='p')save.pearls+=1000;else if(k==='k')save.keys+=10;else if(k==='s')save.ext.stones=(save.ext.stones||0)+1;else if(k==='l')save.level+=1;
+      writeSave();sfx('coin');$('chStat').textContent=cheatStats();if(G.mode==='lobby'){try{buildLobby();}catch(_){}const lv=$('lLevel');if(lv)lv.textContent=save.level;}});}
+  $('chStat').textContent=cheatStats();ov.classList.add('show');sfx('reveal',3);}
+{const g=$('cfgGear');if(g){let tm=null;const stop=()=>{clearTimeout(tm);tm=null;g.classList.remove('hold');};
+  g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();g.classList.add('hold');tm=setTimeout(()=>{stop();openCheat();},3000);});
+  for(const ev of ['pointerup','pointerleave','pointercancel'])g.addEventListener(ev,stop);g.addEventListener('contextmenu',e=>e.preventDefault());}}
+
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
 function updGod(dt){
@@ -7479,7 +7514,7 @@ function renderAugRow(){const el=$('hAugs');if(el)el.innerHTML=G.augs.map(ai=>{c
 function updatePlay(dt){
   if(G.tstop){updTimeStop(dt);return;}
   G.pt+=dt;
-  if(G.phase!=='victory'&&G.phase!=='defeat'&&G.phase!=='teleport'){G.goldAcc+=income()*dt;if(G.goldAcc>=1){const n=Math.floor(G.goldAcc);G.gold+=n;G.goldAcc-=n;}
+  if(G.phase!=='victory'&&G.phase!=='defeat'&&G.phase!=='teleport'){if(G.merchant!==2&&!G.augOpen)G.goldAcc+=income()*dt;if(G.goldAcc>=1){const n=Math.floor(G.goldAcc);G.gold+=n;G.goldAcc-=n;}
   }
   const t=G.pt;
   switch(G.phase){
