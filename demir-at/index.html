@@ -9303,7 +9303,6 @@ cv.addEventListener('pointerdown',ev=>{auInit();if(G.mode!=='play'||CR.on||G.pau
   if(G.aim==='top'){G.ptr=w;capFireAt(w.x,w.y);return;}
   if(G.aim==='sun'){G.ptr=w;sunSpearAt(w.x,w.y);return;}
   if(G.placing){if(idx>=0)placeTower(idx);return;}
-  if(idx>=0&&G.slots[idx].tower&&G.slots[idx].tower.drop>=1){if(G.starPick){G.starPick=false;starUp(idx);return;}const tn=performance.now();if(idx===TAPS.i&&tn-TAPS.t<650)TAPS.n++;else TAPS.n=1;TAPS.i=idx;TAPS.t=tn;if(TAPS.n>=5){TAPS.n=0;closePop();starUp(idx);return;}}
   if(idx>=0&&G.slots[idx].tower&&G.slots[idx].tower.drop>=1){if(G.popIdx===idx)closePop();else openPop(idx);}else closePop();});
 
 // =====================================================================
