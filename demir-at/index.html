@@ -910,7 +910,7 @@ const CBTN=[...document.querySelectorAll('.crateBtn')].sort((a,b)=>a.dataset.k-b
 let DPR=1,SW=0,SH=0;const V={s:1,ox:0,oy:0,l:0,r:W,t:0,b:H};
 let WL=0,WR=W,WT=0,WB=H;
 function resize(){
-  DPR=Math.min(window.devicePixelRatio||1,cfg().q==='low'?1:2);if(typeof DRS!=='undefined'&&DRS&&DRS.rs<1)DPR=Math.max(Math.min(DPR,1),DPR*DRS.rs);SW=innerWidth;SH=innerHeight;
+  DPR=Math.min(window.devicePixelRatio||1,cfg().q==='low'?1:2);if(typeof DRS!=='undefined'&&DRS&&DRS.rs<1)DPR=Math.max(Math.min(DPR,(innerHeight>innerWidth&&innerWidth<=820)?1.5:1),DPR*DRS.rs);SW=innerWidth;SH=innerHeight;
   for(const c of [cv,fxc,gbuf]){c.width=Math.round(SW*DPR);c.height=Math.round(SH*DPR);}
   V.s=Math.min(SW/W,SH/H);V.ox=(SW-W*V.s)/2;V.oy=(SH-H*V.s)/2;
   V.l=-V.ox/V.s;V.r=W+V.ox/V.s;V.t=-V.oy/V.s;V.b=H+V.oy/V.s;
@@ -7343,7 +7343,7 @@ function drsTick(){const now=performance.now(),d=now-DRS.lastT;DRS.lastT=now;con
   if(G.mode!=='play'||G.paused||CR.on||G.augOpen||document.hidden||cfg().q==='low'||cfg().drs===false||base<1.3){DRS.iv.length=0;return;}
   if(!(d>0)||d>120)return;DRS.iv.push(d);if(DRS.iv.length<90)return;
   const a=DRS.iv.sort((x,y)=>x-y),med=a[45],lo=a[4];DRS.iv=[];const ref=lo<10?8.34:lo<13?11.12:16.67;
-  if(med>ref*1.3&&DRS.rs>DRS_MIN+.001){DRS.rs=Math.max(DRS_MIN,+(DRS.rs-.13).toFixed(2));DRS.good=0;DRS.cool=now+9000;if(DRS.up&&now-DRS.up<7000)DRS.lock=true;DRS.down=now;resize();}
+  const rmin=isPortraitUI()?Math.min(1,1.5/base):DRS_MIN;if(med>ref*1.3&&DRS.rs>rmin+.001){DRS.rs=Math.max(rmin,+(DRS.rs-.13).toFixed(2));DRS.good=0;DRS.cool=now+9000;if(DRS.up&&now-DRS.up<7000)DRS.lock=true;DRS.down=now;resize();}
   else if(med<ref*1.08){if(++DRS.good>=5&&DRS.rs<1&&now>DRS.cool&&!DRS.lock){DRS.rs=Math.min(1,+(DRS.rs+.13).toFixed(2));DRS.good=0;DRS.up=now;resize();}}
   else DRS.good=0;}
 {const _r=render;render=function(){drsTick();return _r.apply(this,arguments);};}
@@ -7395,6 +7395,48 @@ function shipLiveHull(c,S){const night=G.theme.night;c.globalCompositeOperation=
   drawCrate=function(){if(CR.on){if(fxHidden){fxc.style.visibility='';fxHidden=false;}fxDirty=true;return _dc.apply(this,arguments);}
     if(fxDirty){fxDirty=false;_dc.apply(this,arguments);}
     if(!fxHidden){fxc.style.visibility='hidden';fxHidden=true;}};}
+
+// =====================================================================
+//  DİK EKRAN: kaptan konuşma balonları HTML yazı (telefonun tam çözünürlüğünde net, tuval çözünürlüğünden bağımsız)
+//  Yatay ekranda eskisi gibi tuvalde çizilir.
+// =====================================================================
+{const st=document.createElement('style');st.textContent=`
+#capBubs{position:fixed;left:0;top:0;width:0;height:0;z-index:5;pointer-events:none}
+#capBubs .cbub{position:absolute;left:0;top:0;transform-origin:0 0;display:none;will-change:transform,opacity}
+#capBubs .cbx{position:absolute;bottom:10px;left:-5px;padding:5px 11px 4px;border-radius:999px;background:#fffdf4;border:2px solid #2a1a0a;box-shadow:2px 2px 0 rgba(0,0,0,.25);border-radius:15px;
+  font:15px/1.12 "Lilita One",Impact,sans-serif;color:#2a1a0a;white-space:normal;text-align:center;text-wrap:balance;width:max-content;letter-spacing:.2px;-webkit-font-smoothing:antialiased}
+#capBubs .ctl{position:absolute;left:0;top:-12px;width:17px;height:13px;overflow:visible}
+#capBubs .cbub.pet .cbx{left:auto;right:-4px;font-size:12.5px;padding:4px 9px 3px;background:#eaffea;border-color:#1d6b3a;color:#1d6b3a}
+#capBubs .cbub.pet .ctl{left:-17px;transform:scaleX(-1);transform-origin:8.5px 0}
+#capBubs .cbub.pet .ctl path{fill:#eaffea;stroke:#1d6b3a}`;document.head.appendChild(st);}
+const CBUB={root:null,els:{},vis:1};
+function capBubEl(k){if(!CBUB.root){CBUB.root=document.createElement('div');CBUB.root.id='capBubs';document.body.appendChild(CBUB.root);}
+  let e=CBUB.els[k];if(e)return e;e=document.createElement('div');e.className='cbub'+(k==='pet'?' pet':'');
+  e.innerHTML='<div class="cbx"></div><svg class="ctl" viewBox="0 -12 17 13"><path d="M2,-12.5 L0,0 L15,-12.5" fill="#fffdf4" stroke="#2a1a0a" stroke-width="2" stroke-linejoin="round"/></svg>';
+  CBUB.root.appendChild(e);e._box=e.querySelector('.cbx');e._txt=null;e._w=0;e._on=false;return CBUB.els[k]=e;}
+function capBubHide(){for(const k in CBUB.els){const e=CBUB.els[k];if(e._on){e.style.display='none';e._on=false;}}}
+function capBubSet(k,d,wx,wy){const e=capBubEl(k);
+  if(!d){if(e._on){e.style.display='none';e._on=false;}return;}
+  const t=d.t,dur=d.dur,pop=t<.18?eOC(t/.18)*1.08:t<.26?lerp(1.08,1,(t-.18)/.08):1,fade=t>dur-.25?Math.max(0,(dur-t)/.25):1;
+  if(fade<=0||pop<=.01){if(e._on){e.style.display='none';e._on=false;}return;}
+  if(!e._on){e.style.display='block';e._on=true;}
+  const s=w2s(wx,wy),px=s.x+(G.shx||0)*V.s,py=s.y+(G.shy||0)*V.s;
+  // uzun yazı satıra bölünür: kaptan balonu sağdaki boş alana, evcil balonu soldakine sığar
+  const avail=k==='pet'?Math.max(80,Math.min(170,px+4-6)):Math.max(120,Math.min(280,SW-6-(px-5)));if(Math.abs((e._mw||0)-avail)>8){e._mw=avail;e._box.style.maxWidth=avail+'px';e._txt=null;}
+  if(e._txt!==d.txt){e._txt=d.txt;e._box.textContent=d.txt;e._w=e._box.offsetWidth;e._sh=null;}const w=e._w||0;
+  // ekran dışına taşmasın: kutu kaydırılır, kuyruk yerinde kalır
+  let sh=0;if(k==='pet'){const L=px+4-w;if(L<6)sh=Math.min(w-34,6-L);}else{const R=px-5+w;if(R>SW-6)sh=-Math.min(w-34,R-(SW-6));}
+  if(e._sh!==sh){e._sh=sh;e._box.style.transform=sh?`translateX(${sh.toFixed(1)}px)`:'';}
+  e.style.transform=`translate(${px.toFixed(1)}px,${py.toFixed(1)}px) scale(${pop.toFixed(3)})`;e.style.opacity=(fade*CBUB.vis).toFixed(3);}
+{const _dcs=drawCapSay;drawCapSay=function(c){
+  if(!isPortraitUI()){capBubHide();return _dcs.apply(this,arguments);}
+  const s1=CPX.say,s2=CPX.pSay;CPX.say=null;CPX.pSay=null;try{_dcs.apply(this,arguments);}finally{CPX.say=s1;CPX.pSay=s2;}
+  const show=G.mode==='play'&&(G.cap||0)>.3&&!CR.on;if(!show){capBubHide();return;}
+  // tuvaldeki büyük duyurular (dalga/boss kartı/damga) görünürken balon soluklaşır, ikisi de okunur
+  const occ=(G.banner&&G.banner.t<G.banner.dur)||(typeof BINT!=='undefined'&&BINT.t<3.2)||(G.stamps&&G.stamps.some(q=>q.t>=0&&q.t<q.life));CBUB.vis=lerp(CBUB.vis,occ?.2:1,.2);
+  const top=STERN_Y+G.bob-92;capBubSet('pet',s2,CAP_X-16,top+38);capBubSet('cap',s1,CAP_X+14,top+36);};}
+// oyun dışına çıkınca (lobi/menü) balonlar kalmasın
+{const _r=render;render=function(){const r=_r.apply(this,arguments);if(G.mode!=='play'||CR.on)capBubHide();return r;};}
 
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
