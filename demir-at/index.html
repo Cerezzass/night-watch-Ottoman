@@ -7564,6 +7564,85 @@ function drawSharkUnder(c,e,x,y){const dir=-e.side,t=e.t;c.save();c.translate(x,
   const d=EN[type],e={type,d,s:d.size*1.25,side:1,flash:0,state:type==='kopek'?'swim':'raft',t:1.3,ghost:false,x:50,y:type==='kopek'?80:78,atkT:0,hop:0,hp:1,maxHp:1,tx:50,ty:60,rad:16,eid:1};
   if(type==='topcu')drawRaft(c,e);else drawPirate(c,e,e.x,e.y);return cv_;};}
 
+// =====================================================================
+//  EĞİTİM: ilk maçta adım adım yönlendirme + yeni özellikler ilk kez çıkınca kısa ipuçları
+// =====================================================================
+const TUT_TX={
+  welT:'Hoş geldin Kaptan!',welD:'Korsanlar gemine saldırmak üzere. Seni bir dakikada hazırlayalım.',welB:'BAŞLAYALIM',skip:'Eğitimi atla',
+  crate:'Sandık aç: içinden rastgele bir kule çıkar.',tapChest:'Sandığa dokun!',place:'Kuleyi gemine yerleştir!',slot:'Güvertede parlayan bir yuvaya dokun.',
+  fireT:'Harika!',fireD:'Kuleler düşmanlara kendiliğinden ateş eder. Düşmanları yen, altın kazan, yeni sandıklar aç.',fireB:'DALGAYI BAŞLAT',
+  cap:'Kaptan topu: önce bu butona, sonra bir düşmana dokun!',more:'Altının yettikçe sandık aç. Aynı kuleden 3 tane = ★★ birleşme!',
+  tip_merge:'Aynı kuleden 3 tane topla: aynı kulenin üstüne koy, ★ yükselir!',tip_aug:'Güçlendirme seç: bu maç boyunca seninle kalır.',tip_merchant:'Tüccar geldi! Altınla özel eşyalar alabilirsin.',
+  tip_boss:'Boss! Kırmızı halkalar saldırının nereye ineceğini gösterir.',tip_sets:'Set bonusu! Aynı türden kuleler birlikte güçlenir (sağ üstte).',tip_crew:'Tayfan geldi! Düşmanlarla göğüs göğüse savaşır.',
+  tip_weather:'Hava olayı! Bu dalganın kuralları değişti, üstteki yazıya bak.',tip_hp:'Gemi hasar alıyor! 🔧 Tamir yeteneğiyle onar.',tip_lobby:'İnci ile kalıcı geliştirmeler al: gelir, hasar, şans…',
+  setRow:'Eğitim',setRowD:'İlk maç rehberini ve ipuçlarını baştan göster',setBtn:'TEKRAR OYNA',setToast:'Bir sonraki maçta eğitim başlayacak.'};
+{const st=document.createElement('style');st.textContent=`
+#tutL{position:fixed;inset:0;z-index:70;pointer-events:none}
+#tutL .tring{position:fixed;border-radius:18px;border:3px solid #ffd84d;box-shadow:0 0 0 4px rgba(255,216,77,.25),0 0 24px rgba(255,216,77,.8);animation:tPulse 1s ease-in-out infinite;display:none}
+@keyframes tPulse{50%{transform:scale(1.08);box-shadow:0 0 0 8px rgba(255,216,77,.12),0 0 34px rgba(255,216,77,.95)}}
+#tutL .thint{position:fixed;max-width:min(300px,80vw);padding:10px 14px;border-radius:14px;background:#fffdf4;color:#2a1a0a;border:2px solid #2a1a0a;box-shadow:3px 3px 0 rgba(0,0,0,.3);font:600 14px/1.3 system-ui,-apple-system,sans-serif;display:none;pointer-events:none}
+#tutL .thint b{font-family:'Lilita One';font-weight:400;font-size:16px}
+#tutL .tcard{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,88vw);padding:20px 20px 16px;border-radius:22px;background:linear-gradient(180deg,#1e2850,#0d1230);border:2px solid #ffd84d;box-shadow:0 20px 60px rgba(0,0,0,.6);text-align:center;color:#e6ecff;display:none;pointer-events:auto;animation:tIn .25s cubic-bezier(.2,1.3,.4,1)}
+@keyframes tIn{from{transform:translate(-50%,-50%) scale(.85);opacity:0}}
+#tutL .tcard h3{margin:0 0 6px;font:400 26px 'Lilita One',Impact,sans-serif;color:#ffd84d}
+#tutL .tcard p{margin:0 0 14px;font:600 15px/1.4 system-ui,-apple-system,sans-serif}
+#tutL .tcard .btn{font-size:20px;padding:10px 26px}
+#tutL .tcard .tskip{display:block;margin:10px auto 0;background:none;border:none;color:#9fb3d6;font:600 13px system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+#tutTip{position:fixed;left:50%;top:max(70px,9vh);transform:translateX(-50%);z-index:70;max-width:min(420px,88vw);padding:10px 16px 10px 44px;border-radius:16px;background:rgba(14,20,44,.94);border:2px solid #7fd6ff;color:#e6f6ff;
+  font:600 14px/1.35 system-ui,-apple-system,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);display:none;cursor:pointer;animation:tTip .3s cubic-bezier(.2,1.3,.4,1)}
+#tutTip::before{content:'💡';position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:20px}
+@keyframes tTip{from{transform:translate(-50%,-14px);opacity:0}}`;document.head.appendChild(st);}
+const TUT={step:-1,hold:false,L:null,ring:null,hint:null,card:null,tq:[],tipT:0,tipK:null};
+function tutSave(){save.ext=save.ext||{};return save.ext;}
+function tutState(){const x=tutSave();if(x.tut===undefined){const fresh=(save.level||1)<=1&&!(ST('kills')>0)&&!(save.stWave>0);x.tut=fresh?'new':'done';x.tipsOn=fresh;x.tips=x.tips||{};}return x.tut;}
+function tutEls(){if(TUT.L)return;const L=document.createElement('div');L.id='tutL';L.innerHTML='<div class="tring"></div><div class="thint"></div><div class="tcard"><h3></h3><p></p><button class="btn green tgo"></button><button class="tskip"></button></div>';document.body.appendChild(L);
+  TUT.L=L;TUT.ring=L.querySelector('.tring');TUT.hint=L.querySelector('.thint');TUT.card=L.querySelector('.tcard');
+  TUT.card.querySelector('.tskip').onclick=e=>{e.stopPropagation();sfx('click');tutFinish();};
+  TUT.card.addEventListener('pointerdown',e=>e.stopPropagation());TUT.card.addEventListener('click',e=>e.stopPropagation());
+  const tip=document.createElement('div');tip.id='tutTip';document.body.appendChild(tip);tip.onclick=e=>{e.stopPropagation();tip.style.display='none';TUT.tipT=0;};tip.addEventListener('pointerdown',e=>e.stopPropagation());TUT.tip=tip;}
+function tutCard(t,d,b,fn,showSkip){tutEls();const C=TUT.card;C.querySelector('h3').textContent=t;C.querySelector('p').textContent=d;const go=C.querySelector('.tgo');go.textContent=b;go.onclick=e=>{e.stopPropagation();sfx('click');C.style.display='none';fn();};
+  const sk=C.querySelector('.tskip');sk.textContent=TUT_TX.skip;sk.style.display=showSkip?'block':'none';C.style.display='block';}
+function tutRingRect(r){tutEls();if(!r){TUT.ring.style.display='none';return;}const p=8;Object.assign(TUT.ring.style,{display:'block',left:(r.left-p)+'px',top:(r.top-p)+'px',width:(r.width+p*2)+'px',height:(r.height+p*2)+'px'});}
+function tutHint(txt,r,where){tutEls();const h=TUT.hint;if(!txt){h.style.display='none';return;}if(h._t!==txt){h._t=txt;h.innerHTML=txt;}h.style.display='block';const W=innerWidth,H=innerHeight,w=h.offsetWidth,hh=h.offsetHeight;
+  let x=W/2-w/2,y=H*.3;if(r){x=clamp(r.left+r.width/2-w/2,8,W-w-8);y=where==='below'?r.bottom+16:r.top-hh-16;if(y<8)y=r.bottom+16;if(y+hh>H-8)y=Math.max(8,r.top-hh-16);}h.style.left=x+'px';h.style.top=y+'px';}
+function tutClear(){if(!TUT.L)return;tutRingRect(null);tutHint(null);}
+function tutFinish(){TUT.step=-1;TUT.hold=false;tutClear();if(TUT.card)TUT.card.style.display='none';const x=tutSave();x.tut='done';writeSave();}
+function tutStart(){tutEls();TUT.step=0;TUT.hold=true;TUT.capUsed=false;TUT.capT=0;tutClear();tutCard(TUT_TX.welT,TUT_TX.welD,TUT_TX.welB,()=>{TUT.step=1;},true);}
+function slotRect(i){const s=G.slots[i],a=w2s(s.x-40,DECK_Y-120+G.bob),b=w2s(s.x+40,DECK_Y+20+G.bob);return {left:a.x,top:a.y,width:b.x-a.x,height:b.y-a.y,right:b.x,bottom:b.y};}
+function tutTick(){if(TUT.step<0)return;if(G.mode!=='play'){tutClear();return;}
+  const st=TUT.step;
+  if(st===1){if(CR.on){TUT.step=2;tutClear();return;}const b=document.querySelector('.crateBtn[data-k="0"]');if(G.gold<crateCost(0))G.gold=crateCost(0);if(b){const r=b.getBoundingClientRect();tutRingRect(r);tutHint(TUT_TX.crate,r,'above');}}
+  else if(st===2){if(G.placing){TUT.step=3;tutClear();return;}if(!CR.on&&!G.placing){TUT.step=G.slots.some(s=>s.tower)?4:1;tutClear();return;}
+    const pb=$('cPlace');const vis=pb&&pb.offsetParent!==null&&pb.getBoundingClientRect().width>0&&CR.ph==='result';if(vis){const r=pb.getBoundingClientRect();tutRingRect(r);tutHint(TUT_TX.place,r,'above');}else{tutRingRect(null);if(CR.ph==='drop')tutHint(TUT_TX.tapChest,null);else tutHint(null);}}
+  else if(st===3){if(G.slots.some(s=>s.tower)&&!G.placing){TUT.step=4;tutClear();tutCard(TUT_TX.fireT,TUT_TX.fireD,TUT_TX.fireB,()=>{TUT.hold=false;TUT.step=5;TUT.capT=0;},false);return;}
+    if(!G.placing){TUT.step=1;tutClear();return;}let i=G.slots.findIndex(s=>!s.tower);if(i<0)i=2;const r=slotRect(2);const ri=G.slots[2].tower?slotRect(i):r;tutRingRect(ri);tutHint(TUT_TX.slot,ri,'above');}
+  else if(st===5){if(G.phase!=='wave'){tutClear();return;}const en=G.enemies.some(e=>e.alive&&e.tx>WL&&e.tx<WR);const b=document.querySelector('#capBar .cab[data-k="top"]');
+    if(!b||!save.cap.ab.top){TUT.step=6;TUT.moreT=6;tutClear();return;}if(TUT.capUsed){TUT.step=6;TUT.moreT=6;tutClear();return;}
+    if(en){TUT.capSeen=1;TUT.capT=(TUT.capT||0)+1/60;const r=b.getBoundingClientRect();tutRingRect(r);tutHint(TUT_TX.cap,r,'above');if(TUT.capT>18){TUT.step=6;TUT.moreT=6;tutClear();}}else tutClear();}
+  else if(st===6){TUT.moreT=(TUT.moreT||6)-1/60;tutRingRect(null);tutHint(TUT_TX.more,null);if(TUT.moreT<=0)tutFinish();}}
+// ---- ipuçları (sadece yeni oyunculara, her biri bir kez) ----
+function tipShow(k){const x=tutSave();if(!x.tipsOn||(x.tips&&x.tips[k]))return;x.tips=x.tips||{};if(TUT.tq.includes(k)||TUT.tipK===k)return;TUT.tq.push(k);}
+function tipTick(dt){tutEls();const tip=TUT.tip;if(TUT.tipT>0){TUT.tipT-=dt;if(TUT.tipT<=0)tip.style.display='none';return;}
+  if(!TUT.tq.length||TUT.step>=0&&TUT.step<5)return;if(CR.on)return;const k=TUT.tq.shift(),x=tutSave();if(x.tips[k])return;x.tips[k]=1;writeSave();TUT.tipK=k;tip.textContent=TUT_TX['tip_'+k]||'';tip.style.display='block';TUT.tipT=7;}
+function tipWatch(){const x=tutSave();if(!x.tipsOn)return;if(G.mode==='lobby'){if((save.level||1)>=2)tipShow('lobby');return;}if(G.mode!=='play')return;
+  if(G.placing&&G.placing.star===1&&typeof hasSame==='function'&&hasSame(G.placing.t))tipShow('merge');
+  if(G.augOpen)tipShow('aug');if(G.merchant===2)tipShow('merchant');
+  if(G.boss&&G.boss.alive!==false&&!G.boss.dying&&(typeof BINT==='undefined'||BINT.t>3.2))tipShow('boss');
+  if(G.setL&&Object.values(G.setL).some(v=>v>=1))tipShow('sets');
+  if(G.allies&&G.allies.some(a=>a.alive&&!a.summon))tipShow('crew');
+  if(G.weather&&G.phase==='wave')tipShow('weather');
+  if(G.phase==='wave'&&G.hp<G.hpMax*.45)tipShow('hp');}
+// ---- bağlama ----
+{const _sl=startLevel;startLevel=function(){const r=_sl.apply(this,arguments);if(tutState()==='new'&&G.mode==='play')tutStart();else{TUT.step=-1;TUT.hold=false;tutClear();if(TUT.card)TUT.card.style.display='none';}return r;};}
+{const _u=update;update=function(rdt){if(TUT.hold&&G.mode==='play'&&G.phase==='anchor'&&G.pt>1.2)G.pt=1.2;return _u.apply(this,arguments);};}
+{const _h=updHUD;let lt=performance.now();updHUD=function(){const r=_h.apply(this,arguments);const now=performance.now(),dt=Math.min(.1,(now-lt)/1000);lt=now;try{tutTick();tipWatch();tipTick(dt);}catch(e){}return r;};}
+{const _el=enterLobby;enterLobby=function(){const r=_el.apply(this,arguments);if(TUT.step>=0){TUT.step=-1;TUT.hold=false;}tutClear();if(TUT.card)TUT.card.style.display='none';return r;};}
+// ayarlar: eğitimi tekrar oyna
+{const qrow=document.getElementById('cQh');const sec=qrow&&qrow.closest('.cfs');const box=sec&&sec.parentNode;if(box&&!document.getElementById('cTut')){const d=document.createElement('div');d.className='cfs';
+  d.innerHTML=`<h4>🎓 ${TUT_TX.setRow.toLocaleUpperCase('tr-TR')}</h4><div class="cfr"><span>${TUT_TX.setRow}<small>${TUT_TX.setRowD}</small></span><button class="btn small" id="cTut">${TUT_TX.setBtn}</button></div>`;box.appendChild(d);
+  d.querySelector('#cTut').onclick=e=>{e.stopPropagation();sfx('click');const x=tutSave();x.tut='new';x.tipsOn=true;x.tips={};writeSave();toast(TUT_TX.setToast);};}}
+{const _uc=useCap;useCap=function(k){if(k==='top'&&TUT.step===5)TUT.capUsed=true;return _uc.apply(this,arguments);};}
+
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
 function updGod(dt){
