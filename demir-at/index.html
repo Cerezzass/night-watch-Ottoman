@@ -780,7 +780,7 @@ const AUGS=[
   {t:2,ico:'🤑',name:'Altın Yağmuru',desc:'Düşmanlar 3 kat altın düşürür',ap:m=>{m.gold+=2;}},
   {t:2,ico:'💖',name:'Ölümsüz Gemi',desc:'+50 maks. can, her dalga sonunda gemi %12 onarılır',ap:m=>{G.hpMax+=50;G.hp+=50;m.whp=(m.whp||0)+12;}},
   {t:2,ico:'🌩️',name:'Gök Gürültüsü',desc:'Her 3 saniyede bir düşmana dev yıldırım düşer',ap:m=>{m.storm+=1;}},
-  {t:2,ico:'🎁',name:'Bedava Kutular',desc:'Anında 1 bedava Efsane sandık + 2 normal sandık',ap:m=>{m.free+=2;m.freeE=(m.freeE||0)+1;}},
+  {t:2,ico:'🎁',name:'Bedava Kutular',desc:'Anında 1 bedava Kral Sandığı (10K) + 2 normal sandık',ap:m=>{m.free+=2;m.freeE=(m.freeE||0)+1;}},
   {t:2,ico:'🌀',name:'Fırtına Hızı',desc:'+%60 saldırı hızı',ap:m=>{m.rate+=.6;}},
 ];
 const newMods=()=>({dmg:1,rate:1,range:1,inc:0,crit:0,critX:2.2,gold:1,cost:0,armor:1,slow:0,boom:0,luck:0,regen:0,storm:0,free:0});
@@ -3186,7 +3186,7 @@ function updUfo(tw,st,d,mx,my,dt,active){const u=tw.ufo||(tw.ufo={x:mx,y:my-60,s
       if(Math.hypot(u.x-gx,u.y-gy)<14){u.st='beam';u.bt=0;if(e.boat){e.boat.crew=e.boat.crew.filter(q=>q!==e);e.boat=null;}const by=(e.state==='deck'||e.state==='climb')?G.bob:0;e.y+=by;e.state='pulled';e.abd=u;e.ay0=e.y;sfx('teleport');}}}
   else if(u.st==='beam'){u.bt+=dt;const e=u.tgt;if(e&&e.alive){const k=Math.min(1,u.bt/1.1);e.x=lerp(e.x,u.x,Math.min(1,dt*4));e.y=lerp(e.ay0,u.y+22,eIC(k));e.tx=e.x;e.ty=e.y;
       if(Math.random()<dt*20)P({type:'glow',x:e.x+rand(-14,14),y:e.y+rand(0,60),vy:-rand(60,140),size:rand(3,6),color:'#9cff5a',life:.5});
-      if(k>=1){e.abd=null;dealDamage(e,e.hp+1,{noText:true,crit:false});floatText(u.x,u.y-34,'KAÇIRILDI!','#9cff5a',22,true);for(let q=0;q<14;q++)P({type:'spark',x:u.x,y:u.y+10,vx:rand(-200,200),vy:rand(-160,80),size:2.5,color:pick(['#9cff5a','#ffffff']),life:.4,drag:2});sfx('coin');u.st='idle';u.tgt=null;u.cool=2.6/(1+.25*(tw.star-1));}}
+      if(k>=1){e.abd=null;dealDamage(e,e.hp+1,{noText:true,crit:false,noMiss:true});if(e.alive){e.hp=0;killEnemy(e,{});}floatText(u.x,u.y-34,'KAÇIRILDI!','#9cff5a',22,true);for(let q=0;q<14;q++)P({type:'spark',x:u.x,y:u.y+10,vx:rand(-200,200),vy:rand(-160,80),size:2.5,color:pick(['#9cff5a','#ffffff']),life:.4,drag:2});sfx('coin');u.st='idle';u.tgt=null;u.cool=2.6/(1+.25*(tw.star-1));}}
     else{u.st='idle';u.tgt=null;u.cool=.2;}}
   u.las-=dt;if(u.las<=0){let tg=null,bd=650;for(const e of G.enemies){if(!e.alive||e===u.tgt||e.state==='pulled')continue;const dd=Math.hypot(e.tx-u.x,e.ty-u.y);if(dd<bd){bd=dd;tg=e;}}const b=G.boss;if(!tg&&b&&b.alive&&!b.invuln)tg=b;
     if(tg){u.las=1/st.rate;dealDamage(tg,st.dmg,{col:'#c9ffb0'});G.e3.push({k:'laser',x0:u.x,y0:u.y+8,x1:tg.tx,y1:tg.ty,t:0});sfx('zap');}else u.las=.25;}}
@@ -8344,7 +8344,7 @@ function openCrate(k){
   k=k||0;if(!canOpen())return;
   const C=CRATES[k],cost=crateCost(k);
   if(k===0&&G.m.free>0)G.m.free--;
-  else if(k===2&&G.m.freeE>0)G.m.freeE--;
+  else if(k===6&&G.m.freeE>0)G.m.freeE--;
   else{if(G.gold<cost){toast(`Yetersiz altın! ${C.name} ${cost} altın.`);const b=(CBTN.find(x=>x.k===k)||CBTN[0]).el;b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');sfx('shipHit');return;}G.gold-=cost;}
   closePop();auInit();
   Object.assign(CR,{on:true,ph:'drop',t:0,parts:[],fired:{},fast:false,flash:0,shake:0,lid:null,tier:k,crew:false});
@@ -9104,7 +9104,7 @@ function updHUD(){
   const inc='+'+income()+'/sn';if(lastHud.inc!==inc){lastHud.inc=inc;$('hInc').textContent=inc;}
   const hp=Math.max(0,Math.ceil(G.hp)),hpk=hp+'|'+(G.phase==='wave'?waveHealEst():0);if(lastHud.hp!==hpk){lastHud.hp=hpk;const p=hp/G.hpMax*100;$('hHp').style.width=p+'%';$('hHpLag').style.width=p+'%';$('hHpT').textContent=hp+' / '+G.hpMax+(G.phase==='wave'&&G.mode==='play'?' · ⏳+'+waveHealEst():'');$('hHp').className=p<30?'low':p<60?'mid':'';}
   $('crates').classList.toggle('hide',G.phase==='victory'||G.phase==='defeat');
-  CBTN.forEach(b=>{const k=b.k,cost=crateCost(k),fN=k===2?(G.m.freeE||0):k===0?G.m.free:0,free=fN>0,can=free||G.gold>=cost;const pl=free?'BEDAVA x'+fN:k===6&&cost>=10000?fmt(cost/1000)+'K':fmt(cost);
+  CBTN.forEach(b=>{const k=b.k,cost=crateCost(k),fN=k===6?(G.m.freeE||0):k===0?G.m.free:0,free=fN>0,can=free||G.gold>=cost;const pl=free?'BEDAVA x'+fN:k===6&&cost>=10000?fmt(cost/1000)+'K':fmt(cost);
     if(b.pl!==pl){b.pl=pl;b.pn.textContent=pl;}if(b.can!==can){b.can=can;b.el.classList.toggle('no',!can);}
     drawCrateIcon(b,k,can,(free?fN:0)+Math.floor(G.gold/cost));});
   if(G.phase==='cleared'&&lastHud.ph!=='cleared')buildDots();lastHud.ph=G.phase;updCapBar();updWxChip();updSetBox();}
