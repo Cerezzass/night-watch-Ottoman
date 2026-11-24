@@ -1825,7 +1825,7 @@ function sail(c,cx,y1,y2,wt,wb,bil,emb){
     c.restore();}
   c.strokeStyle=S.sailLine;c.lineWidth=1;for(let k=1;k<4;k++){const xt=lerp(xl1,xr1,k/4),xb=lerp(xl2,xr2,k/4);c.beginPath();c.moveTo(xt,y1);c.quadraticCurveTo(lerp(xt,xb,.5)+b*.9,my,xb,y2+b*.2);c.stroke();}
   if(tat){c.fillStyle='rgba(0,0,0,.35)';for(const [u,v,r] of [[.3,.4,5],[.7,.65,7]]){c.beginPath();c.ellipse(lerp(xl1,xr1,u)+b*.6*v,lerp(y1,y2,v),r,r*.7,.4,0,TAU);c.fill();}}
-  if(emb)drawEmblem(c,cosEmbS(S),cx+b*.55,my+4);}
+  if(emb&&SHIP_PART!==1)drawEmblem(c,cosEmbS(S),cx+b*.55,my+4);}
 function drawShipBack(c){
   const S=curSkin(),bil=.2+.8*G.sail;if(S.alpha<1)c.globalAlpha=S.alpha;if(S.cx)cskPre(c,S);
   c.strokeStyle=S.rope;c.lineWidth=1.5;
@@ -1838,10 +1838,10 @@ function drawShipBack(c){
   c.strokeStyle=S.yard;c.lineWidth=6;line(c,955,408,1066,352);
   c.fillStyle=S.mast[0];c.beginPath();c.moveTo(588,196);c.lineTo(632,196);c.lineTo(626,214);c.lineTo(594,214);c.closePath();c.fill();c.fillStyle=S.railTop;c.fillRect(586,192,48,5);
   c.strokeStyle=S.mast[2];c.lineWidth=2.5;line(c,610,106,610,78);
-  const fw=c.createLinearGradient(610,0,676,0);fw.addColorStop(0,S.rainbow?hueHex(G.vt*90):S.flag[0]);fw.addColorStop(1,S.rainbow?hueHex(G.vt*90+120):S.flag[1]);c.fillStyle=fw;c.beginPath();c.moveTo(610,80);
+  if(SHIP_PART!==1){const fw=c.createLinearGradient(610,0,676,0);fw.addColorStop(0,S.rainbow?hueHex(G.vt*90):S.flag[0]);fw.addColorStop(1,S.rainbow?hueHex(G.vt*90+120):S.flag[1]);c.fillStyle=fw;c.beginPath();c.moveTo(610,80);
   for(let i=0;i<=10;i++){const x=610+i*6.6,y=80+Math.sin(G.vt*6-i*.7)*(1+i*.45)*(.5+G.sail*.6);c.lineTo(x,y);}
   for(let i=10;i>=0;i--){const x=610+i*6.6,y=104+Math.sin(G.vt*6-i*.7)*(1+i*.45)*(.5+G.sail*.6);c.lineTo(x,y);}c.closePath();c.fill();const CF=SKIN_OVERRIDE?null:cosSel('flag');if(CF){c.save();c.clip();drawCosFlag(c,CF);c.restore();}
-  if(!CF){c.fillStyle=S.flagDot;circle(c,630,92+Math.sin(G.vt*6-3)*2,4.5);}c.globalAlpha=1;if(S.cx)cskBack(c,S);}
+  if(!CF){c.fillStyle=S.flagDot;circle(c,630,92+Math.sin(G.vt*6-3)*2,4.5);}}c.globalAlpha=1;if(S.cx)cskBack(c,S);}
 function drawHull(c){
   const S=curSkin(),night=G.theme.night,trim=skinTrim(S);if(S.alpha<1)c.globalAlpha=S.alpha;
   shipPath(c);const g=c.createLinearGradient(0,384,0,580);g.addColorStop(0,S.hull[0]);g.addColorStop(.45,S.hull[1]);g.addColorStop(1,S.hull[2]);c.fillStyle=g;c.fill();
@@ -1868,8 +1868,8 @@ function drawHull(c){
   c.lineWidth=3;c.strokeStyle=S.rail;for(let x=322;x<=426;x+=20)line(c,x,380,x,364);c.lineWidth=5;c.strokeStyle=S.rainbow?hueHex(G.vt*90+180):S.railTop;line(c,318,364,430,364);
   if(S.fx==='neon'){c.globalCompositeOperation='lighter';c.strokeStyle=rgba(S.railTop,.4);c.lineWidth=10;line(c,434,406,930,406);line(c,318,364,430,364);c.globalCompositeOperation='source-over';}
   c.strokeStyle=S.mast[2];c.lineWidth=2.5;line(c,326,380,326,344);line(c,326,344,312,344);
-  c.fillStyle='#2b2b2b';rr(c,305,344,14,18,3);c.fill();c.globalCompositeOperation='lighter';glow(c,312,354,night?46:26,S.lantern,.9);glow(c,312,354,8,'#ffffff',.9);c.globalCompositeOperation='source-over';
-  c.save();c.translate(410,370);c.rotate(Math.sin(G.vt*.8)*.3);c.strokeStyle=S.rail;c.lineWidth=3;c.beginPath();c.arc(0,0,11,0,TAU);c.stroke();for(let i=0;i<8;i++){const a=i*TAU/8;line(c,0,0,Math.cos(a)*15,Math.sin(a)*15);}c.restore();
+  c.fillStyle='#2b2b2b';rr(c,305,344,14,18,3);c.fill();c.globalCompositeOperation='lighter';if(SHIP_PART!==1){glow(c,312,354,night?46:26,S.lantern,.9);glow(c,312,354,8,'#ffffff',.9);}c.globalCompositeOperation='source-over';
+  if(SHIP_PART!==1){c.save();c.translate(410,370);c.rotate(Math.sin(G.vt*.8)*.3);c.strokeStyle=S.rail;c.lineWidth=3;c.beginPath();c.arc(0,0,11,0,TAU);c.stroke();for(let i=0;i<8;i++){const a=i*TAU/8;line(c,0,0,Math.cos(a)*15,Math.sin(a)*15);}c.restore();}
   c.globalAlpha=1;
   if(S.fx==='ghost'){c.globalCompositeOperation='lighter';glow(c,650,440,420,'#2bffb0',.12+.05*Math.sin(G.vt*2));c.globalCompositeOperation='source-over';}if(S.cx)cskHull(c,S);}
 function skinFx(rdt){
@@ -7340,7 +7340,7 @@ reflCapture=function(c){REFL.ok=false;if(!HQ()||CR.on)return;const m=c.getTransf
 var DRS={rs:1,iv:[],lastT:0,good:0,cool:0,down:0,up:0,lock:false};
 const DRS_MIN=.62;
 function drsTick(){const now=performance.now(),d=now-DRS.lastT;DRS.lastT=now;const base=Math.min(window.devicePixelRatio||1,2);
-  if(G.mode!=='play'||G.paused||CR.on||G.augOpen||document.hidden||cfg().q==='low'||base<1.3){DRS.iv.length=0;return;}
+  if(G.mode!=='play'||G.paused||CR.on||G.augOpen||document.hidden||cfg().q==='low'||cfg().drs===false||base<1.3){DRS.iv.length=0;return;}
   if(!(d>0)||d>120)return;DRS.iv.push(d);if(DRS.iv.length<90)return;
   const a=DRS.iv.sort((x,y)=>x-y),med=a[45],lo=a[4];DRS.iv=[];const ref=lo<10?8.34:lo<13?11.12:16.67;
   if(med>ref*1.3&&DRS.rs>DRS_MIN+.001){DRS.rs=Math.max(DRS_MIN,+(DRS.rs-.13).toFixed(2));DRS.good=0;DRS.cool=now+9000;if(DRS.up&&now-DRS.up<7000)DRS.lock=true;DRS.down=now;resize();}
@@ -7352,6 +7352,49 @@ const AURA=new Map();
 function drawAura(c,key,a,build){const m=c.getTransform(),sc=Math.max(.25,Math.round(Math.hypot(m.a,m.b)*8)/8),k=key+'|'+sc;let sp=AURA.get(k);
   if(!sp){sp=document.createElement('canvas');sp.width=Math.ceil(180*sc);sp.height=Math.ceil(240*sc);const x=sp.getContext('2d');x.setTransform(sc,0,0,sc,90*sc,200*sc);x.globalCompositeOperation='lighter';build(x);AURA.set(k,sp);if(AURA.size>40)AURA.delete(AURA.keys().next().value);}
   const ga=c.globalAlpha;c.globalAlpha=ga*a;c.drawImage(sp,-90,-200,180,240);c.globalAlpha=ga;}
+
+// =====================================================================
+//  GEMİ ÖNBELLEĞİ: gövde, direkler, halatlar, yelkenler hazır görselden; bayrak, amblem, fener ışığı, dümen çarkı canlı.
+//  Hareketli efekti olan skinlerde (kaptan skinleri, gökkuşağı, neon, hayalet, yıldız/yırtık yelken, saydam gemi) devre dışı.
+// =====================================================================
+var SHIP_PART=0;
+const SHC={cv:document.createElement('canvas'),ok:false,kb:'',bil:-9,sc:0,lb:-9,stab:0,used:false,X0:288,Y0:68,X1:1082,Y1:602};
+function shipCacheOK(c,S){return c===ctx&&!SKIN_OVERRIDE&&!(G.shipMorph>0)&&!S.cx&&!S.spat&&!S.lines&&!S.rainbow&&!S.portGlow&&S.fx!=='ghost'&&S.fx!=='neon'&&!(S.alpha<1)&&S.pattern!=='tattered'&&S.pattern!=='rainbow'&&S.pattern!=='stars';}
+function shipCacheBuild(S,bil,sc0,kb){const A=(SHC.X1-SHC.X0)*(SHC.Y1-SHC.Y0)*sc0*sc0,os=Math.max(1,Math.min(1.5,Math.sqrt(4e6/Math.max(1,A)))),sc=sc0*os,W=Math.ceil((SHC.X1-SHC.X0)*sc),H=Math.ceil((SHC.Y1-SHC.Y0)*sc);if(W<2||H<2||W*H>2.4e7)return false;
+  const cv_=SHC.cv;if(cv_.width!==W||cv_.height!==H){cv_.width=W;cv_.height=H;}const x=cv_.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.clearRect(0,0,W,H);
+  x.setTransform(sc,0,0,sc,-SHC.X0*sc,-SHC.Y0*sc);SHIP_PART=1;try{SHC.ob(x);SHC.oh(x);}catch(e){SHIP_PART=0;SHC.ok=false;return false;}SHIP_PART=0;
+  SHC.ok=true;SHC.kb=kb;SHC.bil=bil;SHC.sc=sc0;SHC.dw=W/sc;SHC.dh=H/sc;return true;}
+// canlı arka parçalar: amblem (2. yelken) + bayrak kumaşı — orijinal kodun aynısı
+function shipLiveBack(c,S,bil){const b=bil*34;drawEmblem(c,cosEmbS(S),610+b*.55,(264+398)/2+4);
+  const fw=c.createLinearGradient(610,0,676,0);fw.addColorStop(0,S.flag[0]);fw.addColorStop(1,S.flag[1]);c.fillStyle=fw;c.beginPath();c.moveTo(610,80);
+  for(let i=0;i<=10;i++){const x=610+i*6.6,y=80+Math.sin(G.vt*6-i*.7)*(1+i*.45)*(.5+G.sail*.6);c.lineTo(x,y);}
+  for(let i=10;i>=0;i--){const x=610+i*6.6,y=104+Math.sin(G.vt*6-i*.7)*(1+i*.45)*(.5+G.sail*.6);c.lineTo(x,y);}c.closePath();c.fill();const CF=cosSel('flag');if(CF){c.save();c.clip();drawCosFlag(c,CF);c.restore();}
+  if(!CF){c.fillStyle=S.flagDot;circle(c,630,92+Math.sin(G.vt*6-3)*2,4.5);}c.globalAlpha=1;}
+// canlı gövde parçaları: fener ışığı + dümen çarkı — orijinal kodun aynısı
+function shipLiveHull(c,S){const night=G.theme.night;c.globalCompositeOperation='lighter';glow(c,312,354,night?46:26,S.lantern,.9);glow(c,312,354,8,'#ffffff',.9);c.globalCompositeOperation='source-over';
+  c.save();c.translate(410,370);c.rotate(Math.sin(G.vt*.8)*.3);c.strokeStyle=S.rail;c.lineWidth=3;c.beginPath();c.arc(0,0,11,0,TAU);c.stroke();for(let i=0;i<8;i++){const a=i*TAU/8;line(c,0,0,Math.cos(a)*15,Math.sin(a)*15);}c.restore();c.globalAlpha=1;}
+{SHC.ob=drawShipBack;SHC.oh=drawHull;
+  drawShipBack=function(c){SHC.used=false;const S=curSkin();if(SHIP_PART||!shipCacheOK(c,S))return SHC.ob.apply(this,arguments);
+    const bil=.2+.8*G.sail;if(Math.abs(bil-SHC.lb)<.0015)SHC.stab++;else SHC.stab=0;SHC.lb=bil;
+    const m=c.getTransform(),sc=Math.hypot(m.a,m.b);if(!(sc>0))return SHC.ob.apply(this,arguments);
+    const kb=S.id+'|'+(G.theme.night?1:0),zm=Math.abs((G.cam.z||1)-(G.cam.tz||1))>.002;
+    const same=SHC.ok&&SHC.kb===kb&&Math.abs(SHC.bil-bil)<.0015,ro=same?Math.abs(Math.log(SHC.sc/sc)):9;
+    let use=same&&ro<.01;
+    if(!use){if(SHC.stab>=12&&!zm)use=shipCacheBuild(S,bil,sc,kb);else if(same&&ro<.18)use=true;}
+    if(!use)return SHC.ob.apply(this,arguments);
+    c.drawImage(SHC.cv,SHC.X0,SHC.Y0,SHC.dw,SHC.dh);shipLiveBack(c,S,bil);SHC.used=true;};
+  drawHull=function(c){if(SHIP_PART||!SHC.used||c!==ctx)return SHC.oh.apply(this,arguments);SHC.used=false;shipLiveHull(c,curSkin());};}
+// ---- ayar: otomatik çözünürlük ----
+{const qrow=document.getElementById('cQh');const row=qrow&&qrow.closest('.cfr');if(row&&!document.getElementById('cDrs')){const d=document.createElement('div');d.className='cfr';
+  d.innerHTML='<span>Otomatik çözünürlük<small>Maçta takılma olursa görüntü netliğini biraz düşürerek akıcı tutar</small></span><button class="tg" id="cDrs"></button>';row.parentNode.insertBefore(d,row.nextSibling);
+  d.querySelector('#cDrs').onclick=e=>{e.stopPropagation();cfg().drs=cfg().drs===false;if(cfg().drs===false&&DRS.rs<1){DRS.rs=1;DRS.iv=[];resize();}sfx('click');writeSave();renderCfg();};}}
+{const _rc=renderCfg;renderCfg=function(){_rc.apply(this,arguments);const b=document.getElementById('cDrs');if(b)b.classList.toggle('on',cfg().drs!==false);};}
+
+// ---- sandık efekt tuvali: sandık kapalıyken her kare boş temizleme yok ve katman gizli (ekran kartı birleştirmez) ----
+{const _dc=drawCrate;let fxDirty=true,fxHidden=false;
+  drawCrate=function(){if(CR.on){if(fxHidden){fxc.style.visibility='';fxHidden=false;}fxDirty=true;return _dc.apply(this,arguments);}
+    if(fxDirty){fxDirty=false;_dc.apply(this,arguments);}
+    if(!fxHidden){fxc.style.visibility='hidden';fxHidden=true;}};}
 
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
