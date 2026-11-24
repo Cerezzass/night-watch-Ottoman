@@ -7438,6 +7438,132 @@ function capBubSet(k,d,wx,wy){const e=capBubEl(k);
 // oyun dışına çıkınca (lobi/menü) balonlar kalmasın
 {const _r=render;render=function(){const r=_r.apply(this,arguments);if(G.mode!=='play'||CR.on)capBubHide();return r;};}
 
+// =====================================================================
+//  8 YENİ DÜŞMAN: Kancacı · Ahtapot Yavrusu · Deniz Balçığı · Hayalet Korsan · Topçu Salı · Köpekbalığı Binicisi · Savaş Davulcusu · Kum Yengeci
+// =====================================================================
+Object.assign(EN,{
+  kanca:{hp:1.6,spd:.9,dps:4,gold:2.4,size:1.1,shirt:'#4a5a3a',stripe:'#c9a26b',pants:'#2a2a1a',band:'#c9a26b',wep:'knife',hook:1},
+  ahtapot:{hp:1.25,spd:1.55,dps:1.2,gold:2.2,size:.9,shirt:null,pants:'#7a1f5c',band:'#ff5ab0',wep:'claw',octo:1},
+  balcik:{hp:2.4,spd:.72,dps:3,gold:1.2,size:1.15,shirt:null,pants:'#2f7a3a',band:'#7cf35a',wep:'claw',slime:1},
+  hayalet:{hp:2.6,spd:.85,dps:5,gold:3.2,size:1.1,shirt:'#cfe9ff',stripe:'#7fb8e0',pants:'#4a6a8a',band:'#7fe3ff',wep:'sabre',phase:1},
+  topcu:{hp:3.5,spd:1.1,dps:0,gold:3.6,size:1,shirt:'#5a3a22',pants:'#2a1a0a',band:'#c1121f',wep:'sword',gun:1},
+  kopek:{hp:1.8,spd:2.3,dps:4.5,gold:2.6,size:1.05,shirt:'#2a6b8a',stripe:'#ffffff',pants:'#123040',band:'#ffffff',wep:'knife',shark:1},
+  davul:{hp:3,spd:.8,dps:3,gold:3.5,size:1.15,shirt:'#8a1f2a',stripe:'#ffd84d',pants:'#2a0a10',band:'#ffd84d',wep:'club',drum:1},
+  yengec:{hp:.35,spd:1.3,dps:.9,gold:.35,size:.62,shirt:null,pants:'#c2452a',band:'#ff7a4a',wep:'claw',crab:1},
+});
+Object.assign(EN_NAME,{kanca:'Kancacı',ahtapot:'Ahtapot Yavrusu',balcik:'Deniz Balçığı',hayalet:'Hayalet Korsan',topcu:'Topçu Salı',kopek:'Köpekbalığı Binicisi',davul:'Savaş Davulcusu',yengec:'Kum Yengeci'});
+Object.assign(EN_DESC,{kanca:'Sandaldan kanca atıp güvertedeki bir tayfayı denize çeker.',ahtapot:'Bir kuleye yapışır; öldürülene kadar o kule ateş edemez.',balcik:'Ölünce 2 küçük balçığa bölünür, onlar da bir kez daha bölünür.',
+  hayalet:'Aralıklarla saydamlaşır; saydamken hasar almaz.',topcu:'Uzakta durup gemiye gülle atar, hiç tırmanmaz.',kopek:'Çok hızlı yüzer, tırmanmadan güverteye sıçrar.',davul:'Yakınındaki düşmanları %40 hızlandırır.',yengec:'Sürü halinde gelir; gövdeye yapışıp sürekli hasar verir.'});
+{const A=ACH.find(a=>a.name==='Düşmanını Tanı');if(A)A.n=Object.keys(EN).length;}
+// ---- dalgalara dağılım ----
+{const _pt=pickType;pickType=function(L){const t=_pt.apply(this,arguments),h=Math.max(0,L-10);
+  const extra=[];if(L>=9)extra.push(['kanca',1.1+h*.08]);if(L>=10)extra.push(['davul',.7+h*.06]);if(L>=12)extra.push(['hayalet',1+h*.1]);
+  if(!extra.length)return t;const tot=extra.reduce((a,p)=>a+p[1],0);if(Math.random()<tot/(tot+11+L*.35)){let r=Math.random()*tot;for(const p of extra){r-=p[1];if(r<=0)return p[0];}}return t;};}
+{const _bw=buildWave;buildWave=function(L,w,N,bossOv){const q=_bw.apply(this,arguments);if(!(L>=6))return q;
+  for(const ev of q){if(ev.kind==='swim'){const opt=[];if(L>=6)opt.push('yengec');if(L>=8)opt.push('balcik');if(L>=9)opt.push('kopek');if(L>=10)opt.push('ahtapot');if(opt.length&&Math.random()<.55){ev.kind=pick(opt);}}
+    else if(ev.kind==='raft'&&L>=7&&Math.random()<.45)ev.kind='topcu';}
+  return q;};}
+{const _se=spawnEv;spawnEv=function(ev){const k=ev.kind,side=ev.side,L=G.level||1;
+  if(k==='yengec'){const n=randi(5,7+Math.floor(L/10));for(let i=0;i<n;i++){const x=(side<0?spawnL():spawnR())+side*i*22,e=mkEnemy('yengec',side,x,SEA_Y+6,'swim');e.spd*=rand(.9,1.15);G.enemies.push(e);}return;}
+  if(k==='balcik'){const n=randi(1,1+Math.floor(L/12));for(let i=0;i<n;i++){const e=mkEnemy('balcik',side,(side<0?spawnL():spawnR())+side*i*60,SEA_Y+6,'swim');G.enemies.push(e);}return;}
+  if(k==='kopek'){const n=randi(1,1+Math.floor(L/11));for(let i=0;i<n;i++){const e=mkEnemy('kopek',side,(side<0?spawnL():spawnR())+side*i*90,SEA_Y+6,'swim');G.enemies.push(e);}return;}
+  if(k==='ahtapot'){const n=randi(1,1+Math.floor(L/14));for(let i=0;i<n;i++){const e=mkEnemy('ahtapot',side,(side<0?spawnL():spawnR())+side*i*70,SEA_Y+6,'swim');G.enemies.push(e);}return;}
+  if(k==='topcu'){const x=side<0?spawnL():spawnR(),e=mkEnemy('topcu',side,x,SEA_Y+4,'raft');e.gcd=2.2;e.stopX=side<0?EDGE_L-235:EDGE_R+235;e.alive_t=0;G.enemies.push(e);return;}
+  return _se.apply(this,arguments);};}
+// ---- topçu salı: uzakta durur, gülle atar ----
+{const _ur=updRaft;updRaft=function(e,dt,sl){if(e.type!=='topcu')return _ur.apply(this,arguments);const dir=-e.side;e.alive_t=(e.alive_t||0)+dt;e.y=SEA_Y+4;
+  // 40 sn sonra yavaşça yaklaşır: kısa menzilli kuleler de sonunda yetişir
+  const sx=e.stopX+(e.alive_t>40?-e.side*Math.min(200,(e.alive_t-40)*6):0),dx=sx-e.x;if(Math.abs(dx)>2)e.x+=Math.sign(dx)*Math.min(Math.abs(dx),70*e.spd*sl*dt);
+  if(Math.random()<dt*2)P({type:'foam',x:e.x-dir*16,y:SEA_Y+8,vx:-dir*20,size:rand(3,5),color:'#ffffff',life:.6});
+  if(G.phase==='wave'&&Math.abs(dx)<30){e.gcd-=dt*sl;if(e.gcd<=0){e.gcd=rand(3.8,4.6);e.rec=1;const x0=e.x+dir*20,y0=SEA_Y-26,L=Math.min(G.level,15),dmg=3.2*(1+.04*(L-1))*(G.level>10?1+.03*(G.level-10):1)*endBuff();
+    G.eprojs.push({x0,y0,x1:pick(SLOT_X)+rand(-40,40),y1:DECK_Y-10,x:x0,y:y0,t:0,T:1.25,h:170,dmg,col:'#ff8a3c'});
+    for(let k=0;k<6;k++)P({type:'smoke',x:x0,y:y0,vx:dir*rand(20,80),vy:-rand(10,50),size:rand(7,11),color:'#d8d4cc',life:.7,drag:2});P({type:'glow',x:x0,y:y0,size:30,color:'#ffcf6b',life:.15});sfx('cannon');}}
+  if(e.rec>0)e.rec=Math.max(0,e.rec-dt*3);};}
+{const _dr=drawRaft;drawRaft=function(c,e){if(e.type!=='topcu')return _dr.apply(this,arguments);const dir=-e.side,fl=e.flash>0,bob=Math.sin(e.t*3)*2;c.save();c.translate(e.x,e.y+bob);c.rotate(Math.sin(e.t*2.5)*.05);c.scale(dir,1);
+  c.fillStyle=fl?'#fff':'#6b4423';for(let i=0;i<5;i++)rr(c,-34+i*14,-6,13,12,4),c.fill();c.fillStyle=fl?'#fff':'#3a2210';c.fillRect(-36,-2,72,3);
+  // top
+  const r=e.rec||0;c.save();c.translate(10-r*5,-14);c.rotate(-.35);c.fillStyle=fl?'#fff':'#2b2b33';rr(c,-4,-6,30,12,5);c.fill();c.fillStyle=fl?'#fff':'#4a4a55';c.fillRect(24,-7,5,14);c.restore();
+  c.fillStyle=fl?'#fff':'#5a3a22';circle(c,4,-8,7);c.fillStyle=fl?'#fff':'#2b2b33';circle(c,4,-8,3);
+  c.restore();
+  // topçu
+  const g={...e,state:'boat',x:e.x-dir*16,y:e.y+bob-2};drawPirate(c,g,g.x,g.y);}
+  ;}
+// ---- davranışlar ----
+function nearestHull(e){return e.side<0?climbX(-1,SEA_Y):climbX(1,SEA_Y);}
+{const _ue=updateEnemies;updateEnemies=function(dt){
+  // savaş davulcusu: yakındakileri hızlandırır
+  const dr=[];for(const e of G.enemies)if(e.alive&&e.type==='davul'&&e.state!=='pulled'&&e.state!=='fall')dr.push(e);
+  for(const e of G.enemies){if(!e.alive)continue;if(e.spd0===undefined)e.spd0=e.spd;let b=false;if(dr.length)for(const d of dr){if(d!==e&&Math.abs(d.tx-e.tx)<280&&Math.abs(d.ty-e.ty)<200){b=true;break;}}e.drumB=b;e.spd=e.spd0*(b?1.4:1);
+    // hayalet korsan: aralıklarla saydam (hasar almaz)
+    if(e.type==='hayalet'){e.ph=(e.ph===undefined?rand(0,3):e.ph)+dt;const m=e.ph%4.6,eth=m>3&&e.state!=='pulled'&&e.state!=='fall';if(eth!==e.eth){e.eth=eth;for(let k=0;k<6;k++)P({type:'glow',x:e.tx+rand(-10,10),y:e.ty+rand(-14,14),vy:-rand(10,40),size:rand(4,7),color:'#bfe9ff',life:.5});}e.invuln=eth;}}
+  _ue.apply(this,arguments);
+  for(const e of G.enemies){if(!e.alive)continue;const t=e.type;
+    if(t==='yengec'){if(e.state==='climb'&&!e.latch&&e.y<=SEA_Y-16){e.latch=true;e.ly=e.y;}if(e.state==='climb'&&e.latch){if(e.y<e.ly)e.y=e.ly;else e.ly=e.y;e.x=climbX(e.side,e.y);e.tx=e.x;e.ty=e.y+G.bob-8;
+        if(G.phase==='wave'){G.hp-=e.d.dps*(1+.04*(Math.min(G.level,15)-1))*G.m.armor*dt*endBuff();e.bt=(e.bt||0)+dt;if(e.bt>.9){e.bt=0;P({type:'debris',x:e.x,y:e.y+G.bob-4,vx:rand(-60,60),vy:-rand(40,120),g:700,size:rand(2,3.5),color:pick(WOOD),life:.5,vr:rand(-10,10)});G.hpFlash=Math.max(G.hpFlash,.12);}if(G.hp<=0)defeat();}}
+      else if(e.state!=='climb')e.latch=false;}
+    else if(t==='ahtapot'&&e.state==='deck'){let s=e.onTw>=0?G.slots[e.onTw]:null;
+      if(!s||!s.tower||s.tower.drop<1){let bi=-1,bd=1e9;G.slots.forEach((q,i)=>{if(q.tower&&q.tower.drop>=1&&!G.enemies.some(o=>o!==e&&o.alive&&o.onTw===i)){const d=Math.abs(q.x-e.x);if(d<bd){bd=d;bi=i;}}});e.onTw=bi;s=bi>=0?G.slots[bi]:null;if(s){e.hop=1;sfx('splash');floatText(s.x,DECK_Y-140,'SUSTURULDU!','#ff9cd0',18,true);}}
+      if(s&&s.tower){e.x=s.x;e.deckX=s.x;e.y=DECK_Y;s.tower.stun=Math.max(s.tower.stun||0,.2);e.tx=e.x;e.ty=DECK_Y+G.bob-64;}}
+    else if(t==='kopek'&&e.state==='swim'&&!e.leapt){const hx=nearestHull(e);if(Math.abs(e.x-hx)<170){e.leapt=1;const tx=e.side<0?rand(345,410):rand(885,935),ty=(e.side<0?STERN_Y:DECK_Y)+G.bob,T=.72;
+        e.state='fall';e.vx=(tx-e.x)/T;e.vy=(ty-e.y-.5*950*T*T)/T;splash(e.x,SEA_Y,12);sfx('splash');P({type:'ring',x:e.x,y:SEA_Y+4,size:60,r0:6,lw:3,color:'#e6f6ff',flat:.25,life:.5});
+        G.sharks2=G.sharks2||[];G.sharks2.push({x:e.x,dir:-e.side,t:0});}}
+    else if(t==='kanca'&&(e.state==='boat'||e.state==='swim')){e.hkCd=(e.hkCd===undefined?rand(1.5,3):e.hkCd)-dt;
+      if(e.hk){e.hk.t+=dt;const a=e.hk.a;if(!a||!a.alive||a.state!=='deck'){e.hk=null;}else if(e.hk.t>=.5){a.state='jump';const x1=clamp(e.x+(e.side<0?40:-40),WL+40,WR-40);a.j={t:0,x0:a.x,y0:a.y+G.bob,x1,y1:SEA_Y+6};a.side=e.side<0?1:-1;a.hp-=a.maxHp*.12;a.flash=.1;
+          floatText(a.tx,a.ty-40,'KANCA!','#ffd27a',18,true);sfx('harpoon');e.hk=null;e.hkCd=rand(6.5,8);}}
+      else if(e.hkCd<=0&&G.phase==='wave'&&Math.abs(e.x-nearestHull(e))<430){const pool=G.allies.filter(a=>a.alive&&a.state==='deck'&&!a.anime&&!a.summon&&!a.grab&&!(a.inv>0));if(pool.length){pool.sort((p,q)=>Math.abs(p.x-e.x)-Math.abs(q.x-e.x));e.hk={a:pool[0],t:0};sfx('chain');}else e.hkCd=1.5;}}
+    else if(t==='kanca')e.hk=null;}
+  // köpekbalıkları sıçrayış sonrası dalar
+  if(G.sharks2)G.sharks2=G.sharks2.filter(s=>(s.t+=dt)<1.4);};}
+// ---- deniz balçığı bölünür ----
+{const _ke=killEnemy;killEnemy=function(e,o){const split=e&&e.type==='balcik'&&(e.gen||0)<2&&e.state!=='pulled'&&e.alive;const st=e&&e.state,x=e&&e.x,y=e&&e.y,side=e&&e.side,mh=e&&e.maxHp,gen=(e&&e.gen||0)+1;
+  const lsw=G._lsW;if(split)G._lsW=G.wave;const r=_ke.apply(this,arguments);if(split)G._lsW=lsw;
+  if(split){for(const k of [-1,1]){const s2=st==='deck'||st==='climb'?st:'swim',yy=s2==='swim'?SEA_Y+6:y,ch=mkEnemy('balcik',side,x+k*14,yy,s2);ch.gen=gen;ch.maxHp=ch.hp=mh*(gen===1?.4:.45);
+      ch.d=Object.assign({},EN.balcik,{gold:gen===1?.45:.25,size:EN.balcik.size*(gen===1?.78:.6)});ch.s=ch.d.size*1.25;ch.rad=16*ch.d.size;ch.deckX=x+k*26;ch.hop=.8;if(s2==='climb')ch.x=climbX(side,yy);G.enemies.push(ch);}
+    P({type:'ring',x,y:(st==='deck'||st==='climb'?y+G.bob:SEA_Y)-10,size:50,r0:6,lw:3,color:'#7cf35a',life:.35});for(let i=0;i<10;i++)P({type:'drop',x,y:(st==='deck'||st==='climb'?y+G.bob:SEA_Y)-14,vx:rand(-120,120),vy:-rand(80,220),g:700,size:rand(2,4),color:pick(['#7cf35a','#3fbf52','#b8ff9a']),life:.7});sfx('pop');}
+  return r;};}
+// ---- çizimler ----
+function drawSlime(c,e,x,y,o){const s=e.s||1.4,w=1+.08*Math.sin(e.t*6),fl=e.flash>0,sw=e.state==='swim';c.save();c.translate(x,y);if(o&&o.rot!==undefined)c.rotate(o.rot);c.scale(s*w,s/w);
+  const g=c.createRadialGradient(-4,-16,2,0,-10,18);g.addColorStop(0,fl?'#fff':'#c8ff9a');g.addColorStop(.6,fl?'#fff':'#5fd35a');g.addColorStop(1,fl?'#fff':'#2f8a3a');c.fillStyle=g;c.globalAlpha*=.92;
+  c.beginPath();c.moveTo(-15,sw?-2:0);c.quadraticCurveTo(-16,-22,0,-24);c.quadraticCurveTo(16,-22,15,sw?-2:0);c.quadraticCurveTo(0,4,-15,sw?-2:0);c.fill();
+  c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(-6,-17,3.5,2,-.5,0,TAU);c.fill();
+  c.fillStyle='#10230f';const f=e.side<0?1:-1;circle(c,-4+f*3,-11,2.3);circle(c,4+f*3,-11,2.3);c.fillStyle='#fff';circle(c,-3.4+f*3,-11.8,.8);circle(c,4.6+f*3,-11.8,.8);c.restore();}
+function drawCrab(c,e,x,y,o){const s=(e.s||.8),fl=e.flash>0,cl=e.state==='climb',f=e.side<0?1:-1,t=e.t;c.save();c.translate(x,y-(cl?0:4*s));if(o&&o.rot!==undefined)c.rotate(o.rot);else if(cl)c.rotate(f*-Math.PI/2*.9);c.scale(s,s);
+  c.strokeStyle=fl?'#fff':'#8a2a14';c.lineWidth=2;for(const k of [-1,1])for(let i=0;i<3;i++){const a=Math.sin(t*16+i*2+k)*2.5;line(c,k*6,-4,k*(12+i*2),2+i*2+a);}
+  c.fillStyle=fl?'#fff':'#d2502e';c.beginPath();c.ellipse(0,-6,10,7,0,0,TAU);c.fill();c.fillStyle=fl?'#fff':'#ff7a4a';c.beginPath();c.ellipse(-2,-8,5,3,0,0,TAU);c.fill();
+  for(const k of [-1,1]){const p=Math.sin(t*8+k)*.25;c.save();c.translate(k*10,-10);c.rotate(k*(.4+p));c.fillStyle=fl?'#fff':'#c2452a';c.beginPath();c.ellipse(k*4,-3,5,3.5,0,0,TAU);c.fill();c.strokeStyle='#8a2a14';c.lineWidth=1;line(c,k*6,-3,k*9,-3);c.restore();}
+  c.fillStyle='#111';circle(c,-3,-14,1.6);circle(c,3,-14,1.6);c.strokeStyle='#8a2a14';c.lineWidth=1;line(c,-3,-12,-3,-9);line(c,3,-12,3,-9);c.restore();}
+function drawOcto(c,e,x,y,o){const s=(e.s||1.1),fl=e.flash>0,on=e.state==='deck'&&e.onTw>=0,t=e.t;c.save();c.translate(x,y-(e.state==='swim'?2:0));if(o&&o.rot!==undefined)c.rotate(o.rot);c.scale(s,s);
+  c.strokeStyle=fl?'#fff':'#c23a7a';c.lineCap='round';for(let i=0;i<6;i++){const a=-Math.PI+i*Math.PI/5,L=on?16:11,wv=Math.sin(t*7+i)*4;c.lineWidth=3.4;c.beginPath();c.moveTo(Math.cos(a)*5,-4);c.quadraticCurveTo(Math.cos(a)*L*.7+wv,4+(on?6:2),Math.cos(a)*L+wv*.6,(on?10:5)+Math.sin(t*5+i)*2);c.stroke();}
+  const g=c.createRadialGradient(-3,-16,2,0,-11,14);g.addColorStop(0,fl?'#fff':'#ffb3d9');g.addColorStop(1,fl?'#fff':'#d8458a');c.fillStyle=g;c.beginPath();c.ellipse(0,-11,11,12,0,0,TAU);c.fill();
+  c.fillStyle='#fff';circle(c,-4,-11,3.2);circle(c,4,-11,3.2);c.fillStyle='#2a0a1a';const f=e.side<0?1:-1;circle(c,-4+f,-10.5,1.6);circle(c,4+f,-10.5,1.6);
+  if(on){c.fillStyle='rgba(255,200,230,.8)';for(let i=0;i<3;i++)circle(c,-6+i*6,-1,1.2);}c.restore();
+  if(on){c.save();c.globalCompositeOperation='lighter';glow(c,x,y-8,30,'#ff5ab0',.25+.1*Math.sin(t*6));c.restore();}}
+{const _de=drawEnemy;drawEnemy=function(c,e){if(e&&e.type==='ahtapot'&&e.state==='deck'&&e.onTw>=0){const y0=e.y;e.y=y0-62;try{return _de.apply(this,arguments);}finally{e.y=y0;}}return _de.apply(this,arguments);};}
+function drawSharkUnder(c,e,x,y){const dir=-e.side,t=e.t;c.save();c.translate(x,y+2);c.scale(dir,1);c.fillStyle='#5a7a8e';c.beginPath();c.moveTo(-34,0);c.quadraticCurveTo(-10,-10,22,-4);c.quadraticCurveTo(34,0,22,5);c.quadraticCurveTo(-8,9,-34,2);c.closePath();c.fill();
+  c.fillStyle='#e6eef2';c.beginPath();c.moveTo(-20,3);c.quadraticCurveTo(4,8,24,3);c.lineTo(20,5);c.quadraticCurveTo(0,10,-20,5);c.fill();
+  c.fillStyle='#4a6a7e';c.beginPath();c.moveTo(-34,0);c.lineTo(-44,-8+Math.sin(t*10)*3);c.lineTo(-42,6);c.closePath();c.fill();c.beginPath();c.moveTo(-6,-6);c.lineTo(2,-18);c.lineTo(6,-5);c.closePath();c.fill();
+  c.fillStyle='#111';circle(c,16,-2,1.5);c.strokeStyle='#2a3a44';c.lineWidth=1;line(c,10,-2,10,2);line(c,7,-2,7,2);c.restore();}
+{const _dp=drawPirate;drawPirate=function(c,e,x,y,o){const d=e&&e.d||{};
+  if(d.slime){drawSlime(c,e,x,y,o);return;}if(d.crab){drawCrab(c,e,x,y,o);return;}if(d.octo){drawOcto(c,e,x,y,o);return;}
+  if(d.shark&&e.state==='swim'&&!(o&&o.dead)){drawSharkUnder(c,e,x,y);const st=e.state;e.state='boat';try{_dp.call(this,c,e,x,y-4,o);}finally{e.state=st;}return;}
+  if(d.phase&&e.eth){const ga=c.globalAlpha;c.globalAlpha=ga*.3;try{_dp.apply(this,arguments);}finally{c.globalAlpha=ga;}return;}
+  return _dp.apply(this,arguments);};}
+{const _dx=drawEnemyX;drawEnemyX=function(c,e,hop){_dx.apply(this,arguments);const d=e.d||{},s=e.s,f=e.side<0?1:-1,y=e.y-hop;
+  if(d.drum&&e.state!=='pulled'){const dy=y-(e.state==='swim'?8:e.state==='boat'?16*s:20*s);c.fillStyle='#8a2a1a';rr(c,e.x-8*s,dy-6*s,16*s,12*s,3);c.fill();c.fillStyle='#f3e2c0';c.beginPath();c.ellipse(e.x,dy-6*s,8*s,2.6*s,0,0,TAU);c.fill();
+    const beat=(G.vt*2.2+e.eid*.3)%1;c.strokeStyle='#e0b27a';c.lineWidth=2;const h=beat<.2?-6:0;line(c,e.x-3*s,dy-7*s,e.x-9*s,dy-15*s+h);line(c,e.x+3*s,dy-7*s,e.x+9*s,dy-15*s-h);
+    if(beat<.35){c.save();c.globalCompositeOperation='lighter';c.strokeStyle=rgba('#ff5a6e',.55*(1-beat/.35));c.lineWidth=3;c.beginPath();c.ellipse(e.x,dy,30+beat*240,(30+beat*240)*.3,0,0,TAU);c.stroke();c.restore();}}
+  if(e.drumB&&e.state!=='pulled'&&!d.drum){const ay=y-(e.state==='swim'?24:58*s);c.fillStyle='#ff5a6e';c.beginPath();c.moveTo(e.x-4,ay);c.lineTo(e.x+4,ay);c.lineTo(e.x,ay-6);c.closePath();c.fill();}
+  if(d.hook&&e.state!=='pulled'){const hx=e.x+f*14*s,hy=y-(e.state==='swim'?14:e.state==='boat'?26*s:34*s);c.strokeStyle='#c9d3de';c.lineWidth=2;c.beginPath();c.arc(hx,hy,4*s,0,Math.PI*1.2);c.stroke();
+    if(e.hk&&e.hk.a){const a=e.hk.a,k=Math.min(1,e.hk.t/.35),ex=lerp(hx,a.tx,k),ey=lerp(hy,a.ty,k)-Math.sin(k*Math.PI)*40;c.strokeStyle='rgba(90,60,30,.95)';c.lineWidth=1.8;c.beginPath();c.moveTo(hx,hy);c.quadraticCurveTo((hx+ex)/2,Math.min(hy,ey)-50,ex,ey);c.stroke();
+      c.strokeStyle='#e6eef2';c.lineWidth=2.4;c.beginPath();c.arc(ex,ey,5,0,Math.PI*1.3);c.stroke();}}
+  if(d.phase&&e.state!=='pulled'){c.save();c.globalCompositeOperation='lighter';glow(c,e.x,y-(e.state==='swim'?10:30*s),24*s,'#9fd8ff',e.eth?.45:.18);c.restore();}};}
+// sıçrayan köpekbalığı dalışı
+{const _dd=drawDivers;drawDivers=function(c){_dd.apply(this,arguments);if(!G.sharks2)return;for(const s of G.sharks2){const k=s.t/1.4,x=s.x+s.dir*k*160,y=SEA_Y+8+k*30;c.save();c.globalAlpha=1-k;c.translate(x,y);c.scale(s.dir,1);c.fillStyle='#4a6a7e';c.beginPath();c.moveTo(-6,0);c.lineTo(2,-14+k*14);c.lineTo(8,0);c.closePath();c.fill();c.restore();}};}
+// kodeks portreleri
+{const _cx=cxEnemy;cxEnemy=function(type,seen){if((type!=='topcu'&&type!=='kopek')||!seen)return _cx.apply(this,arguments);const cv_=document.createElement('canvas');cv_.width=cv_.height=120;const c=cv_.getContext('2d');c.setTransform(1.2,0,0,1.2,0,0);
+  const d=EN[type],e={type,d,s:d.size*1.25,side:1,flash:0,state:type==='kopek'?'swim':'raft',t:1.3,ghost:false,x:50,y:type==='kopek'?80:78,atkT:0,hop:0,hp:1,maxHp:1,tx:50,ty:60,rad:16,eid:1};
+  if(type==='topcu')drawRaft(c,e);else drawPirate(c,e,e.x,e.y);return cv_;};}
+
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
 function updGod(dt){
