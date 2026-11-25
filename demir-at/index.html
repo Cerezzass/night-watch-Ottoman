@@ -8652,6 +8652,46 @@ if(typeof I18N_FULL!=='undefined')I18N_FULL.push([/^Boşluk kolları (\S+)\/sn �
 {const _db=drawEndBg2;drawEndBg2=function(c,kind,bg){if(!E4K.has(kind))return _db.apply(this,arguments);const D=E4[kind],L=V.l,R=V.r,T=V.t,B=V.b;c.globalAlpha=bg;const g=c.createRadialGradient(640,330,40,640,330,820);g.addColorStop(0,mixHex(D.col2,D.col,.35));g.addColorStop(.5,D.col2);g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(L,T,R-L,B-T);
   c.globalCompositeOperation='lighter';for(let i=0;i<36;i++){const x=(i*173+G.vt*20)%1400-60,y=(i*97-G.vt*30*(1+i%3))%800;glow(c,x,(y+800)%800,4+(i%3)*2,D.col,.5);}c.globalCompositeOperation='source-over';c.globalAlpha=1;};}
 
+// =====================================================================
+//  Sonsuz Boşluk ve Dünya Yiyen için kendi maç arka planları + PC hile kodu (↑ ↑ ← →)
+// =====================================================================
+THEMES.vvoid={sky:['#020008','#12062e','#3a1468'],sea:['#1e0a3a','#0a0418','#020006'],sun:null,refl:1,stars:1,cloud:'#140a2a',cloudA:.45,isl:'#06020e',isl2:'#120828',haze:'#b388ff',foam:'#d9b8ff',night:1};
+THEMES.weater={sky:['#070002','#2a0208','#6a0a14'],sea:['#3a040c','#160104','#050001'],sun:null,refl:1,stars:1,cloud:'#200206',cloudA:.6,isl:'#0a0103',isl2:'#1e0306',haze:'#ff3b5c',foam:'#ff9cae',night:1};
+E4.vinf.theme='vvoid';E4.eater.theme='weater';
+const BG4={rocks:[],chunks:[]};for(let i=0;i<14;i++)BG4.rocks.push({a:Math.random()*TAU,d:200+Math.random()*700,s:3+Math.random()*9,v:.05+Math.random()*.08,r:Math.random()*6});
+for(let i=0;i<12;i++)BG4.chunks.push({a:Math.random()*TAU,d:180+Math.random()*120,s:6+Math.random()*16,v:.03+Math.random()*.05,f:Math.random()*.7,r:Math.random()*6});
+function bgVoid(c){const t=G.vt,hx=WL+(WR-WL)*.72,hy=WT+(HZ-WT)*.34,R=46;
+  // galaksi kuşağı
+  c.save();c.globalCompositeOperation='lighter';c.translate((WL+WR)/2,WT+(HZ-WT)*.45);c.rotate(-.35);for(let i=0;i<7;i++){glow(c,-500+i*170,Math.sin(i*1.7)*20,150,i%2?'#6d28d9':'#2a4ad9',.13);}
+  for(let i=0;i<120;i++){const x=((i*97.3)%1400)-700,y=Math.sin(i*12.9)*40;c.fillStyle=rgba('#e6dcff',.3+.3*Math.sin(t+i));c.fillRect(x,y,1.6,1.6);}c.restore();
+  // içeri süzülen yıldızlar ve kayalar
+  c.save();c.globalCompositeOperation='lighter';for(let i=0;i<40;i++){const p=((t*.08+i*.137)%1),a=i*2.399+p*4,d=(1-p)*700;const x=hx+Math.cos(a)*d,y=hy+Math.sin(a)*d*.55;c.strokeStyle=rgba('#d9b8ff',.5*p);c.lineWidth=1.4;line(c,x,y,x+Math.cos(a+1.4)*12*p,y+Math.sin(a+1.4)*7*p);}c.restore();
+  for(const r of BG4.rocks){const p=((t*r.v+r.r)%1),a=r.a+p*3,d=r.d*(1-p)+R;const x=hx+Math.cos(a)*d,y=hy+Math.sin(a)*d*.5;c.fillStyle=rgba('#1a0f2e',.9);c.save();c.translate(x,y);c.rotate(t*.5+r.r);c.fillRect(-r.s/2*(1-p*.6),-r.s/3,r.s*(1-p*.6),r.s*.66);c.restore();}
+  // kara delik + yığılma diski
+  c.save();c.globalCompositeOperation='lighter';glow(c,hx,hy,R*6,'#6d28d9',.55);glow(c,hx,hy,R*2.4,'#d9b8ff',.3);c.translate(hx,hy);c.save();c.scale(1,.28);c.rotate(t*.35);
+  for(let i=0;i<6;i++){c.strokeStyle=rgba(i%2?'#b388ff':'#ffe9ff',.75-i*.1);c.lineWidth=7-i;c.beginPath();c.arc(0,0,R*1.6+i*14,i*.9,i*.9+Math.PI*1.4);c.stroke();}c.restore();
+  c.strokeStyle=rgba('#ffffff',.8);c.lineWidth=2.5;c.beginPath();c.arc(0,0,R+3,0,TAU);c.stroke();c.restore();c.fillStyle='#000';circle(c,hx,hy,R);
+  c.save();c.translate(hx,hy);c.scale(1,.28);c.globalCompositeOperation='lighter';c.strokeStyle=rgba('#ffe9ff',.6);c.lineWidth=5;c.beginPath();c.arc(0,0,R*1.6,0,Math.PI);c.stroke();c.restore();}
+function bgEater(c){const t=G.vt,px=WL+(WR-WL)*.7,py=WT+(HZ-WT)*.38,R=110;
+  // kızıl ufuk nabzı (aşağıdaki boğaz)
+  c.save();c.globalCompositeOperation='lighter';glow(c,(WL+WR)/2,HZ+20,520,'#ff1f3d',.25+.12*Math.sin(t*1.6));c.restore();
+  // ısırılmış gezegen (ayrı tuvalde: ısırık sadece gezegeni keser)
+  const bx=px+R*.75,by=py-R*.55,BR=R*.75;if(!BG4.pc){BG4.pc=document.createElement('canvas');BG4.pc.width=BG4.pc.height=260;}const pc=BG4.pc,q=pc.getContext('2d'),O=130;q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,260,260);q.globalCompositeOperation='source-over';
+  const g=q.createRadialGradient(O-R*.4,O-R*.4,R*.1,O,O,R);g.addColorStop(0,'#8a3a3a');g.addColorStop(.6,'#4a1418');g.addColorStop(1,'#1a0406');q.fillStyle=g;q.beginPath();q.arc(O,O,R,0,TAU);q.fill();
+  q.strokeStyle=`rgba(255,90,60,${.75+.25*Math.sin(t*3)})`;q.lineWidth=2.5;for(const [a0,l] of [[2.4,.8],[3.3,.6],[4.1,.7],[1.6,.5]]){q.beginPath();let x=O+Math.cos(a0)*R*.2,y=O+Math.sin(a0)*R*.2;q.moveTo(x,y);for(let k=0;k<5;k++){x+=Math.cos(a0+Math.sin(k*3)*.6)*R*l*.18;y+=Math.sin(a0+Math.sin(k*3)*.6)*R*l*.18;q.lineTo(x,y);}q.stroke();}
+  const lbx=O+R*.75,lby=O-R*.55;q.globalCompositeOperation='destination-out';q.beginPath();q.arc(lbx,lby,BR,0,TAU);q.fill();for(let i=0;i<9;i++){const a=Math.PI*.55+i*.16;q.beginPath();q.arc(lbx+Math.cos(a)*BR,lby+Math.sin(a)*BR,BR*.13,0,TAU);q.fill();}
+  q.globalCompositeOperation='source-atop';q.strokeStyle='rgba(255,70,40,.95)';q.lineWidth=6;q.beginPath();q.arc(lbx,lby,BR+3,0,TAU);q.stroke();q.globalCompositeOperation='source-over';
+  c.drawImage(pc,px-O,py-O);c.save();c.globalCompositeOperation='lighter';glow(c,bx-BR*.55,by+BR*.55,46,'#ff5a1f',.45);c.restore();
+  // kopan parçalar
+  for(const k of BG4.chunks){const p=((t*k.v+k.f)%1),a=k.a+p*1.5,d=k.d+p*160;const x=bx+Math.cos(a)*d*.8,y=by+Math.sin(a)*d*.4+p*120;c.save();c.translate(x,y);c.rotate(t*.7+k.r);c.fillStyle=rgba('#3a1014',1-p*.6);c.beginPath();c.moveTo(-k.s,0);c.lineTo(-k.s*.3,-k.s*.7);c.lineTo(k.s*.8,-k.s*.3);c.lineTo(k.s*.5,k.s*.6);c.closePath();c.fill();c.restore();}}
+function bgEaterTeeth(c){const t=G.vt;c.fillStyle='#120104';for(let i=0;i<16;i++){const x=WL+((i*137+G.scroll*.06)%(WR-WL+200))-100,h=50+((i*71)%90),w=18+((i*13)%22);c.beginPath();c.moveTo(x-w,HZ+4);c.quadraticCurveTo(x-w*.4,HZ-h*.5,x,HZ-h);c.quadraticCurveTo(x+w*.3,HZ-h*.5,x+w,HZ+4);c.closePath();c.fill();}
+  c.fillStyle=rgba('#ff3b5c',.25);for(let i=0;i<16;i++){const x=WL+((i*137+G.scroll*.06)%(WR-WL+200))-100,h=50+((i*71)%90);c.fillRect(x-1,HZ-h+6,2,h*.4);}}
+{const _ds=drawSky;drawSky=function(c){_ds.apply(this,arguments);const th=G.theme;if(th===THEMES.vvoid)bgVoid(c);else if(th===THEMES.weater){bgEater(c);bgEaterTeeth(c);}};}
+// ---- PC: ↑ ↑ ← → hile panelini açar (ayarlardaki ile aynı) ----
+{const SEQ=['ArrowUp','ArrowUp','ArrowLeft','ArrowRight'];let buf=[],lt=0;
+  addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;if(!e.key.startsWith('Arrow'))return;const n=performance.now();if(n-lt>2500)buf=[];lt=n;buf.push(e.key);if(buf.length>4)buf.shift();
+    if(buf.length===4&&buf.every((k,i)=>k===SEQ[i])){buf=[];e.preventDefault();try{openCheat();}catch(_){}}});}
+
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
 function updGod(dt){
