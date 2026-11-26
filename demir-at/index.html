@@ -9410,7 +9410,7 @@ const gaSt=()=>{save.ext.gacha=save.ext.gacha||{};const g=save.ext.gacha;g.tok=g
 function gaOpen(){const n=Date.now();return n>=GA.from&&n<GA.to;}
 function gaLeft(){const ms=Math.max(0,GA.to-Date.now()),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return d>0?`${d} gün ${h} sa`:`${h} sa ${m} dk`;}
 // kaptan şansı: çekiliş numarasına göre (1..80)
-function gaRate(k){return k>=GA.hard?1:k>=71?.5:k>=61?.35:k>=51?.3:.005;}
+function gaRate(k){return k>=GA.hard?1:k>=71?.5:k>=61?.35:k>=51?.3:.002;}
 // gacha'ya özel kozmetikler (sahip olunmadıkça dükkanda görünmez)
 COSM.push({id:'g_neon_flag',cat:'flag',name:'Neon Devre Bayrağı',price:0,pat:'neon',season:'g',ga:'adam'},{id:'g_neon_trail',cat:'trail',name:'Neon Veri İzi',price:0,type:'neon',season:'g',ga:'adam'},
   {id:'g_ice_flag',cat:'flag',name:'Buzdağı Bayrağı',price:0,pat:'iceberg',season:'g',ga:'edward'},{id:'g_note_trail',cat:'trail',name:'Nota İzi',price:0,type:'notes',season:'g',ga:'edward'});
@@ -9545,7 +9545,7 @@ function gaRender(){const ov=$('gaOv');if(!ov)return;const g=gaSt(),bid=GA_SEL,B
     <div class="gpity">Garantiye kalan: <b>${GA.hard-k}</b> çekiliş · şu anki şans: <b>%${(gaRate(k+1)*100).toFixed(1).replace('.0','')}</b><div class="bar"><i style="width:${k/GA.hard*100}%"></i></div></div></div></div>
   ${open?`<div class="gbtns"><button class="gbtn" data-n="1">1x ÇAĞIR<small><i class="gtk"></i> 1 sikke</small></button><button class="gbtn p10" data-n="10">10x ÇAĞIR<small><i class="gtk"></i> 10 sikke · en az 1 mor</small></button></div>
   <div class="gbuy"><button class="gb gab-buy" data-b="1"><i class="gtk"></i> 1 sikke al · 🦪 1000</button><button class="gb gab-buy" data-b="10"><i class="gtk"></i> 10 sikke al · 🦪 10000</button></div>`:`<div class="gend">Bu çağrı sona erdi</div>`}
-  <div class="grates"><b>Şanslar</b> · Kaptan: 1–50. çekiliş <b>%0.5</b> · 51–60 <b>%30</b> · 61–70 <b>%35</b> · 71–79 <b>%50</b> · <b>80. çekiliş garanti</b><br>
+  <div class="grates"><b>Şanslar</b> · Kaptan: 1–50. çekiliş <b>%0.2</b> · 51–60 <b>%30</b> · 61–70 <b>%35</b> · 71–79 <b>%50</b> · <b>80. çekiliş garanti</b><br>
   Diğer: Altın %4 (bu kaptana özel bayrak/iz, bol İnci, sikke iadesi) · Mor %20 (İnci, anahtar, Uyanış Taşı, kozmetik) · Mavi (İnci, anahtar)<br>
   Her kaptanın sayacı ayrıdır ve kaptan çıkana kadar korunur. Kaptan tekrar çıkarsa yükselir (en fazla ✦✦✦). Sende 🦪 ${fmt(save.pearls)} İnci var.</div></div>`;
   capPortrait(ov.querySelector('canvas.cp'),C.look);if(S)ov.querySelector('canvas.sh').getContext('2d').drawImage(skinPreview(S.id),0,0);
