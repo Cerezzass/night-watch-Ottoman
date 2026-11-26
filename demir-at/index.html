@@ -510,6 +510,13 @@ function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');i
   if(s.cap){if(s.cap.sel)save.cap.sel=s.cap.sel;if(Array.isArray(s.cap.own))save.cap.own=s.cap.own;if(s.cap.ab)Object.assign(save.cap.ab,s.cap.ab);}if(!save.cap.own.includes('klasik'))save.cap.own.push('klasik');
   for(const k of ['seenT','seenE','seenB','seenW','ach'])if(Array.isArray(s[k]))save[k]=s[k];if(typeof s.nick==='string')save.nick=s.nick.slice(0,16);if(s.cfg&&typeof s.cfg==='object')save.cfg=Object.assign({mus:.6,sfx:1,skip:false,q:'high',shake:true,dmg:true},s.cfg);if(s.st)save.st=s.st;if(s.ext&&typeof s.ext==='object')save.ext=s.ext;}}catch(e){}}
 function writeSave(){try{localStorage.setItem(SKEY,JSON.stringify(save));}catch(e){}}
+// bozuk/elle değiştirilmiş kayda karşı: sayısal alanları temizle
+function saveSane(){const N=(v,d,lo,hi)=>{v=Number(v);if(!isFinite(v))v=d;return Math.min(hi,Math.max(lo,Math.floor(v)));};
+  save.level=N(save.level,1,1,100000);save.pearls=N(save.pearls,0,0,1e12);save.keys=N(save.keys,0,0,1e9);save.bestWave=N(save.bestWave,0,0,1e7);
+  for(const k of ['income','damage','luck'])save.up[k]=N(save.up[k],0,0,100000);for(const k in save.ship)save.ship[k]=N(save.ship[k],0,0,100000);for(const k in save.cap.ab)save.cap.ab[k]=N(save.cap.ab[k],0,0,100);
+  if(!save.ext||typeof save.ext!=='object')save.ext={};const g=save.ext.gacha;if(g&&typeof g==='object'){g.tok=N(g.tok,0,0,1e6);if(!g.pity||typeof g.pity!=='object')g.pity={};for(const k of ['adam','edward'])g.pity[k]=N(g.pity[k],0,0,79);if(!g.cons||typeof g.cons!=='object')g.cons={};g.n=N(g.n,0,0,1e9);}
+  if(typeof save.ext.stones!=='undefined')save.ext.stones=N(save.ext.stones,0,0,1e6);
+  if(!CAPS.some(c=>c.id===save.cap.sel))save.cap.sel='klasik';}
 
 // =====================================================================
 //  AUDIO (tamamen kodla üretilir)
@@ -9386,7 +9393,7 @@ function ccDrawShip(c){const C=GSK.cc;if(!C)return;const t=C.t,T=G.vt;const up=t
   if(t>CC_IN&&t<C.T-CC_OUT){const pul=.5+.5*Math.sin(T*7.5);cskLit(c,()=>{for(const s of G.slots)if(s.tower){glow(c,s.x,DECK_Y-60,60,'#ffd84d',.22+.15*pul);}});}}
 function ccDrawWorld(c){const C=GSK.cc;if(!C)return;const t=C.t,T=G.vt,a=t<CC_IN?ssm(0,.8,t):t>C.T-CC_OUT?1-ssm(C.T-CC_OUT,C.T,t):1;
   // sıcak sahne tonu
-  c.save();c.globalAlpha=.12*a;const g=c.createRadialGradient(640,380,80,640,380,900);g.addColorStop(0,'#ffd89a');g.addColorStop(1,'#3a1a00');c.fillStyle=g;c.globalCompositeOperation='soft-light';c.fillRect(V.l,V.t,V.r-V.l,V.b-V.t);c.restore();
+  
   // sürüklenen buzdağları (şaka)
   for(const i of C.ice){c.save();c.globalAlpha=.85*a;c.translate(i.x,i.y);c.scale(i.s,i.s);c.fillStyle='#e8f6ff';c.beginPath();c.moveTo(-50,0);c.lineTo(-30,-40);c.lineTo(-8,-30);c.lineTo(10,-70);c.lineTo(34,-28);c.lineTo(56,0);c.closePath();c.fill();
     c.fillStyle='#b8dcf0';c.beginPath();c.moveTo(10,-70);c.lineTo(34,-28);c.lineTo(56,0);c.lineTo(18,0);c.closePath();c.fill();c.fillStyle='rgba(120,180,220,.35)';c.beginPath();c.moveTo(-50,0);c.lineTo(56,0);c.lineTo(40,30);c.lineTo(-38,26);c.closePath();c.fill();c.restore();}
@@ -9716,6 +9723,78 @@ I18N_FULL.push([/^⌛ (\d+) gün (\d+) sa kaldı$/,'⌛ $1d $2h left'],[/^⌛ (\
   [/^Her kaptanın sayacı ayrıdır ve kaptan çıkana kadar korunur\. Kaptan tekrar çıkarsa yükselir \(en fazla ✦✦✦\)\. Sende 🦪 (\S+) İnci var\.$/,'Each captain has a separate pity counter that carries over until the captain drops. Duplicates ascend the captain (max ✦✦✦). You have 🦪 $1 Pearls.'],
   [/^(\d+) İnci$/,'$1 Pearls'],[/^(\d+) Anahtar$/,'$1 Keys'],[/^1 Uyanış Taşı$/,'1 Awakening Stone'],[/^(\d+) Uyanış Taşı$/,'$1 Awakening Stones'],[/^(.+?) (✦+)$/,'$1 $2'],[/^(.+?) → 🦪 (\d+) İnci$/,'$1 → 🦪 $2 Pearls'],
   [/^🚢 Özel gemi: (.+)$/,'🚢 Exclusive ship: $1']);
+
+// =====================================================================
+//  PERFORMANS 3: kalabalık sahnelerde yük sınırları (görünüşü bozmadan)
+// =====================================================================
+// 1) uçan altınlar: üst sınır, altın kutusu konumu önbelleği, zıplama animasyonu kısıtlaması (her parada düzen hesabı yapma)
+const CNS={x:0,y:0,rt:-1e9,bump:0,cap:150};
+coinsFly=function(wx,wy,n){const L=G.coins.length;if(L>=CNS.cap)return;if(L>=CNS.cap*.6)n=Math.min(n,1);const s=w2s(wx,wy);
+  for(let i=0;i<n;i++)G.coins.push({x:s.x+rand(-8,8),y:s.y+rand(-8,8),vx:rand(-140,140),vy:rand(-260,-90),t:-i*.04,sx:0,sy:0});};
+{const _cs=coinsFlyScreen;coinsFlyScreen=function(x,y,n){const L=G.coins.length;if(L>=CNS.cap)return;if(L>=CNS.cap*.6)n=Math.min(n,2);return _cs.call(this,x,y,n);};}
+updCoins=function(dt){if(!G.coins.length)return;const now=performance.now();
+  if(now-CNS.rt>400){const r=$('goldIco').getBoundingClientRect();CNS.x=r.left+r.width/2;CNS.y=r.top+r.height/2;CNS.rt=now;}const tx=CNS.x,ty=CNS.y;let arrived=0;
+  for(let i=G.coins.length-1;i>=0;i--){const k=G.coins[i];k.t+=dt;if(k.t<0)continue;
+    if(k.t<.3){k.x+=k.vx*dt;k.y+=k.vy*dt;k.vy+=700*dt;k.sx=k.x;k.sy=k.y;}
+    else{const p=Math.min(1,(k.t-.3)/.42),e=eIC(p);k.x=lerp(k.sx,tx,e);k.y=lerp(k.sy,ty,e)-Math.sin(p*Math.PI)*40;if(p>=1){G.coins.splice(i,1);arrived++;}}}
+  if(arrived){sfx('coin');if(now-CNS.bump>110){CNS.bump=now;const gc=$('goldChip');gc.classList.remove('bump');void gc.offsetWidth;gc.classList.add('bump');}}};
+addEventListener('resize',()=>{CNS.rt=-1e9;});
+// 2) hasar yazıları: en fazla 70 hasar sayısı aynı anda (en eskisi gider); diğer yazılar (altın, uyarı) korunur
+{const _uf=updFloats;const isGold=f=>!f.dmg&&!f.crit&&typeof f.text==='string'&&f.text.charCodeAt(0)===43&&/^\+\d+$/.test(f.text);
+  updFloats=function(dt){const r=_uf.apply(this,arguments);const F=G.floats;if(F.length>40){let g=0,n=0;for(const f of F){if(isGold(f))g++;else if(f.dmg)n++;}
+    for(let i=0;i<F.length&&g>25;){if(isGold(F[i])){F.splice(i,1);g--;}else i++;}
+    for(let i=0;i<F.length&&n>55;){if(F[i].dmg){F.splice(i,1);n--;}else i++;}
+    while(F.length>85)F.shift();}return r;};}
+// 3) parçacıklar: yüksek kalitede 1300, çözünürlük düşürülmüşse (yavaş cihaz) 800, düşük kalitede 500
+P=function(o){const q=cfg().q,cap=q==='low'?500:(DRS&&DRS.rs<.95)?800:1300;if(G.parts.length<cap)G.parts.push(mkP(o));};
+
+// =====================================================================
+//  PERFORMANS 4: Sonsuz Boşluk / Dünya Yiyen arka planlarının sabit katmanları önbellekte
+// =====================================================================
+const BG4P={hx:922,R:46,px:896,PR:110};
+function bgVoidStatic(c){const hx=BG4P.hx,hy=HZ*.34,R=BG4P.R;
+  c.save();c.globalCompositeOperation='lighter';c.translate(640,HZ*.45);c.rotate(-.35);for(let i=0;i<7;i++)glow(c,-500+i*170,Math.sin(i*1.7)*20,150,i%2?'#6d28d9':'#2a4ad9',.13);
+  for(let i=0;i<120;i++){const x=((i*97.3)%1400)-700,y=Math.sin(i*12.9)*40;c.fillStyle=rgba('#e6dcff',.3+.3*Math.abs(Math.sin(i*2.1)));c.fillRect(x,y,1.6,1.6);}c.restore();
+  c.save();c.globalCompositeOperation='lighter';glow(c,hx,hy,R*6,'#6d28d9',.55);glow(c,hx,hy,R*2.4,'#d9b8ff',.3);c.restore();}
+bgVoid=function(c){const t=G.vt,hx=BG4P.hx,hy=HZ*.34,R=BG4P.R;if(!bgCache(c,'v4s',HZ+14,bgVoidStatic))bgVoidStatic(c);
+  c.save();c.globalCompositeOperation='lighter';c.lineWidth=1.4;for(let i=0;i<40;i++){const p=((t*.08+i*.137)%1),a=i*2.399+p*4,d=(1-p)*700;const x=hx+Math.cos(a)*d,y=hy+Math.sin(a)*d*.55;c.strokeStyle=rgba('#d9b8ff',.5*p);line(c,x,y,x+Math.cos(a+1.4)*12*p,y+Math.sin(a+1.4)*7*p);}c.restore();
+  c.fillStyle=rgba('#1a0f2e',.9);for(const r of BG4.rocks){const p=((t*r.v+r.r)%1),a=r.a+p*3,d=r.d*(1-p)+R;const x=hx+Math.cos(a)*d,y=hy+Math.sin(a)*d*.5;c.save();c.translate(x,y);c.rotate(t*.5+r.r);c.fillRect(-r.s/2*(1-p*.6),-r.s/3,r.s*(1-p*.6),r.s*.66);c.restore();}
+  c.save();c.globalCompositeOperation='lighter';c.translate(hx,hy);c.save();c.scale(1,.28);c.rotate(t*.35);
+  for(let i=0;i<6;i++){c.strokeStyle=rgba(i%2?'#b388ff':'#ffe9ff',.75-i*.1);c.lineWidth=7-i;c.beginPath();c.arc(0,0,R*1.6+i*14,i*.9,i*.9+Math.PI*1.4);c.stroke();}c.restore();
+  c.strokeStyle=rgba('#ffffff',.8);c.lineWidth=2.5;c.beginPath();c.arc(0,0,R+3,0,TAU);c.stroke();c.restore();c.fillStyle='#000';circle(c,hx,hy,R);
+  c.save();c.translate(hx,hy);c.scale(1,.28);c.globalCompositeOperation='lighter';c.strokeStyle=rgba('#ffe9ff',.6);c.lineWidth=5;c.beginPath();c.arc(0,0,R*1.6,0,Math.PI);c.stroke();c.restore();};
+// Dünya Yiyen: gezegen bir kez çizilir (önceden her karede yeniden üretiliyordu)
+function bgEaterPlanet(){if(BG4.pc2)return BG4.pc2;const R=BG4P.PR,BR=R*.75,pc=document.createElement('canvas');pc.width=pc.height=260;const q=pc.getContext('2d'),O=130;
+  const g=q.createRadialGradient(O-R*.4,O-R*.4,R*.1,O,O,R);g.addColorStop(0,'#8a3a3a');g.addColorStop(.6,'#4a1418');g.addColorStop(1,'#1a0406');q.fillStyle=g;q.beginPath();q.arc(O,O,R,0,TAU);q.fill();
+  q.strokeStyle='rgba(255,90,60,.85)';q.lineWidth=2.5;for(const [a0,l] of [[2.4,.8],[3.3,.6],[4.1,.7],[1.6,.5]]){q.beginPath();let x=O+Math.cos(a0)*R*.2,y=O+Math.sin(a0)*R*.2;q.moveTo(x,y);for(let k=0;k<5;k++){x+=Math.cos(a0+Math.sin(k*3)*.6)*R*l*.18;y+=Math.sin(a0+Math.sin(k*3)*.6)*R*l*.18;q.lineTo(x,y);}q.stroke();}
+  const lbx=O+R*.75,lby=O-R*.55;q.globalCompositeOperation='destination-out';q.beginPath();q.arc(lbx,lby,BR,0,TAU);q.fill();for(let i=0;i<9;i++){const a=Math.PI*.55+i*.16;q.beginPath();q.arc(lbx+Math.cos(a)*BR,lby+Math.sin(a)*BR,BR*.13,0,TAU);q.fill();}
+  q.globalCompositeOperation='source-atop';q.strokeStyle='rgba(255,70,40,.95)';q.lineWidth=6;q.beginPath();q.arc(lbx,lby,BR+3,0,TAU);q.stroke();return BG4.pc2=pc;}
+function bgEaterStatic(c){const px=BG4P.px,py=HZ*.38;c.save();c.globalCompositeOperation='lighter';glow(c,640,HZ+20,520,'#ff1f3d',.3);c.restore();c.drawImage(bgEaterPlanet(),px-130,py-130);}
+bgEater=function(c){const t=G.vt,px=BG4P.px,py=HZ*.38,R=BG4P.PR,bx=px+R*.75,by=py-R*.55,BR=R*.75;if(!bgCache(c,'e4s',HZ+14,bgEaterStatic))bgEaterStatic(c);
+  c.save();c.globalCompositeOperation='lighter';glow(c,bx-BR*.55,by+BR*.55,46,'#ff5a1f',.35+.15*Math.sin(t*3));c.restore();
+  for(const k of BG4.chunks){const p=((t*k.v+k.f)%1),a=k.a+p*1.5,d=k.d+p*160;const x=bx+Math.cos(a)*d*.8,y=by+Math.sin(a)*d*.4+p*120;c.save();c.translate(x,y);c.rotate(t*.7+k.r);c.fillStyle=rgba('#3a1014',1-p*.6);c.beginPath();c.moveTo(-k.s,0);c.lineTo(-k.s*.3,-k.s*.7);c.lineTo(k.s*.8,-k.s*.3);c.lineTo(k.s*.5,k.s*.6);c.closePath();c.fill();c.restore();}};
+
+// =====================================================================
+//  PERFORMANS 5: uçan yazılar hazır görsellerle (her karede kontur çizimi yok)
+// =====================================================================
+const FSPR={m:new Map(),mc:document.createElement('canvas').getContext('2d')};
+function floatSpr(f,res){const cg=f.dmg&&f.crit,fs=Math.max(6,Math.round(f.size)),key=f.text+'|'+f.color+'|'+(cg?1:0)+'|'+fs+'|'+res;let S=FSPR.m.get(key);
+  if(S){FSPR.m.delete(key);FSPR.m.set(key,S);return S;}
+  const font=`${fs}px "Lilita One",Impact,sans-serif`,m=FSPR.mc;m.font=font;const tw=m.measureText(f.text).width,lw=f.size*(f.dmg?.26:.24),pad=lw+(cg?3:1),W=Math.ceil(tw+pad*2+2),H=Math.ceil(fs*1.25+pad*2);
+  const cv=document.createElement('canvas');cv.width=Math.max(1,Math.ceil(W*res));cv.height=Math.max(1,Math.ceil(H*res));const c=cv.getContext('2d');c.scale(res,res);c.font=font;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';const x=W/2,y=H/2;
+  if(cg){c.fillStyle='rgba(0,0,0,.35)';c.fillText(f.text,x+1.5,y+2.5);}
+  c.lineWidth=lw;c.strokeStyle=cg?'rgba(70,10,0,.95)':'rgba(20,10,0,.9)';c.strokeText(f.text,x,y);
+  if(cg){const g=c.createLinearGradient(0,y-fs*.5,0,y+fs*.5);g.addColorStop(0,'#fff6c0');g.addColorStop(.5,'#ffcc00');g.addColorStop(1,'#ff7a1a');c.fillStyle=g;}else c.fillStyle=f.color;c.fillText(f.text,x,y);
+  S={cv,w:W,h:H,fs};FSPR.m.set(key,S);if(FSPR.m.size>360)FSPR.m.delete(FSPR.m.keys().next().value);return S;}
+drawFloats=function(c){if(!G.floats.length)return;const res=Math.min(4,Math.max(1,Math.round(DPR*V.s*(G.cam.z||1)*1.15*2)/2));
+  for(const f of G.floats){const a=clamp(f.life/f.max*2.2,0,1),age=f.max-f.life;let s,x=f.x,y=f.y;if(a<=0)continue;
+    if(f.dmg){const k=Math.min(1,(f.pop||0)/(f.crit?.24:.17));s=lerp(f.crit?1.75:1.38,1,ezOB(k));if(f.life<f.max*.25)s*=.82+.18*(f.life/(f.max*.25));
+      if(f.crit&&f.pop<.28){x+=Math.sin(f.pop*90)*2.4*(1-f.pop/.28);y+=Math.cos(f.pop*77)*1.6*(1-f.pop/.28);}}
+    else s=f.crit?1+Math.max(0,.9-age*5):1+Math.max(0,.3-age*3);
+    const S=floatSpr(f,res),k=Math.round(f.size*s)/S.fs;
+    if(f.dmg&&f.crit){const fs=f.size*s;c.globalCompositeOperation='lighter';glow(c,x,y,fs*1.1,'#ff7a1a',.45*a);glow(c,x,y-fs*.2,fs*.6,'#ffe45c',.35*a);c.globalCompositeOperation='source-over';}
+    c.globalAlpha=a;c.drawImage(S.cv,x-S.w*k/2,y-S.h*k/2,S.w*k,S.h*k);}
+  c.globalAlpha=1;};
 
 // --- efekt güncellemesi ---
 function gkHit(q,e,dmg,col){if(!e||!e.alive||q.hit.has(e))return false;q.hit.add(e);dealDamage(e,dmg,{col});return true;}
@@ -11458,7 +11537,7 @@ function loop(now){
   const rdt=Math.min(.05,(now-lastT)/1000);lastT=now;
   try{update(rdt);if(!G.paused&&!CR.on&&!G.augOpen){updPet(rdt);updTrail(rdt);}const lite=G.mode!=='play'&&!CR.on;LF_=(LF_+1)%2;if(!lite||LF_===0)render();updateCrate(rdt);drawCrate();updHUD();}catch(err){console.error(err);}
   requestAnimationFrame(loop);}
-loadSave();save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
+loadSave();try{saveSane();}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});
 requestAnimationFrame(loop);
 </script>
