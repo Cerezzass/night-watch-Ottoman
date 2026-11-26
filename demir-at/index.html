@@ -9054,7 +9054,7 @@ const EV_ALT={vinf:2,tlord:2};let EVC={ev:0,t:0,ang:0,rec:0,o:{},col:'#fff'};
 // yıldız atlayınca sıradaki varyantı ata (oyuncu bazında sırayla)
 function evNext(k){save.ext.evAlt=save.ext.evAlt||{};const n=save.ext.evAlt[k]||0;save.ext.evAlt[k]=n+1;return n%EV_ALT[k];}
 function evTrack(){for(let i=0;i<5;i++){const s=G.slots[i],tw=s&&s.tower;if(!tw||tw.r!==6)continue;const k=TW[tw.t].kind;if(!EV_ALT[k])continue;
-  if(tw._ls===undefined){tw._ls=tw.star;if(tw.ev===undefined&&tw.star>=2)tw.ev=evNext(k);continue;}if(tw.star>tw._ls)tw.ev=evNext(k);tw._ls=tw.star;}}
+  if(tw.ev===undefined&&tw.star>=2)tw.ev=evNext(k);}}
 {const _dts=drawTowers;drawTowers=function(c){try{evTrack();}catch(e){}return _dts.apply(this,arguments);};}
 // ---- çizim yardımcıları ----
 function evWing(c,s,lv,t,hc,S){const n=lv===3?7:5,span=lv===3?74:54,fl=Math.sin(t*2.2)*.1;c.save();c.translate(s*12,hc-2);c.rotate(s*fl);
