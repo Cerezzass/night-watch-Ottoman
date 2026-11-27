@@ -12123,6 +12123,39 @@ function offShow(){const P=save.ext.offPend;if(!P||OFF.open)return;OFF.open=true
 document.addEventListener('visibilitychange',()=>{try{if(document.hidden)offMark();else if(G.mode!=='play')offCheck();}catch(e){}});
 addEventListener('pagehide',()=>{try{offMark();}catch(e){}});
 {const _el=enterLobby;enterLobby=function(){const r=_el.apply(this,arguments);try{if(save.ext.offPend&&!OFF.open)setTimeout(offShow,600);}catch(e){}return r;};}
+// =====================================================================
+//  TAYFA SANDIKLARI · HIZLI AÇMA: anahtar düğmesine basılı tut → anahtar yettikçe art arda, animasyonsuz açar.
+//  Godly ve üstü çıkarsa seri durur, o sandık tam animasyonla açılır (maç içindeki çoklu sandıkla aynı mantık).
+// =====================================================================
+const CBUR={t:null,iv:null,hold:null,suppress:false,n:0,nw:0,pr:0,el:null};
+function cburOne(){const t=CBUR.t;if(!t)return false;if(CR.on||G.mode!=='lobby'){return false;}
+  if(save.keys<KEY_COST){toast(i18nLang()==='en'?'Out of keys!':'Anahtar bitti!');return false;}
+  const r=rollCrewRar(t);
+  if(r>=4){G.force=r;cburStop();openCrewChest(t);return false;}
+  save.keys-=KEY_COST;const pool=CI_BY_TR[t],wt=pick(pool[r]),I=CREW_ITEMS[wt],dup=save.crewInv.includes(I.name);let gain=0;
+  if(dup){gain=CI_DUP[r];save.pearls+=gain;CBUR.pr+=gain;}else{save.crewInv.push(I.name);CBUR.nw++;}
+  CBUR.n++;writeSave();
+  const b=CBUR.el,R=RAR[r],en=i18nLang()==='en';
+  if(b){const rc=b.getBoundingClientRect(),d=document.createElement('div');d.className='bpop';d.style.left=(rc.left+rc.width/2)+'px';d.style.top=(rc.top-4)+'px';d.style.color=R.color;
+    d.textContent=I.ico+' '+trx(I.name)+(dup?` → +${fmt(gain)} 🦪`:(en?' · NEW!':' · YENİ!'));document.body.appendChild(d);setTimeout(()=>d.remove(),950);}
+  sfx(r>=3?'reveal':'pop',r>=3?Math.min(5,r+1):undefined);
+  try{$('pKeys').textContent=fmt(save.keys);document.querySelectorAll('#chests .kbuy').forEach(x=>x.classList.toggle('no',save.keys<KEY_COST));}catch(e){}
+  return true;}
+function cburStart(t,el){if(CBUR.iv)return;Object.assign(CBUR,{t,el,n:0,nw:0,pr:0,suppress:true});el.classList.add('burst');if(!cburOne()){cburStop();return;}CBUR.iv=setInterval(()=>{if(!cburOne())cburStop();},260);}
+function cburStop(){if(CBUR.iv)clearInterval(CBUR.iv);CBUR.iv=null;if(CBUR.el)CBUR.el.classList.remove('burst');const en=i18nLang()==='en';
+  if(CBUR.n>1)toast(en?`📦 ${CBUR.n} chests opened · ${CBUR.nw} new${CBUR.pr?` · +${fmt(CBUR.pr)} Pearls`:''}`:`📦 ${CBUR.n} sandık açıldı · ${CBUR.nw} yeni${CBUR.pr?` · +${fmt(CBUR.pr)} İnci`:''}`);
+  const did=CBUR.n>0;CBUR.t=null;CBUR.n=0;if(did&&G.mode==='lobby'&&!CR.on){try{buildLobby();}catch(e){}}}
+{const st=document.createElement('style');st.textContent=`#chests .kbuy{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#chests .kbuy.burst{transform:scale(.94);filter:brightness(1.2) drop-shadow(0 0 10px #ffd84d)}
+#chests .khint{display:block;font:700 10.5px system-ui,sans-serif;opacity:.6;margin-top:3px;text-align:center}`;document.head.appendChild(st);}
+function cburBind(){document.querySelectorAll('#chests .kbuy').forEach(el=>{if(el.dataset.cb)return;el.dataset.cb=1;const t=el.dataset.t;
+  el.addEventListener('pointerdown',e=>{if(G.mode!=='lobby'||CR.on)return;CBUR.suppress=false;clearTimeout(CBUR.hold);CBUR.hold=setTimeout(()=>{if(save.keys>=KEY_COST&&!CR.on)cburStart(t,el);},450);});
+  const end=()=>{clearTimeout(CBUR.hold);if(CBUR.iv)cburStop();};for(const ev of ['pointerup','pointerleave','pointercancel'])el.addEventListener(ev,end);
+  el.addEventListener('click',e=>{if(CBUR.suppress){CBUR.suppress=false;e.stopImmediatePropagation();e.preventDefault();}},true);
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+  if(!el.parentNode.querySelector('.khint')){const h=document.createElement('small');h.className='khint';h.textContent=i18nLang()==='en'?'hold: open many':'basılı tut: hızlı aç';el.after(h);}});}
+{const _b=buildLobby;buildLobby=function(){const r=_b.apply(this,arguments);try{cburBind();}catch(e){}return r;};}
+{const _e=enterLobby;enterLobby=function(){cburStop();return _e.apply(this,arguments);};}
 function bootGame(){loadSave();try{saveSane();}catch(e){}let __offSeen=save.ext&&save.ext.seen;try{const ls=+localStorage.getItem('demirat_seen');if(ls&&(!(__offSeen>0)||ls>__offSeen))__offSeen=ls;}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});
 requestAnimationFrame(loop);if(CG.ok)try{CG.sdk.game.loadingStop();}catch(e){}try{if(save.ext){if(typeof __offSeen==='number')save.ext.seen=__offSeen;if(save.ext.offPend)setTimeout(offShow,900);else offCheck();}}catch(e){}}
