@@ -143,7 +143,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 .ovl{position:fixed;inset:0;z-index:45;display:none;background:rgba(3,6,16,.82);backdrop-filter:blur(3px)}
 .ovl.show{display:block;animation:up .2s ease-out}
 .ovin{text-align:left;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(940px,96vw);height:min(660px,94vh);display:flex;flex-direction:column;padding:14px 16px;border-radius:22px;background:linear-gradient(#141e3c,#0a1024);border:3px solid rgba(255,255,255,.1);box-shadow:0 20px 60px rgba(0,0,0,.6)}
-.ovin .px{position:absolute;right:10px;top:6px;font-size:22px;background:none;color:#9fb3d6;padding:6px}
+.ovin .px{position:absolute;right:10px;top:6px;font-size:22px;background:none;color:#9fb3d6;padding:6px;z-index:6}
 .ovt{font-family:'Lilita One';font-size:26px;color:#ffd84d;text-align:center;margin-bottom:8px}
 .ctab{flex:1;font-size:14px;padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.08);color:#9fb3d6;white-space:nowrap}
 .ctab.on{background:linear-gradient(#45537a,#2a3456);color:#fff;border-color:rgba(255,216,77,.5);box-shadow:0 3px 0 #151b31}
@@ -12334,12 +12334,23 @@ function netPid(){const X=save.ext||(save.ext={});if(!X.pid||!/^[a-z0-9-]{6,40}$
 function netName(){return (save.nick||'').trim()||('Kaptan'+netPid().slice(-4).toUpperCase());}
 async function netGet(p){const r=await fetch(NET.url+p,{cache:'no-store'});return r.json();}
 async function netPost(p,o){const r=await fetch(NET.url+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});return r.json();}
+// ---- sunucuya erişim yoklaması ----
+// İnternet yoksa ya da sayfa dış bağlantıya izin vermiyorsa (ör. claude.ai önizlemesi) beklemeden anlaşılır mesaj gösterilir.
+NET.ok=null;NET.okAt=0;
+async function netProbe(force){if(!netOn())return false;if(!force&&NET.ok!==null&&Date.now()-NET.okAt<60000)return NET.ok;
+  let ac=null;try{ac=new AbortController();}catch(e){}const tm=setTimeout(()=>{try{ac&&ac.abort();}catch(e){}},5000);
+  try{const r=await fetch(NET.url+'/health',{cache:'no-store',signal:ac?ac.signal:undefined});NET.ok=!!r.ok;}catch(e){NET.ok=false;}finally{clearTimeout(tm);}
+  NET.okAt=Date.now();return NET.ok;}
+function netDown(){return NET.ok===false&&Date.now()-NET.okAt<20000;}
+function netPreview(){try{return !!(window.claude&&typeof window.claude.use==='function');}catch(e){return false;}}
+function netDownMsg(en){return netPreview()?(en?'Online modes are off in this preview. They work in the published game.':'Online modlar bu önizlemede kapalı. Yayındaki oyunda çalışır.'):(en?'Could not reach the server. Check your connection and try again.':'Sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene.');}
+if(netOn())setTimeout(()=>netProbe(),1500);
 // ---- Dev Boss ----
 const WBX={st:null,t:0,busy:false,claimed:false};
 const WB_INFO={kraken:['🐙','KADİM KRAKEN','ANCIENT KRAKEN'],leviathan:['🐋','BUZUL LEVİATHAN','FROST LEVIATHAN'],cthulhu:['🦑','CTHULHU','CTHULHU'],queen:['👑','DENİZ KRALİÇESİ','SEA QUEEN'],dragon:['🐉','ATEŞ EJDERHASI','FIRE DRAGON']};
 function wbInfo(k){const I=WB_INFO[k]||WB_INFO.kraken,en=i18nLang()==='en';return {ico:I[0],name:en?I[2]:I[1]};}
 async function wbFetch(force){if(!netOn()||WBX.busy)return WBX.st;if(!force&&WBX.st&&Date.now()-WBX.t<30000)return WBX.st;WBX.busy=true;
-  try{WBX.st=await netGet('/boss?id='+netPid());WBX.t=Date.now();}catch(e){WBX.err=1;}finally{WBX.busy=false;}try{hbRefresh();wbRender();}catch(e){}return WBX.st;}
+  try{WBX.st=await netGet('/boss?id='+netPid());WBX.t=Date.now();WBX.err=0;NET.ok=true;NET.okAt=Date.now();}catch(e){WBX.err=1;NET.ok=false;NET.okAt=Date.now();}finally{WBX.busy=false;}try{hbRefresh();wbRender();}catch(e){}return WBX.st;}
 function wbLeft(ms){const en=i18nLang()==='en',d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d>0?(en?`${d}d ${h}h`:`${d}g ${h}s`):(en?`${h}h`:`${h} sa`);}
 // maç sonu katkı: temizlenen dalga × level + öldürme + boss
 {const _bd=bossDie;bossDie=function(b){if(G.mode==='play')G.mBoss=(G.mBoss||0)+1;return _bd.apply(this,arguments);};}
@@ -12373,7 +12384,8 @@ async function wbClaim(){if(!netOn()||WBX.claimed)return;WBX.claimed=true;const 
  const ov=document.createElement('div');ov.id='wbOv';ov.className='ovl';ov.innerHTML='<div class="ovin"><button class="px" id="wbX">✕</button><div id="wbBody"></div></div>';document.body.appendChild(ov);
  ov.addEventListener('pointerdown',e=>e.stopPropagation());$('wbX').onclick=e=>{e.stopPropagation();sfx('click');ov.classList.remove('show');};}
 function wbRender(){const ov=$('wbOv');if(!ov||!ov.classList.contains('show'))return;const S=WBX.st,en=i18nLang()==='en',b=$('wbBody');
-  if(!S){b.innerHTML=`<div class="wbh"><div class="wbi">🌊</div><h3>${WBX.err?(en?'No connection':'Bağlantı yok'):(en?'Loading…':'Yükleniyor…')}</h3></div>`;return;}
+  if(!S){b.innerHTML=`<div class="wbh"><div class="wbi">🌊</div><h3>${WBX.err?(en?'No connection':'Bağlantı yok'):(en?'Loading…':'Yükleniyor…')}</h3>${WBX.err?`<p class="wbx" style="margin:6px 0 10px">${netDownMsg(en)}</p><button class="btn" id="wbR">${en?'TRY AGAIN':'TEKRAR DENE'}</button>`:''}</div>`;
+    const r=$('wbR');if(r)r.onclick=e=>{e.stopPropagation();sfx('click');WBX.err=0;wbRender();wbFetch(true);};return;}
   const I=wbInfo(S.kind),pct=Math.max(0,S.hp/S.maxHp*100),me=S.me,mid=netPid();
   b.innerHTML=`<div class="wbh"><div class="ovt" style="margin:0">🎪 ${en?'WEEKLY WORLD BOSS':'HAFTALIK DEV BOSS'}</div><div class="wbi">${I.ico}</div><h3>${I.name}</h3></div>
    <div class="wbbar"><i style="width:${pct}%"></i></div><div class="wbn"><span>${S.dead?(en?'💀 DEFEATED!':'💀 YENİLDİ!'):`❤️ ${fmt(S.hp)} / ${fmt(S.maxHp)}`}</span><span>👥 ${S.players} · ⏳ ${wbLeft(S.endsAt-S.now)}</span></div>
@@ -12385,7 +12397,7 @@ function openWB(){if(!netOn()){toast(i18nLang()==='en'?'Online modes are coming 
 {const c=$('ev-boss');if(c){c.removeAttribute('data-soon');c.onclick=e=>{e.stopPropagation();openWB();};}}
 {const _r=hbRefresh;hbRefresh=function(){const r=_r.apply(this,arguments);try{const c=$('ev-boss');if(c&&netOn()){const S=WBX.st,en=i18nLang()==='en';
   if(S){const I=wbInfo(S.kind);c.innerHTML=`<span class="ei">${I.ico}</span><div class="et"><b>${en?'WORLD BOSS':'DEV BOSS'} · ${I.name}</b><small>${S.dead?(en?'💀 Defeated! Rewards next week':'💀 Yenildi! Ödüller gelecek hafta'):`❤️ %${Math.ceil(S.hp/S.maxHp*100)} · 👥 ${S.players} · ⏳ ${wbLeft(S.endsAt-S.now)}`}</small></div><span class="ego">›</span>`;}
-  else c.innerHTML=`<span class="ei">🐙</span><div class="et"><b>${en?'WEEKLY WORLD BOSS':'HAFTALIK DEV BOSS'}</b><small>${en?'Connecting…':'Bağlanıyor…'}</small></div>`;}}catch(e){}return r;};}
+  else c.innerHTML=`<span class="ei">🐙</span><div class="et"><b>${en?'WEEKLY WORLD BOSS':'HAFTALIK DEV BOSS'}</b><small>${WBX.err?(en?'📡 No connection':'📡 Bağlantı yok'):(en?'Connecting…':'Bağlanıyor…')}</small></div>`;}}catch(e){}return r;};}
 {const _e=enterLobby;enterLobby=function(){const r=_e.apply(this,arguments);try{if(netOn()&&unlOn('etkinlik')){wbFetch().then(()=>wbClaim());}}catch(e){}return r;};}
 // =====================================================================
 //  ONLINE 2: KORSAN DÜELLOSU (1v1, rakip yoksa bot) + FİLO (arkadaşla co-op)
@@ -12429,7 +12441,7 @@ function mpUI(h){const ov=$('mpOv');ov.querySelector('.mc').innerHTML=h;ov.class
 function mpHideUI(){$('mpOv').classList.remove('show');}
 function mpBtn(sel,fn){const b=$('mpOv').querySelector(sel);if(b)b.onclick=e=>{e.stopPropagation();sfx('click');fn();};}
 // ---------------- temizlik ----------------
-function mpClose(){for(const k of ['stT','pingT','searchT','cdT','hbT','rcT'])if(MP[k]){clearInterval(MP[k]);clearTimeout(MP[k]);MP[k]=null;}
+function mpClose(){for(const k of ['stT','pingT','searchT','cdT','hbT','rcT','connT'])if(MP[k]){clearInterval(MP[k]);clearTimeout(MP[k]);MP[k]=null;}
   for(const k of ['ws','mm'])if(MP[k]){try{MP[k].onclose=null;MP[k].close();}catch(e){}MP[k]=null;}}
 function mpReset(){mpClose();Object.assign(MP,{mode:null,side:0,code:null,opp:null,oppSt:null,bot:null,on:false,ended:false,meter:0,sent:0,got:0,inbox:[],pend:0,gcd:{gold:0,rep:0},rew:false,myDead:false,pDead:false,retry:0,lostAt:0,rinfo:null,rcN:0,rx:0,rk:0});
   $('mpHud').classList.remove('show','dead');document.body.classList.remove('mp');}
@@ -12438,7 +12450,11 @@ function mpDuel(){mpReset();MP.mode='duel';const en=mpEn();let sec=0;
   const draw=()=>{mpUI(`<h3>⚔️ ${en?'PIRATE DUEL':'KORSAN DÜELLOSU'}</h3><div class="spin">⚓</div><p>${en?'Searching for a rival…':'Rakip aranıyor…'} <b>${sec}s</b><br><small>${en?'If nobody is found, you will face a bot captain.':'Kimse bulunamazsa bot kaptanla eşleşirsin.'}</small></p><button class="btn dark" id="mpX">${en?'CANCEL':'VAZGEÇ'}</button>`);mpBtn('#mpX',()=>{mpReset();mpHideUI();});};
   draw();MP.cdT=setInterval(()=>{sec++;const b=$('mpOv').querySelector('p b');if(b)b.textContent=sec+'s';},1000);
   if(!netOn()){MP.searchT=setTimeout(mpBot,2200);return;}
+  if(netDown()){MP.searchT=setTimeout(()=>{if(!MP.bot&&MP.mode==='duel'){toast('📡 '+netDownMsg(en));mpBot();}},1800);netProbe(true);return;}
   try{const ws=new WebSocket(mpWsUrl('/mm?'+mpQS()));MP.mm=ws;
+    // 5 sn içinde bağlanamazsa (ağ yok / bağlantı engelli) bot kaptana geç
+    MP.connT=setTimeout(()=>{if(MP.mm===ws&&ws.readyState!==1&&!MP.bot&&!MP.code&&MP.mode==='duel'){NET.ok=false;NET.okAt=Date.now();toast('📡 '+netDownMsg(en));mpBot();}},5000);
+    ws.onopen=()=>{NET.ok=true;NET.okAt=Date.now();};
     ws.onmessage=ev=>{let o;try{o=JSON.parse(ev.data);}catch(e){return;}if(o.t==='match'){clearTimeout(MP.searchT);clearInterval(MP.pingT);MP.mm=null;try{ws.onclose=null;ws.close();}catch(e){}mpRoom(o.room,'duel',false,o);MP.searchT=setTimeout(mpGhost,9000);}};
     ws.onclose=()=>{if(MP.mode==='duel'&&!MP.code&&!MP.bot){clearTimeout(MP.searchT);MP.searchT=setTimeout(mpBot,1500);}};
     MP.pingT=setInterval(()=>{try{ws.send('{"t":"ping"}');}catch(e){}},3000);
@@ -12461,9 +12477,13 @@ function mpKill(ws){if(MP.ws===ws)MP.ws=null;try{ws.onclose=null;ws.onmessage=nu
 function mpBeat(){const ws=MP.ws,now=Date.now();if(MP.ended){clearInterval(MP.hbT);MP.hbT=0;return;}
   if(!ws){if(MP.on&&MP.lostAt&&!MP.rcT)mpLost();return;}
   if(ws.readyState===1)try{ws.send('{"t":"ping"}');}catch(e){}
+  if(!MP.on&&!MP.bot&&ws.readyState===0&&now-MP.cAt>6000){mpKill(ws);mpConnFail();return;}
   if(!MP.on||MP.bot)return;
   const dead=ws.readyState===1?now-(MP.rx||now)>5000:ws.readyState===0?now-MP.cAt>6000:true;
   if(dead){mpKill(ws);mpLost();}}
+function mpConnFail(){const en=mpEn();NET.ok=false;NET.okAt=Date.now();
+  if(MP.mode==='duel'){mpClose();MP.code=null;MP.rinfo=null;MP.opp=null;toast('📡 '+netDownMsg(en));mpBot();return;}
+  MP.ended=true;mpClose();mpUI(`<h3>📡</h3><p>${netDownMsg(en)}</p><button class="btn" id="mpX">${en?'OK':'TAMAM'}</button>`);mpBtn('#mpX',()=>{mpReset();mpHideUI();});}
 function mpLost(){const R=MP.rinfo;if(!R||MP.ended||MP.bot||!MP.on)return;const now=Date.now(),en=mpEn();
   if(!MP.lostAt){MP.lostAt=now;MP.rcN=0;toast(en?'📡 Connection lost, reconnecting…':'📡 Bağlantı koptu, yeniden bağlanılıyor…');mpHud();}
   if(now-MP.lostAt>MP_GRACE){mpGiveUp();return;}
@@ -12601,6 +12621,7 @@ function mpResult(win,late){const en=mpEn(),d=$('mpRes'),E=MP.endR||{};const due
   c.font='12px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('⚔️',x+14,y+10);c.restore();}return r;};}
 // ---------------- FİLO: menü ----------------
 function mpFleet(){if(!netOn()){toast(mpEn()?'Fleet needs the online server (coming soon).':'Filo için online sunucu gerekiyor (yakında).');return;}
+  if(netDown()){toast('📡 '+netDownMsg(mpEn()));netProbe(true);return;}
   mpReset();MP.mode='fleet';const en=mpEn();
   mpUI(`<h3>🤝 ${en?'FLEET':'FİLO'}</h3><p>${en?'Play side by side with a friend: same level, shared boss on the last wave.':'Arkadaşınla yan yana oyna: aynı level, son dalgada ortak boss.'}</p>
    <button class="btn green" id="mpH">🔗 ${en?'CREATE ROOM':'ODA KUR'}</button><input id="mpC" maxlength="8" placeholder="ABC123" autocomplete="off"><button class="btn" id="mpJ">🚪 ${en?'JOIN WITH CODE':'KODLA KATIL'}</button><button class="btn dark" id="mpX">${en?'CANCEL':'VAZGEÇ'}</button>`);
