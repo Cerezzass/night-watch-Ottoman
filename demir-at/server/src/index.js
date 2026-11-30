@@ -114,6 +114,8 @@ export class Room {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; this.s = null;
     ctx.blockConcurrencyWhile(async () => { this.s = (await ctx.storage.get('s')) || null; });
+    // ping'e nesne uyandırılmadan cevap verilir (ücretsiz ve gecikmesiz kopma tespiti)
+    try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}')); } catch { /* eski çalışma zamanı */ }
   }
   async save() { await this.ctx.storage.put('s', this.s); }
   players() { return this.ctx.getWebSockets().map((ws) => ({ ws, a: att(ws) })).filter((x) => x.a.side !== undefined && (x.ws.readyState === undefined || x.ws.readyState === 1) && !x.a.gone); }
@@ -130,13 +132,18 @@ export class Room {
     const fail = (err) => { send(server, { t: 'err', err }); try { server.close(4001, err); } catch {} return new Response(null, { status: 101, webSocket: client }); };
     const now = Date.now();
     // eski / bitmiş oda temizlenir
-    if (this.s && (this.s.ended || now - this.s.created > 3 * 3600e3) && host) this.s = null;
+    const re = url.searchParams.get('re') === '1'; // kopup geri dönen oyuncu: odayı sıfırlama
+    if (this.s && (this.s.ended || now - this.s.created > 3 * 3600e3) && host && !re) this.s = null;
     if (!this.s) {
       if (mode === 'fleet' && !host) return fail('notfound');
       this.s = { mode, created: now, lv: clampLv(url.searchParams.get('lv')), seed: parseInt(url.searchParams.get('seed'), 10) >>> 0 || ((Math.random() * 2 ** 32) >>> 0), started: 0, ended: 0, dead: {}, boss: { max: 0, dmg: 0 } };
     }
     if (this.s.mode !== mode) return fail('mode');
-    if (this.s.ended) return fail('ended');
+    if (this.s.ended) {
+      // maç sen kopukken bittiyse sonucu geri dönünce öğrenirsin
+      if (this.s.ids && this.s.ids[id] !== undefined) { send(server, { t: 'end', winner: this.s.win, reason: this.s.why }); try { server.close(1000, 'ended'); } catch {} return new Response(null, { status: 101, webSocket: client }); }
+      return fail('ended');
+    }
     const ps = this.players();
     // yeniden bağlanma: aynı id aynı tarafı alır
     let side = ps.find((x) => x.a.id === id)?.a.side;
@@ -147,6 +154,7 @@ export class Room {
       for (const x of ps) if (x.a.id === id) { x.a.gone = 1; x.ws.serializeAttachment(x.a); try { x.ws.close(4002, 'replaced'); } catch {} }
     }
     server.serializeAttachment({ id, side, name: cleanName(url.searchParams.get('name')), lv: clampLv(url.searchParams.get('lv')) });
+    (this.s.ids ||= {})[id] = side;
     await this.save();
     send(server, { t: 'joined', side, mode, code: url.pathname.split('/').pop(), lv: this.s.lv, seed: this.s.seed, now: Date.now() });
     // iki oyuncu tamamsa başlat
@@ -160,6 +168,11 @@ export class Room {
       const o = all.find((x) => x.ws !== server);
       if (o) send(o.ws, { t: 'back', side });
       send(server, { t: 'ready', startAt: this.s.started, now: Date.now(), lv: this.s.lv, seed: this.s.seed, players: all.map((x) => ({ side: x.a.side, name: x.a.name, lv: x.a.lv })), resume: 1 });
+      // kopukken gönderilen korsanlar, ortak boss canı ve arkadaşın durumu geri dönene iletilir
+      const q = this.s.q && this.s.q[side];
+      if (q && q.length) { for (const r of q) send(server, { t: 'recv', ...r }); this.s.q[side] = []; await this.save(); }
+      if (this.s.mode === 'fleet' && this.s.boss.max) send(server, { t: 'bhp', max: this.s.boss.max, dmg: this.s.boss.dmg });
+      if (this.s.dead[1 - side]) send(server, { t: 'pdead', side: 1 - side });
     } else {
       send(server, { t: 'wait' });
     }
@@ -167,7 +180,7 @@ export class Room {
   }
   async end(winner, reason) {
     if (this.s.ended) return;
-    this.s.ended = Date.now();
+    this.s.ended = Date.now(); this.s.win = winner; this.s.why = reason;
     await this.save();
     for (const x of this.players()) send(x.ws, { t: 'end', winner, reason });
   }
@@ -184,7 +197,11 @@ export class Room {
         break;
       case 'send': // düello: rakibe korsan gönder
         if (this.s.mode !== 'duel') break;
-        if (O) send(O.ws, { t: 'recv', n: Math.max(1, Math.min(12, o.n | 0)), kind: String(o.kind || 'boat').slice(0, 12), elite: !!o.elite });
+        {
+          const r = { n: Math.max(1, Math.min(12, o.n | 0)), kind: String(o.kind || 'boat').slice(0, 12), elite: !!o.elite };
+          if (O) send(O.ws, { t: 'recv', ...r });
+          else { const q = ((this.s.q ||= {})[1 - a.side] ||= []); if (q.length < 20) { q.push(r); await this.save(); } } // rakip kopuksa sıraya al
+        }
         break;
       case 'gift': // filo: altın / tamir / kule yardımı
         if (this.s.mode !== 'fleet') break;
@@ -235,8 +252,10 @@ export class Room {
     const a = att(ws);
     try { ws.close(); } catch {}
     if (a.side === undefined || !this.s || this.s.ended) return;
-    // kısa kopmalarda 8 sn yeniden bağlanma süresi
-    await this.ctx.storage.setAlarm(Date.now() + 8000);
+    // yerine yeni bağlantı açılmışsa (yeniden bağlanma) eski soketin kapanması önemsiz
+    if (a.gone || this.players().some((x) => x.a.id === a.id && x.ws !== ws)) return;
+    // kısa kopmalarda (ör. Wi-Fi → mobil veri geçişi) 15 sn yeniden bağlanma süresi
+    await this.ctx.storage.setAlarm(Date.now() + 15000);
     const O = this.other(a.side); if (O) send(O.ws, { t: 'drop', side: a.side });
   }
   async webSocketError(ws) { return this.webSocketClose(ws); }

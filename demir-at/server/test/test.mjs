@@ -46,13 +46,29 @@ async function testMatch() {
 async function testDisconnect() {
   console.log('Düelloda bağlantı kopması');
   const code = 'DC' + Math.random().toString(36).slice(2, 6).toUpperCase().replace(/[^A-Z0-9]/g, 'X');
-  const A = client(`/room/${code}?mode=duel&id=${id('a')}&name=A`), B = client(`/room/${code}?mode=duel&id=${id('b')}&name=B`);
+  const ia = id('a'), ib = id('b');
+  const A = client(`/room/${code}?mode=duel&id=${ia}&name=A`), B = client(`/room/${code}?mode=duel&id=${ib}&name=B`);
   await Promise.all([A.open(), B.open()]); const r = await A.wait('ready'); await B.wait('ready');
   await sleep(Math.max(0, r.startAt - Date.now()) + 100);
+  B.ws.send('{"t":"ping"}'); const pg = await B.wait('pong', 2000).catch(() => null); ok(!!pg, 'ping → pong (otomatik cevap)');
   B.ws.terminate();
   const d = await A.wait('drop', 3000).catch(() => null); ok(!!d, 'kopma bildirildi');
-  const e = await A.wait('end', 12000).catch(() => null); ok(e && e.reason === 'left', 'geri gelmeyen oyuncu 8 sn sonra kaybetti');
-  A.ws.close();
+  A.send({ t: 'send', n: 3, kind: 'boat' }); A.send({ t: 'send', n: 2, kind: 'boat', elite: true }); await sleep(300);
+  // B 2 sn sonra aynı kimlikle geri döner
+  const B2 = client(`/room/${code}?mode=duel&id=${ib}&name=B&re=1`); await B2.open();
+  const rs = await B2.wait('ready', 3000).catch(() => null); ok(rs && rs.resume === 1 && rs.startAt === r.startAt, 'geri dönen oyuncu maça kaldığı yerden döndü');
+  const q1 = await B2.wait('recv', 2000).catch(() => null), q2 = await B2.wait('recv', 2000).catch(() => null);
+  ok(q1 && q2 && q1.n === 3 && q2.n === 2 && q2.elite, 'kopukken gönderilen korsanlar geri dönünce geldi');
+  const bk = await A.wait('back', 2000).catch(() => null); ok(!!bk, 'rakibe geri döndü bilgisi gitti');
+  A.send({ t: 'st', hp: 50, hpMax: 100, wave: 4, kills: 9, tw: [] }); const op = await B2.wait('opp', 2000).catch(() => null); ok(op && op.wave === 4, 'geri dönünce durum akışı devam ediyor');
+  // B bu kez hiç dönmez → 15 sn sonra kaybeder
+  B2.ws.terminate(); const t0 = Date.now();
+  const e = await A.wait('end', 22000).catch(() => null); const dt = (Date.now() - t0) / 1000;
+  ok(e && e.reason === 'left' && dt > 13 && dt < 20, `geri gelmeyen oyuncu ~15 sn sonra kaybetti (${dt.toFixed(1)} sn)`);
+  const B3 = client(`/room/${code}?mode=duel&id=${ib}&name=B&re=1`); await B3.open();
+  const e3 = await B3.wait('end', 3000).catch(() => null); ok(e3 && e3.reason === 'left' && e3.winner === e.winner, 'maç bittikten sonra dönen oyuncu sonucu öğrendi');
+  const X = client(`/room/${code}?mode=duel&id=${id('x')}&name=X`); await X.open(); const ex = await X.wait('err', 3000).catch(() => null); ok(ex && ex.err === 'ended', 'bitmiş maça yabancı giremez');
+  A.ws.close(); X.ws.close();
 }
 
 async function testFleet() {
@@ -69,11 +85,21 @@ async function testFleet() {
   H.send({ t: 'gift', kind: 'gold', amt: 250 }); const gf = await G.wait('gift'); ok(gf.kind === 'gold' && gf.amt === 250 && gf.from === 'Host', 'altın yardımı iletildi');
   H.send({ t: 'bset', max: 1000 }); const b0 = await G.wait('bhp'); ok(b0.max === 1000 && b0.dmg === 0, 'ortak boss canı ayarlandı');
   G.send({ t: 'bset', max: 99999 }); const b1 = await H.wait((o) => o.t === 'bhp' && o.max); ok(b1.max === 1000, 'ikinci bset canı değiştirmedi');
-  for (let i = 0; i < 3; i++) { H.send({ t: 'bhit', d: 200 }); G.send({ t: 'bhit', d: 150 }); await sleep(60); }
-  H.send({ t: 'bhit', d: 5000 }); // tek vuruş en fazla %25
-  const en = await H.wait('end', 4000).catch(() => null);
+  H.send({ t: 'bhit', d: 100 }); await G.wait('bhp');
+  // misafir kopup geri döner: ortak boss canı ona yeniden gelir; ev sahibi re=1 ile dönünce oda sıfırlanmaz
+  const gid = new URL(G.ws.url).searchParams.get('id'); G.ws.terminate(); await H.wait('drop', 3000).catch(() => null);
+  const G2 = client(`/room/${code}?mode=fleet&id=${gid}&name=Guest&lv=8&re=1`); await G2.open();
+  const rr = await G2.wait('ready', 3000).catch(() => null); const bb = await G2.wait('bhp', 2000).catch(() => null);
+  ok(rr && rr.resume === 1 && bb && bb.dmg === 100 && bb.max === 1000, 'filoda geri dönen oyuncuya boss canı geldi');
+  const hid = new URL(H.ws.url).searchParams.get('id'); H.ws.terminate(); await sleep(300);
+  const H2 = client(`/room/${code}?mode=fleet&host=1&id=${hid}&name=Host&lv=20&re=1`); await H2.open();
+  const rh2 = await H2.wait('ready', 3000).catch(() => null); const bh2 = await H2.wait('bhp', 2000).catch(() => null);
+  ok(rh2 && rh2.resume === 1 && bh2 && bh2.dmg === 100, 'ev sahibi geri dönünce oda sıfırlanmadı');
+  for (let i = 0; i < 3; i++) { H2.send({ t: 'bhit', d: 200 }); G2.send({ t: 'bhit', d: 150 }); await sleep(60); }
+  H2.send({ t: 'bhit', d: 5000 }); // tek vuruş en fazla %25
+  const en = await H2.wait('end', 4000).catch(() => null);
   ok(en && en.reason === 'bossdown' && en.winner === -1, 'ortak boss iki oyuncunun hasarıyla öldü, ikisi kazandı');
-  H.ws.close(); G.ws.close(); T.ws.close();
+  H2.ws.close(); G2.ws.close(); T.ws.close();
 }
 
 async function testFleetLeave() {

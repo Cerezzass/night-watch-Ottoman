@@ -12429,9 +12429,9 @@ function mpUI(h){const ov=$('mpOv');ov.querySelector('.mc').innerHTML=h;ov.class
 function mpHideUI(){$('mpOv').classList.remove('show');}
 function mpBtn(sel,fn){const b=$('mpOv').querySelector(sel);if(b)b.onclick=e=>{e.stopPropagation();sfx('click');fn();};}
 // ---------------- temizlik ----------------
-function mpClose(){for(const k of ['stT','pingT','searchT','cdT'])if(MP[k]){clearInterval(MP[k]);clearTimeout(MP[k]);MP[k]=null;}
+function mpClose(){for(const k of ['stT','pingT','searchT','cdT','hbT','rcT'])if(MP[k]){clearInterval(MP[k]);clearTimeout(MP[k]);MP[k]=null;}
   for(const k of ['ws','mm'])if(MP[k]){try{MP[k].onclose=null;MP[k].close();}catch(e){}MP[k]=null;}}
-function mpReset(){mpClose();Object.assign(MP,{mode:null,side:0,code:null,opp:null,oppSt:null,bot:null,on:false,ended:false,meter:0,sent:0,got:0,inbox:[],pend:0,gcd:{gold:0,rep:0},rew:false,myDead:false,pDead:false,retry:0});
+function mpReset(){mpClose();Object.assign(MP,{mode:null,side:0,code:null,opp:null,oppSt:null,bot:null,on:false,ended:false,meter:0,sent:0,got:0,inbox:[],pend:0,gcd:{gold:0,rep:0},rew:false,myDead:false,pDead:false,retry:0,lostAt:0,rinfo:null,rcN:0,rx:0});
   $('mpHud').classList.remove('show','dead');document.body.classList.remove('mp');}
 // ---------------- DÜELLO: eşleştirme ----------------
 function mpDuel(){mpReset();MP.mode='duel';const en=mpEn();let sec=0;
@@ -12445,14 +12445,44 @@ function mpDuel(){mpReset();MP.mode='duel';const en=mpEn();let sec=0;
   }catch(e){MP.searchT=setTimeout(mpBot,1500);return;}
   MP.searchT=setTimeout(mpBot,20000);}
 // ---------------- oda bağlantısı (düello + filo) ----------------
-function mpRoom(code,mode,host,info){MP.code=code;MP.mode=mode;MP.host=host;
-  const ws=new WebSocket(mpWsUrl(`/room/${code}?mode=${mode}&host=${host?1:0}&`+mpQS()));MP.ws=ws;
-  ws.onmessage=ev=>{let o;try{o=JSON.parse(ev.data);}catch(e){return;}mpMsg(o,info);};
-  ws.onclose=()=>{if(MP.ws!==ws)return;MP.ws=null;if(MP.on&&!MP.ended&&MP.retry<3){MP.retry++;toast(mpEn()?'Connection lost, reconnecting…':'Bağlantı koptu, yeniden bağlanılıyor…');setTimeout(()=>{if(MP.on&&!MP.ended)mpRoom(code,mode,host,info);},1200);}
+function mpRoom(code,mode,host,info){MP.code=code;MP.mode=mode;MP.host=host;MP.rinfo={code,mode,host,info};
+  if(MP.ws){const o=MP.ws;MP.ws=null;try{o.onclose=null;o.onmessage=null;o.close();}catch(e){}}
+  const ws=new WebSocket(mpWsUrl(`/room/${code}?mode=${mode}&host=${host?1:0}&`+(MP.lostAt?'re=1&':'')+mpQS()));MP.ws=ws;MP.cAt=Date.now();
+  ws.onopen=()=>{if(MP.ws===ws)MP.rx=Date.now();};
+  ws.onmessage=ev=>{if(MP.ws!==ws)return;MP.rx=Date.now();let o;try{o=JSON.parse(ev.data);}catch(e){return;}if(o.t==='pong')return;mpMsg(o,info);};
+  clearInterval(MP.hbT);MP.hbT=setInterval(mpBeat,1500);
+  ws.onclose=()=>{if(MP.ws!==ws)return;MP.ws=null;if(MP.on&&!MP.ended&&!MP.bot){mpLost();}
     else if(!MP.on&&MP.code&&!MP.ended&&$('mpOv').classList.contains('show')){mpUI(`<h3>⚠️</h3><p>${mpEn()?'Could not connect to the server.':'Sunucuya bağlanılamadı.'}</p><button class="btn" id="mpX">${mpEn()?'OK':'TAMAM'}</button>`);mpBtn('#mpX',()=>{mpReset();mpHideUI();});}};}
+// ---------------- bağlantı sağlamlığı: kalp atışı + otomatik yeniden bağlanma ----------------
+// Oyun her cihazda kendi başına akar; ağ yalnızca küçük olayları taşır. Kopma olursa oyun durmaz,
+// arka planda 13 sn boyunca yeniden bağlanmayı dener (sunucu yeri 15 sn tutar).
+const MP_GRACE=13000;
+function mpKill(ws){if(MP.ws===ws)MP.ws=null;try{ws.onclose=null;ws.onmessage=null;ws.close();}catch(e){}}
+function mpBeat(){const ws=MP.ws,now=Date.now();if(MP.ended){clearInterval(MP.hbT);MP.hbT=0;return;}
+  if(!ws){if(MP.on&&MP.lostAt&&!MP.rcT)mpLost();return;}
+  if(ws.readyState===1)try{ws.send('{"t":"ping"}');}catch(e){}
+  if(!MP.on||MP.bot)return;
+  const dead=ws.readyState===1?now-(MP.rx||now)>5000:ws.readyState===0?now-MP.cAt>6000:true;
+  if(dead){mpKill(ws);mpLost();}}
+function mpLost(){const R=MP.rinfo;if(!R||MP.ended||MP.bot||!MP.on)return;const now=Date.now(),en=mpEn();
+  if(!MP.lostAt){MP.lostAt=now;MP.rcN=0;toast(en?'📡 Connection lost, reconnecting…':'📡 Bağlantı koptu, yeniden bağlanılıyor…');mpHud();}
+  if(now-MP.lostAt>MP_GRACE){mpGiveUp();return;}
+  if(MP.rcT)return;
+  const d=Math.min(2500,350*Math.pow(1.7,MP.rcN++));
+  MP.rcT=setTimeout(()=>{MP.rcT=0;if(MP.on&&!MP.ended&&!MP.ws)mpRoom(R.code,R.mode,R.host,R.info);},d);}
+function mpGiveUp(){if(MP.ended)return;clearTimeout(MP.rcT);MP.rcT=0;const en=mpEn();
+  MP.ended=true;MP.endR={winner:MP.mode==='duel'?1-MP.side:-2,reason:'conn'};MP.lostAt=0;
+  if(MP.ws)mpKill(MP.ws);
+  if(G.mode==='play'&&G.phase!=='defeat'&&G.phase!=='victory'&&!G.resultShown){G.phase='defeat';G.pt=0;closePop();banner(en?'CONNECTION LOST':'BAĞLANTI KOPTU',null,'#ff5a5a',2.4);}}
+// ağ geri gelince ya da sekmeye dönülünce beklemeden kontrol et
+function mpKick(){if(!MP.on||MP.ended||MP.bot)return;const ws=MP.ws;
+  if(MP.lostAt&&!(ws&&ws.readyState===1)){clearTimeout(MP.rcT);MP.rcT=0;MP.rcN=0;if(ws)mpKill(ws);mpLost();return;}
+  if(ws&&ws.readyState===1){const t0=Date.now();try{ws.send('{"t":"ping"}');}catch(e){}
+    setTimeout(()=>{if(MP.ws===ws&&MP.on&&!MP.ended&&MP.rx<t0){mpKill(ws);mpLost();}},2500);}}
+addEventListener('online',mpKick);document.addEventListener('visibilitychange',()=>{if(!document.hidden)mpKick();});
 function mpMsg(o,info){const en=mpEn();
   switch(o.t){
-    case 'joined':MP.side=o.side;MP.lv=o.lv;MP.seed=o.seed;MP.retry=0;break;
+    case 'joined':MP.side=o.side;MP.lv=o.lv;MP.seed=o.seed;MP.retry=0;MP.rcN=0;if(MP.lostAt){MP.lostAt=0;toast(en?'📡 Reconnected ✓':'📡 Yeniden bağlandın ✓');mpHud();}break;
     case 'wait':if(MP.mode==='fleet'&&MP.host)mpFleetWait();break;
     case 'ready':{MP.lv=o.lv;MP.seed=o.seed;const op=(o.players||[]).find(p=>p.side!==MP.side);MP.opp=op||{name:'?',lv:1};
       if(o.resume&&MP.on)break;mpVersus(Math.max(0,o.startAt-o.now));break;}
@@ -12515,7 +12545,7 @@ function mpGive(kind){if(!G.fleet||MP.ended||MP.pDead)return;const cost=kind==='
 // ---------------- rakip / arkadaş paneli ----------------
 function mpHud(){const h=$('mpHud');if(!MP.on){h.classList.remove('show');return;}const en=mpEn(),o=MP.oppSt||{},op=MP.opp||{name:'?',lv:1};
   const pct=o.hpMax?clamp(o.hp/o.hpMax*100,0,100):100,dead=MP.mode==='fleet'&&MP.pDead;
-  let x=`<div class="mn">${MP.mode==='duel'?'⚔️':'🤝'} ${String(op.name).replace(/[<>&]/g,'')}<small>${MP.bot?'BOT':'Lv '+op.lv}</small></div><div class="hp"><i style="width:${dead?0:pct}%"></i></div>
+  let x=`<div class="mn">${MP.mode==='duel'?'⚔️':'🤝'} ${String(op.name).replace(/[<>&]/g,'')}<small>${MP.lostAt?'📡…':MP.bot?'BOT':'Lv '+op.lv}</small></div><div class="hp"><i style="width:${dead?0:pct}%"></i></div>
     <div class="ms"><span>🌊 ${o.wave||0}</span><span>☠ ${o.kills||0}</span>${dead?`<span>💀 ${en?'SUNK':'BATTI'}</span>`:''}</div>`;
   if(MP.mode==='duel')x+=`<div class="mm">⚔️ <span class="pips">${'▮'.repeat(MP.meter)}${'▯'.repeat(6-MP.meter)}</span><small>↗${MP.sent} ↙${MP.got}</small></div>`;
   else x+=`<div class="gb"><button data-k="gold" ${MP.gcd.gold>0||dead||G.gold<100?'disabled':''}>🪙 100${MP.gcd.gold>0?' · '+Math.ceil(MP.gcd.gold):''}</button><button data-k="rep" ${MP.gcd.rep>0||dead||G.gold<200?'disabled':''}>🔧 ${en?'Repair':'Tamir'} 200${MP.gcd.rep>0?' · '+Math.ceil(MP.gcd.rep):''}</button></div>`;
@@ -12541,6 +12571,7 @@ function mpEnd(o){if(MP.ended&&MP.endR)return;MP.ended=true;MP.endR=o;const en=m
     else{for(const e of G.enemies)if(e.alive)killEnemy(e,{});victory();}
     if(o.reason==='left')toast(en?'Your rival left the match!':'Rakibin oyundan çıktı!');}
   else if(!win&&G.phase==='defeat'){/* zaten batıyor */}
+  else if(!win&&G.mode==='play'&&G.phase!=='victory'&&!G.resultShown){G.phase='defeat';G.pt=0;closePop();}
   else if(win&&MP.myDead&&G.fleet){toast(en?'🏆 Your friend won the battle for the fleet!':'🏆 Arkadaşın savaşı filo için kazandı!');if(G.resultShown)mpResult(true,true);}}
 {const _sr=showResult;showResult=function(win){if(G.duel||G.fleet){G.resultShown=true;mpResult(win);return;}return _sr.apply(this,arguments);};}
 function mpResult(win,late){const en=mpEn(),d=$('mpRes'),E=MP.endR||{};const duel=G.duel||MP.mode==='duel';
@@ -12551,7 +12582,7 @@ function mpResult(win,late){const en=mpEn(),d=$('mpRes'),E=MP.endR||{};const due
   if(late&&MP.rew){p=Math.max(0,200-MP.rew.p);k=Math.max(0,6-MP.rew.k);}
   save.pearls+=p;save.keys+=k;const X=save.ext;X.mp=X.mp||{dw:0,dl:0,fw:0,fl:0};if(!late){if(duel)X.mp[win?'dw':'dl']++;else X.mp[win?'fw':'fl']++;}writeSave();MP.rew={p:(MP.rew?MP.rew.p:0)+p,k:(MP.rew?MP.rew.k:0)+k};
   try{wbContribute(win);}catch(e){}
-  const why=E.reason==='left'?(en?'Your rival left the match':'Rakibin oyundan çıktı'):E.reason==='bossdown'?(en?'You took down the fleet boss together!':'Ortak bossu birlikte indirdiniz!'):win?(duel?(en?'Your rival\'s ship sank!':'Rakibinin gemisi battı!'):(en?'The fleet survived!':'Filo hayatta kaldı!')):(duel?(en?'Your ship sank first…':'Önce senin gemin battı…'):(en?'Your ship sank. If your friend wins, you share the reward!':'Gemin battı. Arkadaşın kazanırsa ödülü paylaşırsınız!'));
+  const why=(E.reason==='conn'||(E.reason==='left'&&!win))?(en?'Connection to the server was lost':'Sunucuyla bağlantı koptu'):E.reason==='left'?(en?'Your rival left the match':'Rakibin oyundan çıktı'):E.reason==='bossdown'?(en?'You took down the fleet boss together!':'Ortak bossu birlikte indirdiniz!'):win?(duel?(en?'Your rival\'s ship sank!':'Rakibinin gemisi battı!'):(en?'The fleet survived!':'Filo hayatta kaldı!')):(duel?(en?'Your ship sank first…':'Önce senin gemin battı…'):(en?'Your ship sank. If your friend wins, you share the reward!':'Gemin battı. Arkadaşın kazanırsa ödülü paylaşırsınız!'));
   d.querySelector('.mc').innerHTML=`<h2 class="${win?'w':'l'}">${win?(en?'VICTORY!':'ZAFER!'):(en?'DEFEAT':'YENİLDİN')}</h2><p>${why}</p>
    <div class="st"><div>${G.wave||0}<small>${en?'WAVE':'DALGA'}</small></div><div>${G.kills||0}<small>${en?'KILLS':'ÖLDÜRME'}</small></div><div>${duel?`↗${MP.sent} ↙${MP.got}`:(MP.pDead?'💀':'🤝')}<small>${duel?(en?'SENT / RECEIVED':'GÖNDERİLEN / GELEN'):(en?'FRIEND':'ARKADAŞ')}</small></div></div>
    <div class="rw">+${fmt(MP.rew.p)} 🦪${MP.rew.k?` · +${MP.rew.k} 🔑`:''}</div><button class="btn ${duel?'':'green'}" id="mpRB">${en?'LOBBY':'LOBİ'}</button>${duel?`<button class="btn green" id="mpRA" style="margin-top:8px">⚔️ ${en?'DUEL AGAIN':'TEKRAR DÜELLO'}</button>`:''}`;
