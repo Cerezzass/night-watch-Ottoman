@@ -12326,7 +12326,7 @@ try{TUT_TX.tip_lobby='🛠️ GEMİ\'ye dokun: İnci ile kalıcı geliştirmeler
 //  ONLINE 1: ağ katmanı + HAFTALIK DEV BOSS
 //  Sunucu adresi: ONLINE_URL (yayına alınınca yazılır) · test için ?srv=… ya da localStorage 'demirat_srv'
 // =====================================================================
-const ONLINE_URL='';
+const ONLINE_URL='https://demir-at-online.demirat.workers.dev';
 const NET={url:'',pid:null};
 (function(){let u=ONLINE_URL;try{const q=new URLSearchParams(location.search).get('srv');if(q)localStorage.setItem('demirat_srv',q);u=localStorage.getItem('demirat_srv')||u;}catch(e){}NET.url=(u||'').replace(/\/+$/,'');})();
 function netOn(){return !!NET.url;}
@@ -12431,7 +12431,7 @@ function mpBtn(sel,fn){const b=$('mpOv').querySelector(sel);if(b)b.onclick=e=>{e
 // ---------------- temizlik ----------------
 function mpClose(){for(const k of ['stT','pingT','searchT','cdT','hbT','rcT'])if(MP[k]){clearInterval(MP[k]);clearTimeout(MP[k]);MP[k]=null;}
   for(const k of ['ws','mm'])if(MP[k]){try{MP[k].onclose=null;MP[k].close();}catch(e){}MP[k]=null;}}
-function mpReset(){mpClose();Object.assign(MP,{mode:null,side:0,code:null,opp:null,oppSt:null,bot:null,on:false,ended:false,meter:0,sent:0,got:0,inbox:[],pend:0,gcd:{gold:0,rep:0},rew:false,myDead:false,pDead:false,retry:0,lostAt:0,rinfo:null,rcN:0,rx:0});
+function mpReset(){mpClose();Object.assign(MP,{mode:null,side:0,code:null,opp:null,oppSt:null,bot:null,on:false,ended:false,meter:0,sent:0,got:0,inbox:[],pend:0,gcd:{gold:0,rep:0},rew:false,myDead:false,pDead:false,retry:0,lostAt:0,rinfo:null,rcN:0,rx:0,rk:0});
   $('mpHud').classList.remove('show','dead');document.body.classList.remove('mp');}
 // ---------------- DÜELLO: eşleştirme ----------------
 function mpDuel(){mpReset();MP.mode='duel';const en=mpEn();let sec=0;
@@ -12439,7 +12439,7 @@ function mpDuel(){mpReset();MP.mode='duel';const en=mpEn();let sec=0;
   draw();MP.cdT=setInterval(()=>{sec++;const b=$('mpOv').querySelector('p b');if(b)b.textContent=sec+'s';},1000);
   if(!netOn()){MP.searchT=setTimeout(mpBot,2200);return;}
   try{const ws=new WebSocket(mpWsUrl('/mm?'+mpQS()));MP.mm=ws;
-    ws.onmessage=ev=>{let o;try{o=JSON.parse(ev.data);}catch(e){return;}if(o.t==='match'){clearTimeout(MP.searchT);clearInterval(MP.pingT);MP.mm=null;try{ws.onclose=null;ws.close();}catch(e){}mpRoom(o.room,'duel',false,o);}};
+    ws.onmessage=ev=>{let o;try{o=JSON.parse(ev.data);}catch(e){return;}if(o.t==='match'){clearTimeout(MP.searchT);clearInterval(MP.pingT);MP.mm=null;try{ws.onclose=null;ws.close();}catch(e){}mpRoom(o.room,'duel',false,o);MP.searchT=setTimeout(mpGhost,9000);}};
     ws.onclose=()=>{if(MP.mode==='duel'&&!MP.code&&!MP.bot){clearTimeout(MP.searchT);MP.searchT=setTimeout(mpBot,1500);}};
     MP.pingT=setInterval(()=>{try{ws.send('{"t":"ping"}');}catch(e){}},3000);
   }catch(e){MP.searchT=setTimeout(mpBot,1500);return;}
@@ -12480,6 +12480,11 @@ function mpKick(){if(!MP.on||MP.ended||MP.bot)return;const ws=MP.ws;
   if(ws&&ws.readyState===1){const t0=Date.now();try{ws.send('{"t":"ping"}');}catch(e){}
     setTimeout(()=>{if(MP.ws===ws&&MP.on&&!MP.ended&&MP.rx<t0){mpKill(ws);mpLost();}},2500);}}
 addEventListener('online',mpKick);document.addEventListener('visibilitychange',()=>{if(!document.hidden)mpKick();});
+// yeniden bağlanınca sunucu son korsan/yardım mesajlarını tekrar yollar; sıra numarasıyla tekrarlar atlanır
+function mpDup(o){if(!o.k)return false;if(o.k<=(MP.rk||0))return true;MP.rk=o.k;return false;}
+// eşleşilen rakip odaya hiç gelmezse (bağlantısı kopmuş) bot kaptana geç
+function mpGhost(){if(MP.on||MP.mode!=='duel'||MP.bot||MP.ended)return;const en=mpEn();mpSend({t:'leave'});mpClose();MP.code=null;MP.rinfo=null;MP.opp=null;
+  toast(en?'Rival could not connect, a bot captain joins!':'Rakip bağlanamadı, bot kaptan geliyor!');mpBot();}
 function mpMsg(o,info){const en=mpEn();
   switch(o.t){
     case 'joined':MP.side=o.side;MP.lv=o.lv;MP.seed=o.seed;MP.retry=0;MP.rcN=0;if(MP.lostAt){MP.lostAt=0;toast(en?'📡 Reconnected ✓':'📡 Yeniden bağlandın ✓');mpHud();}break;
@@ -12487,8 +12492,8 @@ function mpMsg(o,info){const en=mpEn();
     case 'ready':{MP.lv=o.lv;MP.seed=o.seed;const op=(o.players||[]).find(p=>p.side!==MP.side);MP.opp=op||{name:'?',lv:1};
       if(o.resume&&MP.on)break;mpVersus(Math.max(0,o.startAt-o.now));break;}
     case 'opp':MP.oppSt=o;mpHud();break;
-    case 'recv':MP.inbox.push({n:o.n,elite:o.elite});break;
-    case 'gift':mpGift(o);break;
+    case 'recv':if(mpDup(o))break;MP.inbox.push({n:o.n,elite:o.elite});break;
+    case 'gift':if(mpDup(o))break;mpGift(o);break;
     case 'bhp':mpBhp(o);break;
     case 'pdead':MP.pDead=true;toast(en?'💀 Your friend sank! Finish the fight alone!':'💀 Arkadaşın battı! Savaşı sen bitir!');mpHud();break;
     case 'drop':toast(en?'📡 Rival connection lost…':'📡 Rakibin bağlantısı koptu…');break;

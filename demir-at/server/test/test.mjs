@@ -50,21 +50,22 @@ async function testDisconnect() {
   const A = client(`/room/${code}?mode=duel&id=${ia}&name=A`), B = client(`/room/${code}?mode=duel&id=${ib}&name=B`);
   await Promise.all([A.open(), B.open()]); const r = await A.wait('ready'); await B.wait('ready');
   await sleep(Math.max(0, r.startAt - Date.now()) + 100);
+  const stI = setInterval(() => { try { A.send({ t: 'st', hp: 60, hpMax: 100, wave: 2, kills: 5, tw: [] }); } catch {} }, 1000);
   B.ws.send('{"t":"ping"}'); const pg = await B.wait('pong', 2000).catch(() => null); ok(!!pg, 'ping → pong (otomatik cevap)');
   B.ws.terminate();
-  const d = await A.wait('drop', 3000).catch(() => null); ok(!!d, 'kopma bildirildi');
+  const d = await A.wait('drop', 14000).catch(() => null); ok(!!d, 'kopma bildirildi');
   A.send({ t: 'send', n: 3, kind: 'boat' }); A.send({ t: 'send', n: 2, kind: 'boat', elite: true }); await sleep(300);
   // B 2 sn sonra aynı kimlikle geri döner
-  const B2 = client(`/room/${code}?mode=duel&id=${ib}&name=B&re=1`); await B2.open();
+  const B2 = client(`/room/${code}?mode=duel&id=${ib}&name=B&re=1`); await B2.open(); const pI = setInterval(() => { try { B2.ws.send('{"t":"ping"}'); } catch {} }, 1500);
   const rs = await B2.wait('ready', 3000).catch(() => null); ok(rs && rs.resume === 1 && rs.startAt === r.startAt, 'geri dönen oyuncu maça kaldığı yerden döndü');
   const q1 = await B2.wait('recv', 2000).catch(() => null), q2 = await B2.wait('recv', 2000).catch(() => null);
   ok(q1 && q2 && q1.n === 3 && q2.n === 2 && q2.elite, 'kopukken gönderilen korsanlar geri dönünce geldi');
   const bk = await A.wait('back', 2000).catch(() => null); ok(!!bk, 'rakibe geri döndü bilgisi gitti');
   A.send({ t: 'st', hp: 50, hpMax: 100, wave: 4, kills: 9, tw: [] }); const op = await B2.wait('opp', 2000).catch(() => null); ok(op && op.wave === 4, 'geri dönünce durum akışı devam ediyor');
   // B bu kez hiç dönmez → 15 sn sonra kaybeder
-  B2.ws.terminate(); const t0 = Date.now();
-  const e = await A.wait('end', 22000).catch(() => null); const dt = (Date.now() - t0) / 1000;
-  ok(e && e.reason === 'left' && dt > 13 && dt < 20, `geri gelmeyen oyuncu ~15 sn sonra kaybetti (${dt.toFixed(1)} sn)`);
+  clearInterval(pI); B2.ws.terminate(); const t0 = Date.now();
+  const e = await A.wait('end', 26000).catch(() => null); const dt = (Date.now() - t0) / 1000; clearInterval(stI);
+  ok(e && e.reason === 'left' && dt > 13 && dt < 22, `geri gelmeyen oyuncu ~15-18 sn sonra kaybetti (${dt.toFixed(1)} sn)`);
   const B3 = client(`/room/${code}?mode=duel&id=${ib}&name=B&re=1`); await B3.open();
   const e3 = await B3.wait('end', 3000).catch(() => null); ok(e3 && e3.reason === 'left' && e3.winner === e.winner, 'maç bittikten sonra dönen oyuncu sonucu öğrendi');
   const X = client(`/room/${code}?mode=duel&id=${id('x')}&name=X`); await X.open(); const ex = await X.wait('err', 3000).catch(() => null); ok(ex && ex.err === 'ended', 'bitmiş maça yabancı giremez');
@@ -131,7 +132,32 @@ async function testBoss() {
   const cors = await fetch(BASE + '/boss', { method: 'OPTIONS' }); ok(cors.headers.get('access-control-allow-origin') === '*', 'CORS açık');
 }
 
+
+async function testSilent() {
+  console.log('Sessiz kopma (soket açık, veri yok)');
+  const code = 'SL' + Math.floor(Math.random() * 9000 + 1000);
+  const A = client(`/room/${code}?mode=duel&id=${id('a')}&name=A`), B = client(`/room/${code}?mode=duel&id=${id('b')}&name=B`);
+  await Promise.all([A.open(), B.open()]); const r = await A.wait('ready'); await B.wait('ready');
+  await sleep(Math.max(0, r.startAt - Date.now()) + 100);
+  const stI = setInterval(() => { try { A.send({ t: 'st', hp: 60, hpMax: 100, wave: 2, kills: 5, tw: [] }); } catch {} }, 1000);
+  const t0 = Date.now(); // B artık hiç bir şey göndermiyor
+  const d = await A.wait('drop', 14000).catch(() => null); const dd = (Date.now() - t0) / 1000;
+  ok(d && dd >= 3 && dd < 11, `sunucu sessiz kopmayı fark etti (${dd.toFixed(1)} sn)`);
+  const e = await A.wait('end', 16000).catch(() => null); const de = (Date.now() - t0) / 1000; clearInterval(stI);
+  ok(e && e.reason === 'left', `sessiz kopan oyuncu maçı kaybetti (${de.toFixed(1)} sn)`);
+  A.ws.close(); B.ws.close();
+  console.log('Eşleştirmede sessiz bekleyen');
+  const C = client(`/mm?id=${id('c')}&name=Ghost&lv=30`); await C.open(); await sleep(9000);
+  const D = client(`/mm?id=${id('d')}&name=Dora&lv=30`); await D.open();
+  const pD = setInterval(() => { try { D.ws.send('{"t":"ping"}'); } catch {} }, 1000);
+  const mc = await D.wait('match', 2500).catch(() => null); ok(!mc, 'sessiz bekleyenle eşleştirilmedi');
+  const E = client(`/mm?id=${id('e')}&name=Emre&lv=31`); await E.open();
+  const [md, me] = await Promise.all([D.wait('match', 4000).catch(() => null), E.wait('match', 4000).catch(() => null)]);
+  ok(md && me && md.room === me.room, 'canlı iki oyuncu eşleşti');
+  clearInterval(pD); C.ws.close(); D.ws.close(); E.ws.close();
+}
+
 (async () => {
-  for (const t of [testMatch, testDisconnect, testFleet, testFleetLeave, testBoss]) { try { await t(); } catch (e) { fails++; console.log('  ✘ HATA', e.message); } }
+  for (const t of [testMatch, testDisconnect, testSilent, testFleet, testFleetLeave, testBoss]) { try { await t(); } catch (e) { fails++; console.log('  ✘ HATA', e.message); } }
   console.log(`\n${passes} geçti, ${fails} kaldı`); process.exit(fails ? 1 : 0);
 })();

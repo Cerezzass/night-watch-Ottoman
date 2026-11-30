@@ -19,6 +19,17 @@ Cloudflare Workers + Durable Objects üzerinde çalışır. Üç parça var:
    ```
 4. Sonunda `https://demir-at-online.<senin-adın>.workers.dev` gibi bir adres yazar. Bu adresi oyuna yazmak yeterli.
 
+**Şu anki canlı adres:** `https://demir-at-online.demirat.workers.dev` (oyunda `ONLINE_URL`).
+Güncellemek için bu klasörde yeniden `npx wrangler deploy` çalıştırmak yeterli; adres değişmez.
+
+## Bağlantı kopmaları
+- Oyun 1,5 sn'de bir ping atar; sunucu buna nesneyi uyandırmadan otomatik cevap verir (ücretsiz).
+- Oyun 5 sn veri alamazsa kopmuş sayar ve 13 sn boyunca yeniden bağlanmayı dener.
+- Sunucu, 8 sn'dir ses vermeyen oyuncuyu kopmuş sayar (sessiz kopma: soket açık görünür ama veri akmaz).
+  Kapanan bağlantıya 15 sn, sessiz kopana 8 + 10 sn tanınır; dönmezse düelloyu kaybeder.
+- Korsan gönderme ve filo yardımları sıra numarasıyla (k) saklanır; dönen oyuncuya yeniden yollanır, oyun tekrarları atlar.
+- Eşleşilen rakip odaya 9 sn içinde gelmezse oyun bot kaptana geçer.
+
 Başlangıç için ücretsiz katman yeterli; oyuncu sayısı büyüyünce Workers'ın aylık ücretli planına geçilir.
 
 ## Yerelde çalıştırma ve test

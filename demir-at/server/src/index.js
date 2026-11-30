@@ -52,6 +52,7 @@ export default {
 // ---------------------------------------------------------------------
 //  Ortak: WebSocket yardımcıları (hibernation API)
 // ---------------------------------------------------------------------
+const STALE_MS = 8000; // bu kadar süre ses vermeyen bağlantı kopmuş sayılır
 function att(ws) { try { return ws.deserializeAttachment() || {}; } catch { return {}; } }
 function send(ws, o) { try { ws.send(JSON.stringify(o)); } catch { /* bağlantı kapanmış */ } }
 function parse(msg) { if (typeof msg !== 'string' || msg.length > 4096) return null; try { const o = JSON.parse(msg); return o && typeof o === 'object' ? o : null; } catch { return null; } }
@@ -78,7 +79,13 @@ export class Matchmaker {
     return new Response(null, { status: 101, webSocket: client });
   }
   tryPair() {
-    const q = this.ctx.getWebSockets().map((ws) => ({ ws, a: att(ws) })).filter((x) => !x.a.done).sort((x, y) => x.a.t - y.a.t);
+    const now = Date.now();
+    // 8 sn'dir ses vermeyen (sessizce kopmuş) bekleyenler eşleştirilmez
+    const q = this.ctx.getWebSockets().map((ws) => ({ ws, a: att(ws) })).filter((x) => {
+      if (x.a.done) return false;
+      if (now - (x.a.ls || x.a.t) > 8000) { try { x.ws.close(4003, 'stale'); } catch {} return false; }
+      return true;
+    }).sort((x, y) => x.a.t - y.a.t);
     while (q.length >= 2) {
       const A = q.shift();
       // en yakın seviyedeki rakip (bekledikçe seviye farkı toleransı artar)
@@ -97,6 +104,7 @@ export class Matchmaker {
     }
   }
   async webSocketMessage(ws, msg) {
+    const a = att(ws); a.ls = Date.now(); ws.serializeAttachment(a);
     const o = parse(msg); if (!o) return;
     if (o.t === 'ping') send(ws, { t: 'pong', n: this.ctx.getWebSockets().length });
     this.tryPair();
@@ -118,8 +126,30 @@ export class Room {
     try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}')); } catch { /* eski çalışma zamanı */ }
   }
   async save() { await this.ctx.storage.put('s', this.s); }
+  // kopan tarafa son tarih (dl) verilir; o zamana kadar dönmezse maçtan ayrılmış sayılır.
+  // Sürekli kopuk kalan oyuncunun süresi yeni olaylarla uzamaz.
+  async markGone(side, ms) {
+    const dl = (this.s.dl ||= {});
+    if (!dl[side]) { dl[side] = Date.now() + ms; await this.save(); }
+    await this.schedule();
+  }
+  async schedule() {
+    const ts = Object.values(this.s.dl || {}).filter(Boolean); if (!ts.length) return;
+    const at = Math.min(...ts), cur = await this.ctx.storage.getAlarm();
+    if (cur === null || cur > at) await this.ctx.storage.setAlarm(at);
+  }
+  // son haber: son mesaj ya da sunucunun otomatik cevapladığı son ping
+  lastSeen(x) { let t = x.a.ls || 0; try { const d = this.ctx.getWebSocketAutoResponseTimestamp(x.ws); if (d) t = Math.max(t, +d); } catch {} return t; }
+  alive(x) { return Date.now() - this.lastSeen(x) < STALE_MS; }
   players() { return this.ctx.getWebSockets().map((ws) => ({ ws, a: att(ws) })).filter((x) => x.a.side !== undefined && (x.ws.readyState === undefined || x.ws.readyState === 1) && !x.a.gone); }
-  other(side) { return this.players().find((x) => x.a.side !== side); }
+  other(side) { return this.players().find((x) => x.a.side !== side && this.alive(x)); }
+  // korsan / yardım iletimi: her mesaja sıra numarası (k) verilir ve son 30'u saklanır;
+  // kopup dönen oyuncuya hepsi yeniden gönderilir, oyun k ile tekrarları ayıklar
+  relay(tgt, msg) {
+    const L = ((this.s.log ||= {})[tgt] ||= []); msg.k = this.s.k = (this.s.k || 0) + 1;
+    L.push(msg); while (L.length > 30) L.shift();
+    const T = this.players().find((x) => x.a.side === tgt && this.alive(x)); if (T) send(T.ws, msg);
+  }
   async fetch(req) {
     const url = new URL(req.url);
     const id = cleanId(url.searchParams.get('id'));
@@ -147,14 +177,19 @@ export class Room {
     const ps = this.players();
     // yeniden bağlanma: aynı id aynı tarafı alır
     let side = ps.find((x) => x.a.id === id)?.a.side;
+    // eski bağlantısı tamamen kapanmış oyuncu da kendi tarafına döner
+    const known = this.s.ids && this.s.ids[id];
+    if (side === undefined && known !== undefined && !ps.some((x) => x.a.side === known)) side = known;
     if (side === undefined) {
-      if (ps.length >= 2) return fail('full');
+      // başlamış maçta kopan oyuncunun yerini başkası alamaz
+      if (ps.length >= 2 || (this.s.started && Object.keys(this.s.ids || {}).length >= 2)) return fail('full');
       side = ps.some((x) => x.a.side === 0) ? 1 : 0;
     } else {
       for (const x of ps) if (x.a.id === id) { x.a.gone = 1; x.ws.serializeAttachment(x.a); try { x.ws.close(4002, 'replaced'); } catch {} }
     }
-    server.serializeAttachment({ id, side, name: cleanName(url.searchParams.get('name')), lv: clampLv(url.searchParams.get('lv')) });
+    server.serializeAttachment({ id, side, name: cleanName(url.searchParams.get('name')), lv: clampLv(url.searchParams.get('lv')), ls: now });
     (this.s.ids ||= {})[id] = side;
+    if (this.s.dl) delete this.s.dl[side];
     await this.save();
     send(server, { t: 'joined', side, mode, code: url.pathname.split('/').pop(), lv: this.s.lv, seed: this.s.seed, now: Date.now() });
     // iki oyuncu tamamsa başlat
@@ -169,8 +204,7 @@ export class Room {
       if (o) send(o.ws, { t: 'back', side });
       send(server, { t: 'ready', startAt: this.s.started, now: Date.now(), lv: this.s.lv, seed: this.s.seed, players: all.map((x) => ({ side: x.a.side, name: x.a.name, lv: x.a.lv })), resume: 1 });
       // kopukken gönderilen korsanlar, ortak boss canı ve arkadaşın durumu geri dönene iletilir
-      const q = this.s.q && this.s.q[side];
-      if (q && q.length) { for (const r of q) send(server, { t: 'recv', ...r }); this.s.q[side] = []; await this.save(); }
+      for (const m of (this.s.log && this.s.log[side]) || []) send(server, m);
       if (this.s.mode === 'fleet' && this.s.boss.max) send(server, { t: 'bhp', max: this.s.boss.max, dmg: this.s.boss.dmg });
       if (this.s.dead[1 - side]) send(server, { t: 'pdead', side: 1 - side });
     } else {
@@ -186,10 +220,18 @@ export class Room {
   }
   async webSocketMessage(ws, msg) {
     const a = att(ws); if (a.side === undefined || !this.s) return;
+    a.ls = Date.now(); const wasStale = a.stale; a.stale = 0;
     if (!rateOk(ws, a)) { ws.serializeAttachment(a); return; }
     ws.serializeAttachment(a);
     const o = parse(msg); if (!o || this.s.ended) return;
     const O = this.other(a.side);
+    if (wasStale && O) send(O.ws, { t: 'back', side: a.side });
+    if (this.s.dl && this.s.dl[a.side]) { delete this.s.dl[a.side]; await this.save(); }
+    // sessiz kopma tespiti: karşı taraf 8 sn'dir ses vermiyorsa kopmuş say, 10 sn daha bekle
+    if (this.s.started && !O) {
+      const P = this.players().find((x) => x.a.side !== a.side);
+      if (P && !P.a.stale) { P.a.stale = 1; P.ws.serializeAttachment(P.a); send(ws, { t: 'drop', side: P.a.side }); await this.markGone(P.a.side, 10000); }
+    }
     switch (o.t) {
       case 'ping': send(ws, { t: 'pong', now: Date.now() }); break;
       case 'st': // durum: can, dalga, öldürme, kuleler — rakibe/arkadaşa iletilir
@@ -197,15 +239,13 @@ export class Room {
         break;
       case 'send': // düello: rakibe korsan gönder
         if (this.s.mode !== 'duel') break;
-        {
-          const r = { n: Math.max(1, Math.min(12, o.n | 0)), kind: String(o.kind || 'boat').slice(0, 12), elite: !!o.elite };
-          if (O) send(O.ws, { t: 'recv', ...r });
-          else { const q = ((this.s.q ||= {})[1 - a.side] ||= []); if (q.length < 20) { q.push(r); await this.save(); } } // rakip kopuksa sıraya al
-        }
+        this.relay(1 - a.side, { t: 'recv', n: Math.max(1, Math.min(12, o.n | 0)), kind: String(o.kind || 'boat').slice(0, 12), elite: !!o.elite });
+        await this.save();
         break;
       case 'gift': // filo: altın / tamir / kule yardımı
         if (this.s.mode !== 'fleet') break;
-        if (O) send(O.ws, { t: 'gift', kind: String(o.kind || '').slice(0, 12), amt: Math.max(0, Math.min(1e7, +o.amt || 0)), tw: o.tw | 0, from: a.name });
+        this.relay(1 - a.side, { t: 'gift', kind: String(o.kind || '').slice(0, 12), amt: Math.max(0, Math.min(1e7, +o.amt || 0)), tw: o.tw | 0, from: a.name });
+        await this.save();
         break;
       case 'emote': if (O) send(O.ws, { t: 'emote', e: String(o.e || '').slice(0, 4) }); break;
       case 'bset': // filo: ortak boss canı (ilk gelen belirler)
@@ -255,17 +295,21 @@ export class Room {
     // yerine yeni bağlantı açılmışsa (yeniden bağlanma) eski soketin kapanması önemsiz
     if (a.gone || this.players().some((x) => x.a.id === a.id && x.ws !== ws)) return;
     // kısa kopmalarda (ör. Wi-Fi → mobil veri geçişi) 15 sn yeniden bağlanma süresi
-    await this.ctx.storage.setAlarm(Date.now() + 15000);
+    await this.markGone(a.side, 15000);
     const O = this.other(a.side); if (O) send(O.ws, { t: 'drop', side: a.side });
   }
   async webSocketError(ws) { return this.webSocketClose(ws); }
   async alarm() {
     if (!this.s || this.s.ended) return;
-    const ps = this.players();
-    if (ps.length < 2) {
-      const gone = [0, 1].find((sd) => !ps.some((x) => x.a.side === sd));
-      if (gone !== undefined) await this.leave({ side: gone });
+    // son tarihi geçmiş ve hâlâ dönmemiş (kapalı ya da 8 sn'dir sessiz) taraf maçtan ayrılmış sayılır
+    const now = Date.now(), dl = this.s.dl || {};
+    const ps = this.players().filter((x) => this.alive(x));
+    for (const sd of [0, 1]) {
+      if (!dl[sd]) continue;
+      if (ps.some((x) => x.a.side === sd)) { delete dl[sd]; continue; }
+      if (dl[sd] <= now + 50) { delete dl[sd]; await this.leave({ side: sd }); if (this.s.ended) return; }
     }
+    await this.save(); await this.schedule();
   }
 }
 
