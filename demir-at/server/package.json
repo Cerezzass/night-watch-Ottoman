@@ -1,0 +1,15 @@
+{
+  "name": "demir-at-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Drop Anchor! online sunucusu: düello, filo ve haftalık dev boss (Cloudflare Workers + Durable Objects)",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "deploy": "wrangler deploy",
+    "test": "node test/test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0",
+    "ws": "^8.18.0"
+  }
+}

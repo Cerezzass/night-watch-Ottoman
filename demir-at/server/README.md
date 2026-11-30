@@ -1,0 +1,37 @@
+# Drop Anchor! — online sunucu
+
+Cloudflare Workers + Durable Objects üzerinde çalışır. Üç parça var:
+
+| Parça | Ne yapar |
+|---|---|
+| `Matchmaker` | Korsan Düellosu kuyruğu: seviyesi yakın iki oyuncuyu eşler, oda kodu verir |
+| `Room` | Tek bir maç (düello ya da filo): mesajları rakibe/arkadaşa iletir, kazananı belirler, filo bossunun ortak canını tutar, kopan oyuncuya 8 sn tanır |
+| `WorldBoss` | Haftalık Dev Boss: tüm oyuncuların katkısı tek cana işler, ilk 50 sıralama, geçen haftanın sonucu (ödül için), haftaya göre can ayarı |
+
+## Yayına alma (bir kez)
+1. https://dash.cloudflare.com adresinden ücretsiz hesap aç.
+2. Bilgisayarında Node.js yüklü olsun (https://nodejs.org).
+3. Bu klasörde:
+   ```
+   npm install
+   npx wrangler login        # tarayıcı açılır, Cloudflare hesabına izin ver
+   npx wrangler deploy
+   ```
+4. Sonunda `https://demir-at-online.<senin-adın>.workers.dev` gibi bir adres yazar. Bu adresi oyuna yazmak yeterli.
+
+Başlangıç için ücretsiz katman yeterli; oyuncu sayısı büyüyünce Workers'ın aylık ücretli planına geçilir.
+
+## Yerelde çalıştırma ve test
+```
+npm install
+npm run dev                 # http://localhost:8787
+npm test                    # sahte oyuncularla 29 kontrol
+```
+
+## Uç noktalar
+- `GET /health`
+- `WS /mm?id=&name=&lv=` → `match {room, side, lv, seed, opp}`
+- `WS /room/:code?mode=duel|fleet&id=&name=&lv=&host=1`
+  - gelen: `joined`, `wait`, `ready {startAt, players, lv, seed}`, `opp`, `recv`, `gift`, `bhp`, `pdead`, `drop`, `left`, `end {winner, reason}`
+  - giden: `st`, `send`, `gift`, `bset`, `bhit`, `dead`, `win`, `leave`, `emote`, `ping`
+- `GET /boss?id=`, `POST /boss/hit {id, name, pts}`, `GET /boss/claim?week=&id=`

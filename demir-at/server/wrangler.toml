@@ -1,0 +1,21 @@
+name = "demir-at-online"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# Durable Object'ler: eşleştirme, maç/filo odaları, haftalık dev boss
+[[durable_objects.bindings]]
+name = "MM"
+class_name = "Matchmaker"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "BOSS"
+class_name = "WorldBoss"
+
+# Ücretsiz planda Durable Object'ler SQLite depolamayı kullanmalı
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Matchmaker", "Room", "WorldBoss"]
