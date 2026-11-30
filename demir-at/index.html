@@ -12634,6 +12634,87 @@ function mpFleetWait(){const en=mpEn();mpUI(`<h3>🤝 ${en?'ROOM CREATED':'ODA K
 // MODLAR kartları: artık aktif
 {const cs=document.querySelectorAll('#md-online [data-soon]');if(cs[0]){const b=cs[0];b.removeAttribute('data-soon');const s=b.querySelector('.sb2');if(s)s.remove();b.onclick=e=>{e.stopPropagation();sfx('click');mpDuel();};}
  if(cs[1]){const b=cs[1];b.removeAttribute('data-soon');const s=b.querySelector('.sb2');if(s)s.remove();b.onclick=e=>{e.stopPropagation();sfx('click');mpFleet();};}}
+// =====================================================================
+//  KAYDI TAŞI: ilerlemeyi bir koda dönüştürüp başka cihaza/adrese taşıma
+//  Kod: DA1-<gzip+base64url>-<crc32>  (sıkıştırma yoksa DA0-<base64url>-<crc32>)
+//  Yüklemeden önce mevcut kayıt yedeklenir; "önceki kayda dön" ile geri alınır.
+// =====================================================================
+const XF={bak:'demirat_bak',busy:false};
+const XF_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function xfCrc(str){let c=0xFFFFFFFF;for(let i=0;i<str.length;i++){c=XF_T[(c^str.charCodeAt(i))&255]^(c>>>8);}return ((c^0xFFFFFFFF)>>>0).toString(16).padStart(8,'0');}
+function xfB64(bytes){let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function xfUnB64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+async function xfPipe(bytes,stream){const r=new Blob([bytes]).stream().pipeThrough(stream);return new Uint8Array(await new Response(r).arrayBuffer());}
+async function xfMake(){const json=JSON.stringify(save),raw=new TextEncoder().encode(json);let v='0',body=raw;
+  try{if(typeof CompressionStream==='function'){body=await xfPipe(raw,new CompressionStream('gzip'));v='1';}}catch(e){body=raw;v='0';}
+  const p=xfB64(body);return `DA${v}-${p}-${xfCrc(p)}`;}
+async function xfRead(code){const m=String(code||'').replace(/\s+/g,'').match(/^DA([01])-([A-Za-z0-9_-]+)-([0-9a-f]{8})$/);
+  if(!m)throw new Error('format');if(xfCrc(m[2])!==m[3])throw new Error('crc');let bytes=xfUnB64(m[2]);
+  if(m[1]==='1'){if(typeof DecompressionStream!=='function')throw new Error('old');bytes=await xfPipe(bytes,new DecompressionStream('gzip'));}
+  const s=JSON.parse(new TextDecoder().decode(bytes));if(!s||typeof s!=='object'||typeof s.level!=='number')throw new Error('data');return s;}
+function xfSum(s,en){const pr=(s.ext&&s.ext.prestige&&s.ext.prestige.n)||0,cp=(s.cap&&Array.isArray(s.cap.own))?s.cap.own.length:1,mx=Math.max(s.level||1,(s.ext&&s.ext.maxLv)||0);
+  return `Level ${s.level||1}${mx>(s.level||1)?` (${en?'best':'en yüksek'} ${mx})`:''} · ${fmt(s.pearls||0)} 🦪 · ${s.keys||0} 🔑 · ${cp} ${en?'captains':'kaptan'}${pr?` · ${en?'Prestige':'Prestij'} ${pr}`:''}`;}
+function xfBak(){try{const b=JSON.parse(localStorage.getItem(XF.bak)||'null');return b&&b.s?b:null;}catch(e){return null;}}
+// yeni kaydı yaz ve oyunu yeniden başlat (eski kayıt yedeklenir)
+{const _w=writeSave;writeSave=function(){if(XF.lock)return;return _w.apply(this,arguments);};}
+function xfApply(s,isRestore){try{if(!isRestore){const cur=localStorage.getItem(SKEY);if(cur)localStorage.setItem(XF.bak,JSON.stringify({t:Date.now(),s:cur}));}}catch(e){}
+  const pid=save.ext&&save.ext.pid;s.ext=s.ext&&typeof s.ext==='object'?s.ext:{};
+  // her cihaz kendi online kimliğiyle kalır (kodu arkadaşa verince ikisi aynı oyuncu sayılmasın)
+  if(pid)s.ext.pid=pid;else delete s.ext.pid;
+  const now=Date.now();s.ts=now;s.ext.seen=now;s.ext.offPend=0;
+  const js=JSON.stringify(s);XF.lock=true;
+  try{localStorage.setItem(SKEY,js);localStorage.setItem('demirat_seen',String(now));}catch(e){XF.lock=false;return false;}
+  try{if(typeof CG!=='undefined'&&CG.ok)CG.sdk.data.setItem(SKEY,js);}catch(e){}
+  setTimeout(()=>{try{location.reload();}catch(e){XF.lock=false;loadSave();enterLobby();}},350);return true;}
+// ---------------- pencere ----------------
+{const st=document.createElement('style');st.textContent=`
+#xfOv .ovin{width:min(560px,94vw);height:auto;max-height:92vh;overflow-y:auto}
+#xfOv .xs{margin:10px 0 4px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+#xfOv .xs h4{margin:0 0 4px;font:400 18px 'Lilita One',Impact,sans-serif;color:#fff}
+#xfOv .xs p{margin:0 0 8px;font:700 12.5px system-ui;color:#b8c6e6;line-height:1.45}
+#xfOv textarea{width:100%;box-sizing:border-box;height:84px;resize:none;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#e9f0ff;font:12px ui-monospace,Menlo,monospace;padding:8px;word-break:break-all}
+#xfOv .xr{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#xfOv .xr .btn{flex:1;min-width:130px;font-size:15px;padding:10px 12px}
+#xfOv .xm{margin-top:8px;font:800 13px system-ui;color:#ffd84d;line-height:1.45;min-height:1em}#xfOv .xm.bad{color:#ff8a9a}
+#xfOv .xc{margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,216,77,.1);border:1px solid rgba(255,216,77,.35);font:800 13px system-ui;color:#fff;line-height:1.5}
+`;document.head.appendChild(st);
+ const ov=document.createElement('div');ov.id='xfOv';ov.className='ovl';ov.innerHTML='<div class="ovin"><button class="px" id="xfX">✕</button><div id="xfBody"></div></div>';document.body.appendChild(ov);
+ ov.addEventListener('pointerdown',e=>e.stopPropagation());$('xfX').onclick=e=>{e.stopPropagation();sfx('click');ov.classList.remove('show');};}
+function xfOpen(){const ov=$('xfOv');ov.classList.add('show');sfx('click');xfRender();}
+function xfRender(pend){const en=i18nLang()==='en',b=$('xfBody'),bk=xfBak();let bs=null;try{bs=bk?JSON.parse(bk.s):null;}catch(e){}
+  b.innerHTML=`<div class="ovt">💾 ${en?'MOVE SAVE':'KAYDI TAŞI'}</div>
+   <div class="xs"><h4>📤 ${en?'Take this save elsewhere':'Bu kaydı başka yere götür'}</h4><p>${en?'Create a code, copy it, then paste it on the other device or page under Settings → Move save.':'Kod oluştur, kopyala; diğer cihazda ya da sayfada Ayarlar → Kaydı Taşı → Kodu Yükle kısmına yapıştır.'}</p>
+    <textarea id="xfOut" readonly placeholder="${en?'Your code will appear here':'Kodun burada çıkacak'}"></textarea>
+    <div class="xr"><button class="btn green" id="xfMk">🔑 ${en?'CREATE CODE':'KOD OLUŞTUR'}</button><button class="btn dark" id="xfCp">📋 ${en?'COPY':'KOPYALA'}</button></div><div class="xm" id="xfM1"></div></div>
+   <div class="xs"><h4>📥 ${en?'Load a save code':'Kodu yükle'}</h4><p>${en?'Paste the code from your other device. Your current save is backed up first, so you can always go back.':'Diğer cihazdan aldığın kodu yapıştır. Şu anki kaydın önce yedeklenir, istersen geri dönebilirsin.'}</p>
+    <textarea id="xfIn" placeholder="DA1-…"></textarea>
+    <div class="xr"><button class="btn" id="xfLd">📥 ${en?'CHECK CODE':'KODU KONTROL ET'}</button></div><div class="xm" id="xfM2"></div><div id="xfCf"></div></div>
+   ${bs?`<div class="xs"><h4>↩️ ${en?'Previous save (backup)':'Önceki kayıt (yedek)'}</h4><p>${xfSum(bs,en)}<br>${new Date(bk.t).toLocaleString(en?'en-GB':'tr-TR')}</p><div class="xr"><button class="btn dark" id="xfRb">↩️ ${en?'RESTORE BACKUP':'YEDEĞE DÖN'}</button></div></div>`:''}`;
+  const out=$('xfOut'),m1=$('xfM1'),m2=$('xfM2');
+  out.addEventListener('focus',()=>{try{out.select();}catch(e){}});
+  $('xfMk').onclick=async e=>{e.stopPropagation();sfx('click');m1.className='xm';m1.textContent=en?'Creating…':'Oluşturuluyor…';
+    try{writeSave();}catch(_){}try{const c=await xfMake();out.value=c;m1.textContent=(en?`Ready: ${xfSum(save,en)}`:`Hazır: ${xfSum(save,en)}`);}catch(err){m1.className='xm bad';m1.textContent=en?'Could not create the code.':'Kod oluşturulamadı.';}};
+  $('xfCp').onclick=async e=>{e.stopPropagation();sfx('click');if(!out.value){m1.className='xm bad';m1.textContent=en?'Create a code first.':'Önce kod oluştur.';return;}
+    let ok=false;try{await navigator.clipboard.writeText(out.value);ok=true;}catch(_){}
+    if(!ok){try{out.focus();out.select();out.setSelectionRange(0,out.value.length);ok=document.execCommand('copy');}catch(_){}}
+    m1.className=ok?'xm':'xm bad';m1.textContent=ok?(en?'✅ Copied!':'✅ Kopyalandı!'):(en?'Select the code above and copy it.':'Yukarıdaki kodu seçip kopyala.');};
+  $('xfLd').onclick=async e=>{e.stopPropagation();sfx('click');m2.className='xm';$('xfCf').innerHTML='';const v=$('xfIn').value;
+    if(!v.trim()){m2.className='xm bad';m2.textContent=en?'Paste a code first.':'Önce kodu yapıştır.';return;}
+    let s;try{s=await xfRead(v);}catch(err){m2.className='xm bad';
+      m2.textContent=err.message==='old'?(en?'This browser is too old to read the code.':'Bu tarayıcı kodu okuyamıyor, güncelle.'):err.message==='crc'?(en?'The code is incomplete or changed. Copy it again.':'Kod eksik ya da değişmiş. Yeniden kopyala.'):(en?'This is not a valid save code.':'Bu geçerli bir kayıt kodu değil.');return;}
+    m2.textContent='';$('xfCf').innerHTML=`<div class="xc">${en?'Code':'Koddaki kayıt'}: <b>${xfSum(s,en)}</b><br>${en?'Current':'Şu anki kaydın'}: ${xfSum(save,en)}<br><small>${en?'Your current save will be backed up and replaced.':'Şu anki kaydın yedeklenip bununla değiştirilecek.'}</small>
+      <div class="xr"><button class="btn green" id="xfYes">✅ ${en?'YES, LOAD':'EVET, YÜKLE'}</button><button class="btn dark" id="xfNo">${en?'CANCEL':'VAZGEÇ'}</button></div></div>`;
+    $('xfYes').onclick=ev=>{ev.stopPropagation();sfx('coin');if(xfApply(s,false)){$('xfCf').innerHTML=`<div class="xc">✅ ${en?'Loaded! Restarting…':'Yüklendi! Oyun yeniden başlıyor…'}</div>`;}else{m2.className='xm bad';m2.textContent=en?'Could not save on this device.':'Bu cihaza kaydedilemedi.';}};
+    $('xfNo').onclick=ev=>{ev.stopPropagation();sfx('click');$('xfCf').innerHTML='';};};
+  const rb=$('xfRb');if(rb)rb.onclick=e=>{e.stopPropagation();sfx('click');const bb=xfBak();if(!bb)return;let s;try{s=JSON.parse(bb.s);}catch(_){return;}
+    try{const cur=localStorage.getItem(SKEY);if(cur)localStorage.setItem(XF.bak,JSON.stringify({t:Date.now(),s:cur}));}catch(_){}
+    xfApply(s,true);rb.disabled=true;rb.textContent=en?'Restarting…':'Yeniden başlıyor…';};}
+// Ayarlar satırı
+{const sk=$('cSkip'),row=sk&&sk.closest('.cfr');if(row){const r=document.createElement('div');r.className='cfr';r.id='xfRow';
+  r.innerHTML='<span id="xfRT">Kaydı taşı<small>İlerlemeni kodla başka cihaza ya da sayfaya götür</small></span><button class="btn" id="xfBtn" style="font-size:14px;padding:8px 14px">💾 AÇ</button>';
+  const p=row.parentNode;p.appendChild(r);$('xfBtn').onclick=e=>{e.stopPropagation();xfOpen();};}}
+{const _rc=renderCfg;renderCfg=function(){const r=_rc.apply(this,arguments);try{const en=i18nLang()==='en',t=$('xfRT'),b=$('xfBtn');
+  if(t)t.innerHTML=en?'Move save<small>Take your progress to another device or page with a code</small>':'Kaydı taşı<small>İlerlemeni kodla başka cihaza ya da sayfaya götür</small>';if(b)b.textContent=en?'💾 OPEN':'💾 AÇ';}catch(e){}return r;};}
+
 function bootGame(){loadSave();try{saveSane();}catch(e){}let __offSeen=save.ext&&save.ext.seen;try{const ls=+localStorage.getItem('demirat_seen');if(ls&&(!(__offSeen>0)||ls>__offSeen))__offSeen=ls;}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});
 requestAnimationFrame(loop);if(CG.ok)try{CG.sdk.game.loadingStop();}catch(e){}try{if(save.ext){if(typeof __offSeen==='number')save.ext.seen=__offSeen;if(save.ext.offPend)setTimeout(offShow,900);else offCheck();}}catch(e){}}
