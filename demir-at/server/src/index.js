@@ -7,6 +7,7 @@
 //  GET  /boss?id=                       → bu haftanın dev boss durumu (+ oyuncunun katkısı)
 //  POST /boss/hit   {id,name,pts}       → katkı ekle (oran ve miktar sınırlı)
 //  GET  /boss/claim?week=&id=           → geçmiş haftanın sonucu (ödül için)
+//  /clan/...                            → klanlar (ayrıntı: src/clan.js)
 // =====================================================================
 
 const WEEK_MS = 7 * 24 * 3600 * 1000;
@@ -28,6 +29,8 @@ const clampLv = (v) => Math.max(1, Math.min(999, parseInt(v, 10) || 1));
 const randCode = (n = 6) => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const b = crypto.getRandomValues(new Uint8Array(n)); for (const x of b) s += A[x % A.length]; return s; };
 
 import GAME_HTML from '../public/oyna/index.html';
+import { ClanDir, Clan, clanRoute } from './clan.js';
+export { ClanDir, Clan };
 const PAGE_HDR = { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'no-cache' };
 
 export default {
@@ -49,6 +52,7 @@ export default {
       if (req.headers.get('Upgrade') !== 'websocket') return json({ err: 'websocket' }, 426);
       return env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req);
     }
+    if (p.startsWith('/clan/')) return clanRoute(req, env, url);
     if (p === '/boss' || p === '/boss/hit' || p === '/boss/claim') {
       return env.BOSS.get(env.BOSS.idFromName('world')).fetch(req);
     }

@@ -21,7 +21,19 @@ class_name = "Room"
 name = "BOSS"
 class_name = "WorldBoss"
 
+[[durable_objects.bindings]]
+name = "CDIR"
+class_name = "ClanDir"
+
+[[durable_objects.bindings]]
+name = "CLAN"
+class_name = "Clan"
+
 # Ücretsiz planda Durable Object'ler SQLite depolamayı kullanmalı
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Matchmaker", "Room", "WorldBoss"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["ClanDir", "Clan"]
