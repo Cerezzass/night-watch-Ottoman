@@ -12187,13 +12187,14 @@ const HB={v:'play'};
 #lnav button.dotn::before{content:'';position:absolute;right:12%;top:6px;width:10px;height:10px;border-radius:50%;background:#ff3b5c;box-shadow:0 0 8px #ff3b5c;animation:dpul 1s infinite}
 #lobby[data-v="play"] #upPanel{display:none}
 #lobby #upPanel.panel{top:calc(env(safe-area-inset-top,0px) + 62px);bottom:calc(env(safe-area-inset-bottom,0px) + 88px)}
-#lobby #tapArea{top:52px;bottom:86px;pointer-events:none}
+#lobby #tapArea{top:52px;bottom:118px;pointer-events:none}
+#lnav #nv-oyna.pulse{animation:lpp 1.6s ease-in-out infinite}
 #lobby[data-v="play"] #tapArea{right:0}
 #lobby .taptext,#lobby .hand{display:none!important}
 #lobby #tapArea>#lplay,#lobby #tapArea>#lgoal,#lobby #tapArea>#lfeat{pointer-events:auto}
 #lplay{margin-top:auto;font:400 clamp(28px,3.4vw,44px) 'Lilita One',Impact,sans-serif;padding:12px 46px;border:0;border-radius:22px;color:#3a2400;background:linear-gradient(#ffe27a,#f0a020);box-shadow:0 6px 0 #a8650a,0 16px 30px rgba(0,0,0,.45);cursor:pointer;animation:lpp 1.6s ease-in-out infinite}
 #lplay:active{transform:translateY(3px);box-shadow:0 3px 0 #a8650a}@keyframes lpp{50%{transform:scale(1.04)}}
-#lgoal{margin-top:12px;padding:7px 14px;border-radius:999px;background:rgba(10,15,32,.72);border:1px solid rgba(255,216,77,.35);font:800 14px system-ui,sans-serif;color:#ffe9a8;cursor:pointer;max-width:92%;text-align:center}
+#lgoal{margin-top:auto;padding:7px 14px;border-radius:999px;background:rgba(10,15,32,.72);border:1px solid rgba(255,216,77,.35);font:800 14px system-ui,sans-serif;color:#ffe9a8;cursor:pointer;max-width:92%;text-align:center}
 #lgoal:empty,#lfeat:empty{display:none}
 #lfeat{margin-top:8px;margin-bottom:12px;display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:14px;background:linear-gradient(90deg,rgba(120,60,200,.85),rgba(40,30,90,.85));border:1px solid rgba(255,255,255,.18);color:#fff;cursor:pointer;max-width:92%}
 #lfeat .fi{font-size:24px}#lfeat b{display:block;font:400 15px 'Lilita One',Impact,sans-serif}#lfeat small{font:700 11.5px system-ui;opacity:.85}
@@ -12222,12 +12223,12 @@ const HB={v:'play'};
 @media (max-height:560px) and (orientation:landscape){
  #ltop{top:6px}#ltop .chip{height:34px;font-size:15px;padding:0 10px}#ltop #bBack,#ltop #bCfg2,#ltop #bDaily{height:34px;width:36px;font-size:15px}
  #lnav{height:52px;bottom:6px;width:min(500px,calc(100vw - 20px))}#lnav button i{font-size:18px}#lnav button{font-size:11.5px}#lnav #nv-oyna{height:62px;margin-top:-12px}#lnav #nv-oyna i{font-size:22px}
- #lobby #upPanel.panel{top:46px;bottom:66px}#lobby #tapArea{top:42px;bottom:84px}#lplay{padding:8px 34px}#lfeat{display:none}#lgoal{margin-top:8px;padding:5px 12px;font-size:12.5px}
+ #lobby #upPanel.panel{top:46px;bottom:66px}#lobby #tapArea{top:42px;bottom:92px}#lfeat,#lgoal{display:none!important}#lgoal{margin-top:8px;padding:5px 12px;font-size:12.5px}
 }
 @media (orientation:portrait) and (max-width:820px){
  #ltop{left:6px;right:6px;gap:4px}#ltop .pearlbox>span,#ltop .pearlbox .lbl{display:none}#ltop .chip{padding:0 8px;font-size:15px;height:34px;gap:4px}#ltop .pearlbox{font-size:15px}#ltop .pearlbox i.pearl{width:16px;height:16px}#ltop #bBack,#ltop #bCfg2,#ltop #bDaily{width:34px;height:34px;font-size:15px;border-radius:12px}#ltop #tTok.z{display:none!important}
  #lobby #upPanel.panel{top:40%;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);left:8px;right:8px;width:auto}
- #lobby #tapArea{right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 90px)}#lobby:not([data-v="play"]) #tapArea{bottom:60%}
+ #lobby #tapArea{right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 118px)}#lobby:not([data-v="play"]) #tapArea{bottom:60%}
  #lobby:not([data-v="play"]) :is(#lplay,#lgoal,#lfeat){display:none!important}
  #lnav button{font-size:11.5px}#lnav button i{font-size:21px}#lgoal{font-size:13px}
 }`;document.head.appendChild(st);}
@@ -12264,7 +12265,7 @@ const HB={v:'play'};
  $('ev-gacha').onclick=e=>{e.stopPropagation();sfx('click');if(gaOpen())openGacha();else toast(i18nLang()==='en'?'The summon is closed right now. It opens again soon!':'Çağrı şu an kapalı, yakında yeniden açılacak!');};
  L.querySelectorAll('[data-soon]').forEach(b=>b.onclick=e=>{e.stopPropagation();sfx('click');toast(i18nLang()==='en'?'Coming soon!':'Yakında geliyor!');});
  // OYNA ekranı: büyük düğme + sıradaki hedef + öne çıkan etkinlik
- const ta=$('tapArea');const pl=document.createElement('button');pl.id='lplay';pl.textContent='⚓ OYNA';ta.appendChild(pl);
+ const ta=$('tapArea');
  const gl=document.createElement('div');gl.id='lgoal';ta.appendChild(gl);const ft=document.createElement('div');ft.id='lfeat';ta.appendChild(ft);
  gl.onclick=e=>{e.stopPropagation();sfx('click');if(HB.goal&&HB.goal.go)HB.goal.go();};
  ft.onclick=e=>{e.stopPropagation();sfx('click');if(HB.feat&&HB.feat.go)HB.feat.go();};
@@ -12282,7 +12283,6 @@ function hbView(v){HB.v=v;const L=$('lobby'),P=$('upPanel');L.dataset.v=v;P.data
   P.scrollTop=0;const pin=P.querySelector('.pin');if(pin)pin.scrollTop=0;hbRefresh();}
 function hbCheapUp(){let best=null;for(const k in UPS){const l=save.up[k]||0;if(l>=UPS[k].max)continue;const c=UPS[k].cost(l);if(!best||c<best.c)best={k,c,n:`${UPS[k].name} Lv ${l} → ${l+1}`};}return best;}
 function hbGoal(){const en=i18nLang()==='en',lv=unlLv();
-  if(unlOn('daily')&&typeof dailyClaimable==='function'&&dailyClaimable())return {t:en?'📅 Claim your daily reward':'📅 Günlük ödülünü al',go:()=>openDaily()};
   const u=hbCheapUp();if(u&&save.pearls>=u.c&&lv<30)return {t:(en?'🛠️ Upgrade your ship: ':'🛠️ Gemini geliştir: ')+trx(u.n),go:()=>hbView('gemi')};
   if(unlOn('tayfa')&&save.keys>=KEY_COST)return {t:en?`🏴‍☠️ Open a crew chest (🔑 ${save.keys})`:`🏴‍☠️ Tayfa sandığı aç (🔑 ${save.keys})`,go:()=>hbView('tayfa')};
   const nx=UNL.find(x=>lv<x.lv&&!x.silent);if(nx)return {t:en?`🎯 Reach Level ${nx.lv}: ${trx(nx.name)} unlocks`:`🎯 Level ${nx.lv}${nx.sx} ${nx.name} açılır`,go:null};
@@ -12306,7 +12306,7 @@ function hbRefresh(){if(G.mode!=='lobby')return;const en=i18nLang()==='en';
   const g=$('ev-gacha');if(g){const o=gaOpen();g.innerHTML=`<span class="ei">⏳</span><div class="et"><b>${en?'LIMITED TIME · CAPTAIN SUMMON':'SINIRLI SÜRE · KAPTAN ÇAĞRISI'}</b><small>${o?'⌛ '+gaLeft()+(en?' left':' kaldı'):(en?'Closed right now · opens again soon':'Şu an kapalı · yakında yeniden açılır')}</small></div><span class="ego">›</span>`;}
   const pr=$('prestBox');if(pr)pr.style.display=unlLv()>=40?'':'none';
   const ne=$('nv-etkinlik');if(ne)ne.classList.toggle('dotn',unlOn('etkinlik')&&!!(s&&s.classList.contains('dot')));
-  const pl=$('lplay');if(pl)pl.textContent=en?'⚓ PLAY':'⚓ OYNA';}
+  const no=$('nv-oyna');if(no)no.classList.toggle('pulse',HB.v==='play');}
 {const _b=buildLobby;buildLobby=function(){const r=_b.apply(this,arguments);try{hbRefresh();}catch(e){console.error(e);}return r;};}
 {const _e=enterLobby;enterLobby=function(){try{const X=save.ext||(save.ext={});if(Array.isArray(X.unl)&&!X.unlV2){X.unlV2=1;const lv=unlLv();for(const k of ['modlar','etkinlik']){const U=UNL.find(u=>u.k===k);if(U&&lv>=U.lv&&!X.unl.includes(k))X.unl.push(k);}}}catch(e){}
   const r=_e.apply(this,arguments);try{hbView('play');}catch(e){console.error(e);}return r;};}
