@@ -19,6 +19,10 @@ Cloudflare Workers + Durable Objects üzerinde çalışır. Üç parça var:
    ```
 4. Sonunda `https://demir-at-online.<senin-adın>.workers.dev` gibi bir adres yazar. Bu adresi oyuna yazmak yeterli.
 
+**Deneme sayfası:** `https://demir-at-online.demirat.workers.dev/` → `/oyna/` (oyunun kendisi, arama motorlarına kapalı).
+`npm run deploy` önce `../index.html` dosyasını `public/oyna/` içine kopyalar, sunucu onu metin olarak paketleyip verir.
+Kapatmak için `src/index.js` içindeki `/oyna` satırlarını silip yeniden yayınlamak yeterli.
+
 **Şu anki canlı adres:** `https://demir-at-online.demirat.workers.dev` (oyunda `ONLINE_URL`).
 Güncellemek için bu klasörde yeniden `npx wrangler deploy` çalıştırmak yeterli; adres değişmez.
 

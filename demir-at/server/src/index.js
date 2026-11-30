@@ -27,12 +27,19 @@ const cleanId = (s) => (/^[a-z0-9-]{6,40}$/i.test(String(s || '')) ? String(s) :
 const clampLv = (v) => Math.max(1, Math.min(999, parseInt(v, 10) || 1));
 const randCode = (n = 6) => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const b = crypto.getRandomValues(new Uint8Array(n)); for (const x of b) s += A[x % A.length]; return s; };
 
+import GAME_HTML from '../public/oyna/index.html';
+const PAGE_HDR = { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'no-cache' };
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
-    if (p === '/' || p === '/health') return new Response('ok', { headers: CORS });
+    // deneme sayfası: oyunun kendisi (arama motorlarına kapalı)
+    if (p === '/') return Response.redirect(url.origin + '/oyna/', 302);
+    if (p === '/oyna' || p === '/oyna/') return new Response(GAME_HTML, { headers: PAGE_HDR });
+    if (p === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain' } });
+    if (p === '/health') return new Response('ok', { headers: CORS });
     if (p === '/mm') {
       if (req.headers.get('Upgrade') !== 'websocket') return json({ err: 'websocket' }, 426);
       return env.MM.get(env.MM.idFromName('global')).fetch(req);

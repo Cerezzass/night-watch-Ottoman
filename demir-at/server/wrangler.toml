@@ -2,6 +2,12 @@ name = "demir-at-online"
 main = "src/index.js"
 compatibility_date = "2025-01-01"
 
+# Deneme için oyunun kendisi de buradan sunulur: /oyna/ (npm run deploy önce public/ klasörüne kopyalar)
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
 # Durable Object'ler: eşleştirme, maç/filo odaları, haftalık dev boss
 [[durable_objects.bindings]]
 name = "MM"
