@@ -12322,6 +12322,71 @@ try{TUT_TX.tip_lobby='🛠️ GEMİ\'ye dokun: İnci ile kalıcı geliştirmeler
   r.innerHTML='<span>Dalgaları otomatik başlat<small>Hazırlık molası beklenmez, dalga hemen başlar; erken başlangıç bonusu otomatik alınır</small></span><button class="tg" id="cAuto"></button>';
   row.after(r);$('cAuto').onclick=e=>{e.stopPropagation();cfg().autoWave=!cfg().autoWave;sfx('click');writeSave();renderCfg();if(cfg().autoWave&&G.prep>0)wpvGo();};}}
 {const _rc=renderCfg;renderCfg=function(){const r=_rc.apply(this,arguments);try{const b=$('cAuto');if(b)b.classList.toggle('on',!!cfg().autoWave);}catch(e){}return r;};}
+// =====================================================================
+//  ONLINE 1: ağ katmanı + HAFTALIK DEV BOSS
+//  Sunucu adresi: ONLINE_URL (yayına alınınca yazılır) · test için ?srv=… ya da localStorage 'demirat_srv'
+// =====================================================================
+const ONLINE_URL='';
+const NET={url:'',pid:null};
+(function(){let u=ONLINE_URL;try{const q=new URLSearchParams(location.search).get('srv');if(q)localStorage.setItem('demirat_srv',q);u=localStorage.getItem('demirat_srv')||u;}catch(e){}NET.url=(u||'').replace(/\/+$/,'');})();
+function netOn(){return !!NET.url;}
+function netPid(){const X=save.ext||(save.ext={});if(!X.pid||!/^[a-z0-9-]{6,40}$/.test(X.pid)){const a=new Uint8Array(10);(crypto.getRandomValues?crypto.getRandomValues(a):a.forEach((_,i)=>a[i]=Math.random()*256|0));X.pid='p-'+[...a].map(x=>x.toString(16).padStart(2,'0')).join('');writeSave();}return X.pid;}
+function netName(){return (save.nick||'').trim()||('Kaptan'+netPid().slice(-4).toUpperCase());}
+async function netGet(p){const r=await fetch(NET.url+p,{cache:'no-store'});return r.json();}
+async function netPost(p,o){const r=await fetch(NET.url+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});return r.json();}
+// ---- Dev Boss ----
+const WBX={st:null,t:0,busy:false,claimed:false};
+const WB_INFO={kraken:['🐙','KADİM KRAKEN','ANCIENT KRAKEN'],leviathan:['🐋','BUZUL LEVİATHAN','FROST LEVIATHAN'],cthulhu:['🦑','CTHULHU','CTHULHU'],queen:['👑','DENİZ KRALİÇESİ','SEA QUEEN'],dragon:['🐉','ATEŞ EJDERHASI','FIRE DRAGON']};
+function wbInfo(k){const I=WB_INFO[k]||WB_INFO.kraken,en=i18nLang()==='en';return {ico:I[0],name:en?I[2]:I[1]};}
+async function wbFetch(force){if(!netOn()||WBX.busy)return WBX.st;if(!force&&WBX.st&&Date.now()-WBX.t<30000)return WBX.st;WBX.busy=true;
+  try{WBX.st=await netGet('/boss?id='+netPid());WBX.t=Date.now();}catch(e){WBX.err=1;}finally{WBX.busy=false;}try{hbRefresh();wbRender();}catch(e){}return WBX.st;}
+function wbLeft(ms){const en=i18nLang()==='en',d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d>0?(en?`${d}d ${h}h`:`${d}g ${h}s`):(en?`${h}h`:`${h} sa`);}
+// maç sonu katkı: temizlenen dalga × level + öldürme + boss
+{const _bd=bossDie;bossDie=function(b){if(G.mode==='play')G.mBoss=(G.mBoss||0)+1;return _bd.apply(this,arguments);};}
+{const _sl=startLevel;startLevel=function(){G.mBoss=0;return _sl.apply(this,arguments);};}
+function wbPts(win){const L=G.endless?Math.max(1,Math.floor((G.ecl||0)/3)+1):G.level,cl=G.endless?(G.ecl||0):(win?G.waves:Math.max(0,G.wave-1));
+  return Math.min(6000,Math.round(cl*(8+L)+(G.kills||0)/5+(G.mBoss||0)*60));}
+async function wbContribute(win){if(!netOn()||!unlOn('etkinlik'))return;const pts=wbPts(win);if(pts<=0)return;
+  try{const r=await netPost('/boss/hit',{id:netPid(),name:netName(),pts});if(r&&r.maxHp){WBX.st=r;WBX.t=Date.now();save.ext.wbw=r.week;writeSave();
+    const I=wbInfo(r.kind),en=i18nLang()==='en';const d=$('rStats');const el=document.createElement('div');el.className='wbres';el.innerHTML=`${I.ico} ${en?'World Boss':'Dev Boss'}: <b>-${fmt(pts)}</b> · ${en?'HP left':'kalan can'} %${Math.max(0,Math.round(r.hp/r.maxHp*100))}`;
+    const rw=document.querySelector('#result .rew');const old=document.querySelector('#result .wbres');if(old)old.remove();if(rw)(d&&d.parentNode?d:rw).after(el);}}catch(e){}}
+{const _sr=showResult;showResult=function(win){const r=_sr.apply(this,arguments);try{wbContribute(win);}catch(e){}return r;};}
+// geçen haftanın ödülü
+async function wbClaim(){if(!netOn()||WBX.claimed)return;WBX.claimed=true;const X=save.ext;const w=X.wbw;if(w==null||X.wbc===w)return;
+  let st=WBX.st;if(!st)st=await wbFetch(true);if(!st||!(w<st.week))return;
+  try{const c=await netGet(`/boss/claim?week=${w}&id=${netPid()}`);if(!c||c.err||!c.me){X.wbc=w;writeSave();return;}
+    const p=c.dead?800:300,k=c.dead?10:3,bonus=c.rank&&c.rank<=10?1500:c.rank&&c.rank<=50?600:0;X.wbc=w;save.pearls+=p+bonus;save.keys+=k;writeSave();
+    const I=wbInfo(c.kind),en=i18nLang()==='en';
+    const ov=document.createElement('div');ov.id='unlOv';ov.innerHTML=`<div class="uc"><div class="ut">${I.ico} ${en?'LAST WEEK\'S WORLD BOSS':'GEÇEN HAFTANIN DEV BOSSU'}</div><div class="ui">${c.dead?'🏆':'⚓'}</div><h3>${c.dead?(en?'DEFEATED!':'YENİLDİ!'):(en?'IT ESCAPED…':'KAÇTI…')}</h3>
+      <p>${en?`Your contribution: ${fmt(c.me.p)} points`:`Katkın: ${fmt(c.me.p)} puan`}${c.rank?` · #${c.rank}`:''}<br><b>+${fmt(p+bonus)} 🦪 · +${k} 🔑</b></p><button class="btn green">${en?'COLLECT':'AL'}</button></div>`;
+    ov.addEventListener('pointerdown',e=>e.stopPropagation());ov.querySelector('button').onclick=e=>{e.stopPropagation();sfx('coin');ov.remove();try{buildLobby();}catch(_){}};document.body.appendChild(ov);sfx('reveal',4);}catch(e){WBX.claimed=false;}}
+// pencere
+{const st=document.createElement('style');st.textContent=`
+#wbOv .ovin{width:min(520px,94vw);height:auto;max-height:92vh;overflow-y:auto}
+#wbOv .wbh{text-align:center}#wbOv .wbi{font-size:72px;line-height:1.1;animation:unlico 2.4s ease-in-out infinite}#wbOv h3{margin:2px 0;font:400 28px 'Lilita One',Impact,sans-serif;color:#fff}
+#wbOv .wbbar{height:18px;border-radius:10px;background:rgba(0,0,0,.4);overflow:hidden;margin:10px 0 4px;border:1px solid rgba(255,255,255,.15)}#wbOv .wbbar i{display:block;height:100%;background:linear-gradient(90deg,#ff3b5c,#ff9a3c)}
+#wbOv .wbn{display:flex;justify-content:space-between;font:800 12.5px system-ui;color:#cfd8ee}#wbOv .wbme{margin:12px 0;padding:10px;border-radius:12px;background:rgba(255,216,77,.12);border:1px solid rgba(255,216,77,.35);text-align:center;font:800 14px system-ui;color:#ffe9a8}
+#wbOv .wbt{list-style:none;margin:6px 0 0;padding:0}#wbOv .wbt li{display:flex;gap:8px;padding:5px 8px;border-radius:8px;font:700 13px system-ui;color:#e6ecff}#wbOv .wbt li:nth-child(odd){background:rgba(255,255,255,.04)}#wbOv .wbt li b{margin-left:auto;color:#ffd84d}#wbOv .wbt li.me{background:rgba(255,216,77,.15)}
+#wbOv .wbx{font:700 12px system-ui;opacity:.7;text-align:center;margin-top:10px;line-height:1.5}
+.wbres{margin:-6px auto 14px;font:800 13px system-ui;color:#ffb4c0;text-align:center}.wbres b{color:#fff}
+`;document.head.appendChild(st);
+ const ov=document.createElement('div');ov.id='wbOv';ov.className='ovl';ov.innerHTML='<div class="ovin"><button class="px" id="wbX">✕</button><div id="wbBody"></div></div>';document.body.appendChild(ov);
+ ov.addEventListener('pointerdown',e=>e.stopPropagation());$('wbX').onclick=e=>{e.stopPropagation();sfx('click');ov.classList.remove('show');};}
+function wbRender(){const ov=$('wbOv');if(!ov||!ov.classList.contains('show'))return;const S=WBX.st,en=i18nLang()==='en',b=$('wbBody');
+  if(!S){b.innerHTML=`<div class="wbh"><div class="wbi">🌊</div><h3>${WBX.err?(en?'No connection':'Bağlantı yok'):(en?'Loading…':'Yükleniyor…')}</h3></div>`;return;}
+  const I=wbInfo(S.kind),pct=Math.max(0,S.hp/S.maxHp*100),me=S.me,mid=netPid();
+  b.innerHTML=`<div class="wbh"><div class="ovt" style="margin:0">🎪 ${en?'WEEKLY WORLD BOSS':'HAFTALIK DEV BOSS'}</div><div class="wbi">${I.ico}</div><h3>${I.name}</h3></div>
+   <div class="wbbar"><i style="width:${pct}%"></i></div><div class="wbn"><span>${S.dead?(en?'💀 DEFEATED!':'💀 YENİLDİ!'):`❤️ ${fmt(S.hp)} / ${fmt(S.maxHp)}`}</span><span>👥 ${S.players} · ⏳ ${wbLeft(S.endsAt-S.now)}</span></div>
+   <div class="wbme">${me?(en?`Your damage this week: ${fmt(me.p)} · ${me.h} battles`:`Bu haftaki hasarın: ${fmt(me.p)} · ${me.h} savaş`):(en?'Play any battle: your result damages the boss automatically!':'Herhangi bir savaş oyna: sonucun bossa otomatik hasar verir!')}</div>
+   <div class="vh">${en?'TOP CAPTAINS':'EN İYİ KAPTANLAR'}</div><ol class="wbt">${(S.top||[]).map((x,i)=>`<li class="${x.id===mid?'me':''}">${['🥇','🥈','🥉'][i]||'#'+(i+1)} ${x.n.replace(/[<>&]/g,'')}<b>${fmt(x.p)}</b></li>`).join('')||`<li>${en?'Be the first!':'İlk sen ol!'}</li>`}</ol>
+   <div class="wbx">${en?'Every battle you finish (win or lose) deals damage based on waves cleared, kills and bosses.<br>If the boss falls, everyone who helped gets Pearls and keys next week; top 50 get a bonus.':'Bitirdiğin her savaş (kazan ya da kaybet) temizlediğin dalga, öldürme ve boss sayısına göre hasar verir.<br>Boss yenilirse katkı veren herkes gelecek hafta İnci ve anahtar alır; ilk 50\'ye ek ödül.'}</div>`;}
+function openWB(){if(!netOn()){toast(i18nLang()==='en'?'Online modes are coming soon!':'Online modlar yakında!');return;}const ov=$('wbOv');ov.classList.add('show');sfx('click');wbRender();wbFetch(true);}
+// Etkinlik kartı: canlı
+{const c=$('ev-boss');if(c){c.removeAttribute('data-soon');c.onclick=e=>{e.stopPropagation();openWB();};}}
+{const _r=hbRefresh;hbRefresh=function(){const r=_r.apply(this,arguments);try{const c=$('ev-boss');if(c&&netOn()){const S=WBX.st,en=i18nLang()==='en';
+  if(S){const I=wbInfo(S.kind);c.innerHTML=`<span class="ei">${I.ico}</span><div class="et"><b>${en?'WORLD BOSS':'DEV BOSS'} · ${I.name}</b><small>${S.dead?(en?'💀 Defeated! Rewards next week':'💀 Yenildi! Ödüller gelecek hafta'):`❤️ %${Math.ceil(S.hp/S.maxHp*100)} · 👥 ${S.players} · ⏳ ${wbLeft(S.endsAt-S.now)}`}</small></div><span class="ego">›</span>`;}
+  else c.innerHTML=`<span class="ei">🐙</span><div class="et"><b>${en?'WEEKLY WORLD BOSS':'HAFTALIK DEV BOSS'}</b><small>${en?'Connecting…':'Bağlanıyor…'}</small></div>`;}}catch(e){}return r;};}
+{const _e=enterLobby;enterLobby=function(){const r=_e.apply(this,arguments);try{if(netOn()&&unlOn('etkinlik')){wbFetch().then(()=>wbClaim());}}catch(e){}return r;};}
 function bootGame(){loadSave();try{saveSane();}catch(e){}let __offSeen=save.ext&&save.ext.seen;try{const ls=+localStorage.getItem('demirat_seen');if(ls&&(!(__offSeen>0)||ls>__offSeen))__offSeen=ls;}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});
 requestAnimationFrame(loop);if(CG.ok)try{CG.sdk.game.loadingStop();}catch(e){}try{if(save.ext){if(typeof __offSeen==='number')save.ext.seen=__offSeen;if(save.ext.offPend)setTimeout(offShow,900);else offCheck();}}catch(e){}}
