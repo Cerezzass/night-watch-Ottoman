@@ -12491,7 +12491,7 @@ function mpLost(){const R=MP.rinfo;if(!R||MP.ended||MP.bot||!MP.on)return;const 
   const d=Math.min(2500,350*Math.pow(1.7,MP.rcN++));
   MP.rcT=setTimeout(()=>{MP.rcT=0;if(MP.on&&!MP.ended&&!MP.ws)mpRoom(R.code,R.mode,R.host,R.info);},d);}
 function mpGiveUp(){if(MP.ended)return;clearTimeout(MP.rcT);MP.rcT=0;const en=mpEn();
-  MP.ended=true;MP.endR={winner:MP.mode==='duel'?1-MP.side:-2,reason:'conn'};MP.lostAt=0;
+  MP.ended=true;MP.endR={winner:MP.mode==='duel'?1-MP.side:-2,reason:'conn'};MP.lostAt=0;mpUnfreeze();
   if(MP.ws)mpKill(MP.ws);
   if(G.mode==='play'&&G.phase!=='defeat'&&G.phase!=='victory'&&!G.resultShown){G.phase='defeat';G.pt=0;closePop();banner(en?'CONNECTION LOST':'BAĞLANTI KOPTU',null,'#ff5a5a',2.4);}}
 // ağ geri gelince ya da sekmeye dönülünce beklemeden kontrol et
@@ -12507,7 +12507,7 @@ function mpGhost(){if(MP.on||MP.mode!=='duel'||MP.bot||MP.ended)return;const en=
   toast(en?'Rival could not connect, a bot captain joins!':'Rakip bağlanamadı, bot kaptan geliyor!');mpBot();}
 function mpMsg(o,info){const en=mpEn();
   switch(o.t){
-    case 'joined':MP.side=o.side;MP.lv=o.lv;MP.seed=o.seed;MP.retry=0;MP.rcN=0;if(MP.lostAt){MP.lostAt=0;toast(en?'📡 Reconnected ✓':'📡 Yeniden bağlandın ✓');mpHud();}break;
+    case 'joined':MP.side=o.side;MP.lv=o.lv;MP.seed=o.seed;MP.retry=0;MP.rcN=0;MP.bok=false;if(MP.lostAt){MP.lostAt=0;toast(en?'📡 Reconnected ✓':'📡 Yeniden bağlandın ✓');mpHud();}break;
     case 'wait':if(MP.mode==='fleet'&&MP.host)mpFleetWait();break;
     case 'ready':{MP.lv=o.lv;MP.seed=o.seed;const op=(o.players||[]).find(p=>p.side!==MP.side);MP.opp=op||{name:'?',lv:1};
       if(o.resume&&MP.on)break;mpVersus(Math.max(0,o.startAt-o.now));break;}
@@ -12557,10 +12557,10 @@ function mpSpawnIn(q){const w=Math.max(1,G.wave),L=G.endless?Math.max(1,Math.flo
 // ---------------- filo: ortak boss, yardım ----------------
 {const _bw=buildWave;buildWave=function(L,w,N,bossOv){if(G.fleet&&w===N)bossOv=true;return _bw.call(this,L,w,N,bossOv);};}
 {const _sb=spawnBoss;spawnBoss=function(fk){if(G.fleet&&!fk)fk=G.fleetBoss;const r=_sb.call(this,fk);
-  if(G.fleet&&G.boss&&!MP.ended){const B=G.boss;B.maxHp=B.hp=B.maxHp*1.8;MP.bmax=B.maxHp;mpSend({t:'bset',max:Math.round(B.maxHp)});}return r;};}
-{const _dd=dealDamage;dealDamage=function(e,amt,o){if(G.fleet&&e&&e===G.boss&&e.alive&&!e.invuln&&!MP.ended&&MP.ws){const big=e.maxHp*1000,h0=e.hp;e.hp=big;let r;try{r=_dd.apply(this,arguments);}finally{const d=Math.max(0,big-e.hp);e.hp=h0;MP.pend+=d;}mpBossBar();return r;}return _dd.apply(this,arguments);};}
+  if(G.fleet&&G.boss&&!MP.ended&&G.wave>=G.waves&&!G.boss.fs){const B=G.boss;B.fs=1;B.maxHp=B.hp=B.maxHp*1.8;MP.bmax=B.maxHp;MP.bok=false;MP.bsT=0;mpSend({t:'bset',max:Math.round(B.maxHp)});}return r;};}
+{const _dd=dealDamage;dealDamage=function(e,amt,o){if(G.fleet&&e&&e.fs&&e===G.boss&&e.alive&&!e.invuln&&!MP.ended){const big=e.maxHp*1000,h0=e.hp;e.hp=big;let r;try{r=_dd.apply(this,arguments);}finally{const d=Math.max(0,big-e.hp);e.hp=h0;MP.pend+=d;}mpBossBar();return r;}return _dd.apply(this,arguments);};}
 function mpBossBar(){const B=G.boss;if(B&&B.maxHp){const el=$('bHp');if(el)el.style.width=clamp(B.hp/B.maxHp*100,0,100)+'%';}}
-function mpBhp(o){const B=G.boss;if(!G.fleet||!B||!B.isBoss)return;B.maxHp=o.max;B.hp=Math.max(0,o.max-o.dmg);mpBossBar();if(B.hp<=0&&B.alive){B.hp=0;killEnemy(B,{});}}
+function mpBhp(o){const B=G.boss;MP.bok=true;if(!G.fleet||!B||!B.fs)return;B.maxHp=o.max;B.hp=Math.max(0,o.max-o.dmg);mpBossBar();if(B.hp<=0&&B.alive){B.hp=0;killEnemy(B,{});}}
 function mpGift(o){const en=mpEn(),who=String(o.from||'').replace(/[<>&]/g,'');
   if(o.kind==='gold'){const n=Math.round(o.amt);G.gold+=n;coinsFly(640,DECK_Y-80,8);floatText(640,DECK_Y-220,`🪙 +${n} · ${who}`,'#ffd54a',24,true);sfx('coin');}
   else if(o.kind==='rep'){const h=G.hpMax*.15;G.hp=Math.min(G.hpMax,G.hp+h);floatText(640,DECK_Y-220,`🔧 +${Math.round(h)} · ${who}`,'#7cf38a',24,true);sfx('holy');}}
@@ -12578,17 +12578,25 @@ function mpHud(){const h=$('mpHud');if(!MP.on){h.classList.remove('show');return
 // ---------------- oyun döngüsü kancaları ----------------
 {const _u=update;update=function(rdt){const r=_u.apply(this,arguments);
   if(MP.on&&G.mode==='play'&&!MP.ended){const dt=G.paused?0:rdt*(G.speedMul||1);
-    if(G.phase==='wave'&&MP.inbox.length){for(const q of MP.inbox)mpSpawnIn(q);MP.inbox=[];}
+    // rakip saldırıları sıra hâlinde gelir (duraklatma ya da dalga arasında birikenler bir anda yığılmasın)
+    MP.inT=(MP.inT||0)-dt;if(G.phase==='wave'&&MP.inbox.length&&MP.inT<=0){const q=MP.inbox.shift();if(MP.inbox.length>6){const q2=MP.inbox.shift();q.n+=q2.n;q.elite=q.elite||q2.elite;}mpSpawnIn(q);MP.inT=1.1;}
     if(MP.bot)mpBotTick(dt);
+    if(MP.myDead&&G.phase==='defeat'&&G.queue&&G.queue.length)G.queue.length=0;
     for(const k in MP.gcd)if(MP.gcd[k]>0){MP.gcd[k]-=rdt;if(MP.gcd[k]<=0)mpHud();}
-    MP.flushT-=rdt;if(MP.pend>0&&MP.flushT<=0){mpSend({t:'bhit',d:Math.round(MP.pend)});MP.pend=0;MP.flushT=.15;}}
+    const nw=Date.now(),open=MP.ws&&MP.ws.readyState===1;
+    if(MP.pend>0&&open&&nw-(MP.fl||0)>=150){mpSend({t:'bhit',d:Math.round(MP.pend)});MP.pend=0;MP.fl=nw;}
+    // ortak boss sunucuda tanımlı değilse (bset kaybolduysa) onay gelene kadar her 1,5 sn'de yeniden bildir
+    const SB=G.boss;if(G.fleet&&SB&&SB.fs&&SB.alive&&!MP.bok&&open&&nw-(MP.bsT||0)>1500){MP.bsT=nw;mpSend({t:'bset',max:Math.round(MP.bmax||SB.maxHp)});}}
   return r;};}
 {const _wc=waveCleared;waveCleared=function(){const bw=save.bestWave;const r=_wc.apply(this,arguments);if(G.duel){save.bestWave=bw;}if(G.duel||G.fleet)G.merchant=0;return r;};}// online: tüccar yok (alışverişte senin oyunun durur, rakibinki akar)
 {const _df=defeat;defeat=function(){if(MP.on&&(G.duel||G.fleet)){G.revAd=true;const r=_df.apply(this,arguments);if(G.phase==='defeat'&&!MP.myDead){MP.myDead=true;if(!MP.bot)mpSend({t:'dead'});if(G.duel&&MP.bot&&!MP.ended){MP.ended=true;MP.endR={winner:1-MP.side,reason:'sunk'};}}return r;}return _df.apply(this,arguments);};}
 {const _sl=startLevel;startLevel=function(){G.duel=false;G.fleet=false;return _sl.apply(this,arguments);};}
 {const _el=enterLobby;enterLobby=function(){if(MP.on||MP.code||MP.mm){if(MP.on&&!MP.ended)mpSend({t:'leave'});mpReset();}$('mpRes').classList.remove('show');return _el.apply(this,arguments);};}
 // ---------------- maç sonu ----------------
-function mpEnd(o){if(MP.ended&&MP.endR)return;MP.ended=true;MP.endR=o;const en=mpEn();
+// maç biterken açık seçim pencereleri / eldeki kule oyunu dondurmasın: sonuç ekranı hemen gelsin
+function mpUnfreeze(){try{const sp=$('setPick');if(sp&&sp.style.display!=='none'){sp.style.display='none';}G.augOpen=false;const ag=$('aug');if(ag)ag.classList.remove('show');
+  if(G.placing){G.gold+=sellVal(G.placing);G.placing=null;try{hidePlaceBar();}catch(e){}}if(G.paused&&$('pause')&&$('pause').classList.contains('show')){G.paused=false;try{showScreen('hud');}catch(e){}}}catch(e){}}
+function mpEnd(o){if(MP.ended&&MP.endR)return;MP.ended=true;MP.endR=o;const en=mpEn();if(MP.on)mpUnfreeze();
   const win=o.winner===MP.side||o.winner===-1;
   if(!MP.on){return;}
   if(win&&G.mode==='play'&&G.phase!=='defeat'&&G.phase!=='victory'){

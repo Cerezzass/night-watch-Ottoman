@@ -228,9 +228,11 @@ export class Room {
   async webSocketMessage(ws, msg) {
     const a = att(ws); if (a.side === undefined || !this.s) return;
     a.ls = Date.now(); const wasStale = a.stale; a.stale = 0;
-    if (!rateOk(ws, a)) { ws.serializeAttachment(a); return; }
+    const over = !rateOk(ws, a);
     ws.serializeAttachment(a);
     const o = parse(msg); if (!o || this.s.ended) return;
+    // hız sınırı aşılırsa yalnızca sık gelen mesajlar atılır; batma / bitirme / ayrılma / boss tanımı asla kaybolmaz
+    if (over && !['dead', 'win', 'leave', 'bset'].includes(o.t)) return;
     const O = this.other(a.side);
     if (wasStale && O) send(O.ws, { t: 'back', side: a.side });
     if (this.s.dl && this.s.dl[a.side]) { delete this.s.dl[a.side]; await this.save(); }
