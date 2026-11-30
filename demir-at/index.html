@@ -12387,6 +12387,196 @@ function openWB(){if(!netOn()){toast(i18nLang()==='en'?'Online modes are coming 
   if(S){const I=wbInfo(S.kind);c.innerHTML=`<span class="ei">${I.ico}</span><div class="et"><b>${en?'WORLD BOSS':'DEV BOSS'} · ${I.name}</b><small>${S.dead?(en?'💀 Defeated! Rewards next week':'💀 Yenildi! Ödüller gelecek hafta'):`❤️ %${Math.ceil(S.hp/S.maxHp*100)} · 👥 ${S.players} · ⏳ ${wbLeft(S.endsAt-S.now)}`}</small></div><span class="ego">›</span>`;}
   else c.innerHTML=`<span class="ei">🐙</span><div class="et"><b>${en?'WEEKLY WORLD BOSS':'HAFTALIK DEV BOSS'}</b><small>${en?'Connecting…':'Bağlanıyor…'}</small></div>`;}}catch(e){}return r;};}
 {const _e=enterLobby;enterLobby=function(){const r=_e.apply(this,arguments);try{if(netOn()&&unlOn('etkinlik')){wbFetch().then(()=>wbClaim());}}catch(e){}return r;};}
+// =====================================================================
+//  ONLINE 2: KORSAN DÜELLOSU (1v1, rakip yoksa bot) + FİLO (arkadaşla co-op)
+//  Düello: sonsuz dalgalar; her 6 öldürmede rakibe korsan teknesi, boss öldürünce seçkin tekne. Önce batan kaybeder.
+//  Filo: oda kodu; aynı level; son dalgada ortak canlı dev boss; arkadaşa altın / tamir yolla.
+// =====================================================================
+const MP={ws:null,mm:null,mode:null,side:0,code:null,lv:1,seed:0,opp:null,oppSt:null,bot:null,on:false,ended:false,stT:null,pingT:null,searchT:null,cdT:null,
+  meter:0,sent:0,got:0,inbox:[],pend:0,flushT:0,gcd:{gold:0,rep:0},rew:false,myDead:false,pDead:false,retry:0};
+const MP_BOSS=['kraken','leviathan','cthulhu','queen','dragon'];
+const MP_BOTN=['Kara Sakal','Demir Pala','Mavi Kanca','Fırtına Ali','Kızıl Yelken','Tuzlu Rıza','Gümüş Diş','Çapa Hasan'];
+const mpEn=()=>i18nLang()==='en';
+function mpWsUrl(p){return NET.url.replace(/^http/,'ws')+p;}
+function mpQS(){return `id=${encodeURIComponent(netPid())}&name=${encodeURIComponent(netName())}&lv=${unlLv()}`;}
+function mpSend(o){if(MP.ws&&MP.ws.readyState===1)try{MP.ws.send(JSON.stringify(o));}catch(e){}}
+// ---------------- pencere (eşleştirme / filo menüsü / geri sayım) ----------------
+{const st=document.createElement('style');st.textContent=`
+#mpOv{position:fixed;inset:0;z-index:96;display:none;align-items:center;justify-content:center;background:rgba(4,8,22,.82);backdrop-filter:blur(3px)}
+#mpOv.show{display:flex}#mpOv .mc{width:min(420px,92vw);padding:22px 20px 18px;border-radius:22px;background:linear-gradient(180deg,#24306a,#0d1230);border:2px solid #ffd84d;text-align:center;color:#e6ecff;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#mpOv h3{margin:0 0 6px;font:400 26px 'Lilita One',Impact,sans-serif;color:#ffd84d}#mpOv p{margin:6px 0 12px;font:700 14px system-ui;opacity:.92;line-height:1.45}
+#mpOv .spin{font-size:54px;display:inline-block;animation:mpsp 1.6s linear infinite;margin:6px 0}@keyframes mpsp{to{transform:rotate(360deg)}}
+#mpOv .btn{width:100%;margin-top:8px;font-size:18px}#mpOv .code{font:400 44px 'Lilita One',Impact,sans-serif;letter-spacing:6px;color:#fff;margin:6px 0;padding:6px 10px;border-radius:14px;background:rgba(0,0,0,.35);user-select:all}
+#mpOv input{width:100%;box-sizing:border-box;font:400 30px 'Lilita One',Impact,sans-serif;letter-spacing:5px;text-align:center;text-transform:uppercase;padding:8px;border-radius:12px;border:2px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;margin:6px 0}
+#mpOv .vs{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0}#mpOv .vs div{flex:1;min-width:0}#mpOv .vs b{display:block;font:400 18px 'Lilita One',Impact,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mpOv .vs small{font:700 12px system-ui;opacity:.75}
+#mpOv .vs .x{flex:none;font:400 30px 'Lilita One',Impact,sans-serif;color:#ff5a6e}#mpOv .cd{font:400 64px 'Lilita One',Impact,sans-serif;color:#ffd84d;margin:4px 0}
+#mpHud{position:fixed;left:14px;top:84px;z-index:28;display:none;width:210px;padding:8px 10px;border-radius:14px;background:rgba(10,15,32,.84);border:1px solid rgba(255,255,255,.14);color:#e6ecff;font:700 12px system-ui;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#mpHud.show{display:block}#mpHud .mn{display:flex;align-items:center;gap:6px;font:400 15px 'Lilita One',Impact,sans-serif;color:#fff;white-space:nowrap;overflow:hidden}#mpHud .mn small{font:700 11px system-ui;opacity:.7;margin-left:auto}
+#mpHud .hp{height:7px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden;margin:5px 0 4px}#mpHud .hp i{display:block;height:100%;background:linear-gradient(90deg,#ff5a6e,#7cf38a);transition:width .3s}
+#mpHud .ms{display:flex;justify-content:space-between;opacity:.9}#mpHud .mm{margin-top:5px;display:flex;align-items:center;gap:6px}#mpHud .pips{letter-spacing:1px;color:#ffd84d}#mpHud .mm small{margin-left:auto;opacity:.8}
+#mpHud .gb{display:flex;gap:6px;margin-top:6px}#mpHud .gb button{flex:1;border:0;border-radius:9px;padding:5px 2px;font:800 11.5px system-ui;cursor:pointer;background:linear-gradient(#ffe27a,#f0a020);color:#3a2400}#mpHud .gb button:disabled{filter:grayscale(1);opacity:.55;cursor:default}
+#mpHud.dead .mn{color:#ff8a8a}
+body.mp #wPrev{top:calc(env(safe-area-inset-top,0px) + 66px)}
+@media (max-width:640px){#mpHud{top:calc(env(safe-area-inset-top,0px) + 132px);left:8px;width:176px;padding:6px 8px}body.mp #wPrev{top:calc(env(safe-area-inset-top,0px) + 226px)}}
+#mpRes{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(4,8,22,.78);backdrop-filter:blur(3px)}#mpRes.show{display:flex}
+#mpRes .mc{width:min(420px,92vw);padding:22px 20px 18px;border-radius:22px;background:linear-gradient(180deg,#1e2850,#0d1230);border:2px solid rgba(255,255,255,.15);text-align:center;color:#e6ecff}
+#mpRes h2{margin:0;font:400 46px 'Lilita One',Impact,sans-serif}#mpRes h2.w{color:#ffd84d}#mpRes h2.l{color:#ff6b7f}#mpRes p{margin:4px 0 12px;font:700 14px system-ui;opacity:.9}
+#mpRes .st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 12px}#mpRes .st div{padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.06);font:400 20px 'Lilita One',Impact,sans-serif;color:#fff}#mpRes .st small{display:block;font:700 10.5px system-ui;opacity:.7}
+#mpRes .rw{font:400 22px 'Lilita One',Impact,sans-serif;color:#fff;margin:6px 0 14px}#mpRes .btn{width:100%;font-size:20px}
+`;document.head.appendChild(st);
+ for(const id of ['mpOv','mpRes','mpHud']){const d=document.createElement('div');d.id=id;if(id!=='mpHud')d.innerHTML='<div class="mc"></div>';document.body.appendChild(d);d.addEventListener('pointerdown',e=>e.stopPropagation());}}
+function mpUI(h){const ov=$('mpOv');ov.querySelector('.mc').innerHTML=h;ov.classList.add('show');return ov;}
+function mpHideUI(){$('mpOv').classList.remove('show');}
+function mpBtn(sel,fn){const b=$('mpOv').querySelector(sel);if(b)b.onclick=e=>{e.stopPropagation();sfx('click');fn();};}
+// ---------------- temizlik ----------------
+function mpClose(){for(const k of ['stT','pingT','searchT','cdT'])if(MP[k]){clearInterval(MP[k]);clearTimeout(MP[k]);MP[k]=null;}
+  for(const k of ['ws','mm'])if(MP[k]){try{MP[k].onclose=null;MP[k].close();}catch(e){}MP[k]=null;}}
+function mpReset(){mpClose();Object.assign(MP,{mode:null,side:0,code:null,opp:null,oppSt:null,bot:null,on:false,ended:false,meter:0,sent:0,got:0,inbox:[],pend:0,gcd:{gold:0,rep:0},rew:false,myDead:false,pDead:false,retry:0});
+  $('mpHud').classList.remove('show','dead');document.body.classList.remove('mp');}
+// ---------------- DÜELLO: eşleştirme ----------------
+function mpDuel(){mpReset();MP.mode='duel';const en=mpEn();let sec=0;
+  const draw=()=>{mpUI(`<h3>⚔️ ${en?'PIRATE DUEL':'KORSAN DÜELLOSU'}</h3><div class="spin">⚓</div><p>${en?'Searching for a rival…':'Rakip aranıyor…'} <b>${sec}s</b><br><small>${en?'If nobody is found, you will face a bot captain.':'Kimse bulunamazsa bot kaptanla eşleşirsin.'}</small></p><button class="btn dark" id="mpX">${en?'CANCEL':'VAZGEÇ'}</button>`);mpBtn('#mpX',()=>{mpReset();mpHideUI();});};
+  draw();MP.cdT=setInterval(()=>{sec++;const b=$('mpOv').querySelector('p b');if(b)b.textContent=sec+'s';},1000);
+  if(!netOn()){MP.searchT=setTimeout(mpBot,2200);return;}
+  try{const ws=new WebSocket(mpWsUrl('/mm?'+mpQS()));MP.mm=ws;
+    ws.onmessage=ev=>{let o;try{o=JSON.parse(ev.data);}catch(e){return;}if(o.t==='match'){clearTimeout(MP.searchT);clearInterval(MP.pingT);MP.mm=null;try{ws.onclose=null;ws.close();}catch(e){}mpRoom(o.room,'duel',false,o);}};
+    ws.onclose=()=>{if(MP.mode==='duel'&&!MP.code&&!MP.bot){clearTimeout(MP.searchT);MP.searchT=setTimeout(mpBot,1500);}};
+    MP.pingT=setInterval(()=>{try{ws.send('{"t":"ping"}');}catch(e){}},3000);
+  }catch(e){MP.searchT=setTimeout(mpBot,1500);return;}
+  MP.searchT=setTimeout(mpBot,20000);}
+// ---------------- oda bağlantısı (düello + filo) ----------------
+function mpRoom(code,mode,host,info){MP.code=code;MP.mode=mode;MP.host=host;
+  const ws=new WebSocket(mpWsUrl(`/room/${code}?mode=${mode}&host=${host?1:0}&`+mpQS()));MP.ws=ws;
+  ws.onmessage=ev=>{let o;try{o=JSON.parse(ev.data);}catch(e){return;}mpMsg(o,info);};
+  ws.onclose=()=>{if(MP.ws!==ws)return;MP.ws=null;if(MP.on&&!MP.ended&&MP.retry<3){MP.retry++;toast(mpEn()?'Connection lost, reconnecting…':'Bağlantı koptu, yeniden bağlanılıyor…');setTimeout(()=>{if(MP.on&&!MP.ended)mpRoom(code,mode,host,info);},1200);}
+    else if(!MP.on&&MP.code&&!MP.ended&&$('mpOv').classList.contains('show')){mpUI(`<h3>⚠️</h3><p>${mpEn()?'Could not connect to the server.':'Sunucuya bağlanılamadı.'}</p><button class="btn" id="mpX">${mpEn()?'OK':'TAMAM'}</button>`);mpBtn('#mpX',()=>{mpReset();mpHideUI();});}};}
+function mpMsg(o,info){const en=mpEn();
+  switch(o.t){
+    case 'joined':MP.side=o.side;MP.lv=o.lv;MP.seed=o.seed;MP.retry=0;break;
+    case 'wait':if(MP.mode==='fleet'&&MP.host)mpFleetWait();break;
+    case 'ready':{MP.lv=o.lv;MP.seed=o.seed;const op=(o.players||[]).find(p=>p.side!==MP.side);MP.opp=op||{name:'?',lv:1};
+      if(o.resume&&MP.on)break;mpVersus(Math.max(0,o.startAt-o.now));break;}
+    case 'opp':MP.oppSt=o;mpHud();break;
+    case 'recv':MP.inbox.push({n:o.n,elite:o.elite});break;
+    case 'gift':mpGift(o);break;
+    case 'bhp':mpBhp(o);break;
+    case 'pdead':MP.pDead=true;toast(en?'💀 Your friend sank! Finish the fight alone!':'💀 Arkadaşın battı! Savaşı sen bitir!');mpHud();break;
+    case 'drop':toast(en?'📡 Rival connection lost…':'📡 Rakibin bağlantısı koptu…');break;
+    case 'back':toast(en?'📡 Reconnected':'📡 Yeniden bağlandı');break;
+    case 'left':if(!MP.on){mpUI(`<h3>👋</h3><p>${en?'The other player left.':'Diğer oyuncu ayrıldı.'}</p><button class="btn" id="mpX">${en?'OK':'TAMAM'}</button>`);mpBtn('#mpX',()=>{mpReset();mpHideUI();});}
+      else if(MP.mode==='fleet'){MP.pDead=true;toast(en?'👋 Your friend left the fleet.':'👋 Arkadaşın filodan ayrıldı.');mpHud();}break;
+    case 'end':mpEnd(o);break;
+    case 'err':{const m={notfound:en?'No room with this code.':'Bu kodla oda bulunamadı.',full:en?'The room is full.':'Oda dolu.',ended:en?'This match has ended.':'Bu maç bitti.',mode:en?'Wrong mode.':'Yanlış mod.'}[o.err]||o.err;
+      MP.ended=true;mpUI(`<h3>⚠️</h3><p>${m}</p><button class="btn" id="mpX">${en?'OK':'TAMAM'}</button>`);mpBtn('#mpX',()=>{mpReset();mpHideUI();});break;}
+  }}
+function mpVersus(ms){clearInterval(MP.cdT);clearTimeout(MP.searchT);const en=mpEn(),op=MP.opp||{name:'?',lv:1};let left=Math.max(1,Math.ceil(ms/1000));
+  const ttl=MP.mode==='duel'?(en?'⚔️ RIVAL FOUND!':'⚔️ RAKİP BULUNDU!'):(en?'🤝 FLEET READY!':'🤝 FİLO HAZIR!');
+  mpUI(`<h3>${ttl}</h3><div class="vs"><div><b>${netName().replace(/[<>&]/g,'')}</b><small>Lv ${unlLv()}</small></div><span class="x">${MP.mode==='duel'?'VS':'&amp;'}</span><div><b>${String(op.name).replace(/[<>&]/g,'')}</b><small>${MP.bot?(en?'BOT':'BOT'):'Lv '+op.lv}</small></div></div><div class="cd">${left}</div><p>${MP.mode==='duel'?(en?'Every 6 kills sends a pirate boat to your rival!':'Her 6 öldürmede rakibine korsan teknesi gider!'):(en?'Shared boss on the last wave. Send gold and repairs to each other!':'Son dalgada ortak boss. Birbirinize altın ve tamir yollayın!')}</p>`);
+  sfx('horn');MP.cdT=setInterval(()=>{left--;const c=$('mpOv').querySelector('.cd');if(c)c.textContent=Math.max(0,left);if(left<=0){clearInterval(MP.cdT);MP.cdT=null;mpBegin();}},1000);}
+// ---------------- BOT (rakip bulunamazsa) ----------------
+function mpBot(){if(MP.code||MP.bot||MP.mode!=='duel')return;mpClose();const nm=pick(MP_BOTN);MP.bot={name:nm,hp:1,s:rand(.85,1.15),sendT:rand(16,22),inbox:[],kills:0};MP.opp={name:'🤖 '+nm,lv:Math.max(1,unlLv()+randi(-2,2))};MP.lv=unlLv();mpVersus(3000);}
+function mpBotTick(dt){const B=MP.bot;if(!B||MP.ended)return;const w=G.wave||1;
+  if(['wave','cleared','sail','anchor'].includes(G.phase))B.hp-=dt*Math.max(0,w-7*B.s)*.0022;
+  for(const q of B.inbox){q.t-=dt;if(q.t<=0){B.hp-=q.n*(.025+w*.0015)*rand(.8,1.2);q.done=1;}}B.inbox=B.inbox.filter(q=>!q.done);
+  B.kills+=dt*(1.2+w*.12)*B.s;
+  if(G.phase==='wave'){B.sendT-=dt;if(B.sendT<=0){B.sendT=rand(10,16)/(1+w*.04);MP.inbox.push({n:Math.min(4,1+Math.floor(w/7)+(Math.random()<.2?1:0)),elite:Math.random()<w*.01});}}
+  MP.oppSt={hp:Math.max(0,B.hp),hpMax:1,wave:w,kills:Math.round(B.kills)};
+  if(B.hp<=0)mpEnd({winner:MP.side,reason:'sunk'});}
+// ---------------- maç başlangıcı ----------------
+function mpBegin(){mpHideUI();auInit();const mode=MP.mode;
+  if(mode==='duel'){startEndless();G.duel=true;}
+  else{startLevel();G.fleet=true;G.level=MP.lv;G.waves=G.level<=10?5:10;G.fleetBoss=MP_BOSS[(MP.seed>>>0)%MP_BOSS.length];try{setTheme(themeFor(G.level));buildDots();}catch(e){}}
+  MP.on=true;MP.ended=false;document.body.classList.add('mp');mpHud();
+  MP.stT=setInterval(()=>{if(!MP.on||MP.ended)return;const tw=G.slots.map(s=>s.tower?[s.tower.t,s.tower.star]:null).filter(Boolean);
+    if(!MP.bot)mpSend({t:'st',hp:Math.round(G.hp),hpMax:Math.round(G.hpMax),wave:G.wave,kills:G.kills,tw,gold:Math.round(G.gold)});mpHud();},1000);}
+// ---------------- düello: gönder / al ----------------
+function mpAttack(n,elite){if(!G.duel||MP.ended)return;MP.sent+=n;if(MP.bot)MP.bot.inbox.push({n,t:3});else mpSend({t:'send',n,elite:!!elite});
+  floatText(640,DECK_Y-230,`⚔️ ${n>1?n+'× ':''}${mpEn()?'PIRATES SENT!':'KORSAN GÖNDERİLDİ!'}`,'#ffb35a',22,true);sfx('horn');}
+function mpSpawnIn(q){const w=Math.max(1,G.wave),L=G.endless?Math.max(1,Math.floor((w-1)/3)+1):G.level,sz=Math.min(5,2+Math.floor(w/5));
+  for(let i=0;i<q.n;i++){const side=Math.random()<.5?-1:1,crew=[];for(let k=0;k<sz;k++)crew.push(pickType(q.elite?L+6:L));
+    spawnBoat(side,crew,false,(side<0?spawnL():spawnR())+side*i*90);const bt=G.boats[G.boats.length-1];if(bt){bt.rival=1;for(const e of bt.crew){e.rival=1;if(q.elite){e.hp*=1.6;e.maxHp*=1.6;}}}}
+  MP.got+=q.n;floatText(640,DECK_Y-250,`☠️ ${mpEn()?'RIVAL ATTACK!':'RAKİP SALDIRISI!'} ×${q.n}`,'#ff5a6e',26,true);sfx('shipHit');G.hpFlash=Math.max(G.hpFlash||0,.3);}
+{const _ke=killEnemy;killEnemy=function(e,o){const was=e&&e.alive!==false;const r=_ke.apply(this,arguments);
+  if(was&&G.duel&&G.mode==='play'&&!MP.ended&&!e.isBoss){MP.meter++;if(MP.meter>=6){MP.meter=0;mpAttack(1,false);}mpHud();}return r;};}
+{const _bd=bossDie;bossDie=function(b){const r=_bd.apply(this,arguments);if(G.duel&&G.mode==='play'&&!MP.ended)mpAttack(2,true);return r;};}
+// ---------------- filo: ortak boss, yardım ----------------
+{const _bw=buildWave;buildWave=function(L,w,N,bossOv){if(G.fleet&&w===N)bossOv=true;return _bw.call(this,L,w,N,bossOv);};}
+{const _sb=spawnBoss;spawnBoss=function(fk){if(G.fleet&&!fk)fk=G.fleetBoss;const r=_sb.call(this,fk);
+  if(G.fleet&&G.boss&&!MP.ended){const B=G.boss;B.maxHp=B.hp=B.maxHp*1.8;MP.bmax=B.maxHp;mpSend({t:'bset',max:Math.round(B.maxHp)});}return r;};}
+{const _dd=dealDamage;dealDamage=function(e,amt,o){if(G.fleet&&e&&e===G.boss&&e.alive&&!e.invuln&&!MP.ended&&MP.ws){const big=e.maxHp*1000,h0=e.hp;e.hp=big;let r;try{r=_dd.apply(this,arguments);}finally{const d=Math.max(0,big-e.hp);e.hp=h0;MP.pend+=d;}mpBossBar();return r;}return _dd.apply(this,arguments);};}
+function mpBossBar(){const B=G.boss;if(B&&B.maxHp){const el=$('bHp');if(el)el.style.width=clamp(B.hp/B.maxHp*100,0,100)+'%';}}
+function mpBhp(o){const B=G.boss;if(!G.fleet||!B||!B.isBoss)return;B.maxHp=o.max;B.hp=Math.max(0,o.max-o.dmg);mpBossBar();if(B.hp<=0&&B.alive){B.hp=0;killEnemy(B,{});}}
+function mpGift(o){const en=mpEn(),who=String(o.from||'').replace(/[<>&]/g,'');
+  if(o.kind==='gold'){const n=Math.round(o.amt);G.gold+=n;coinsFly(640,DECK_Y-80,8);floatText(640,DECK_Y-220,`🪙 +${n} · ${who}`,'#ffd54a',24,true);sfx('coin');}
+  else if(o.kind==='rep'){const h=G.hpMax*.15;G.hp=Math.min(G.hpMax,G.hp+h);floatText(640,DECK_Y-220,`🔧 +${Math.round(h)} · ${who}`,'#7cf38a',24,true);sfx('holy');}}
+function mpGive(kind){if(!G.fleet||MP.ended||MP.pDead)return;const cost=kind==='gold'?100:200;if(MP.gcd[kind]>0)return;
+  if(G.gold<cost){toast(mpEn()?`Not enough gold (${cost})`:`Yetersiz altın (${cost})`);return;}G.gold-=cost;MP.gcd[kind]=8;mpSend({t:'gift',kind,amt:kind==='gold'?100:.15});sfx('coin');
+  floatText(640,DECK_Y-220,kind==='gold'?(mpEn()?'🪙 Gold sent!':'🪙 Altın yollandı!'):(mpEn()?'🔧 Repair sent!':'🔧 Tamir yollandı!'),'#9fd8ff',20,true);mpHud();}
+// ---------------- rakip / arkadaş paneli ----------------
+function mpHud(){const h=$('mpHud');if(!MP.on){h.classList.remove('show');return;}const en=mpEn(),o=MP.oppSt||{},op=MP.opp||{name:'?',lv:1};
+  const pct=o.hpMax?clamp(o.hp/o.hpMax*100,0,100):100,dead=MP.mode==='fleet'&&MP.pDead;
+  let x=`<div class="mn">${MP.mode==='duel'?'⚔️':'🤝'} ${String(op.name).replace(/[<>&]/g,'')}<small>${MP.bot?'BOT':'Lv '+op.lv}</small></div><div class="hp"><i style="width:${dead?0:pct}%"></i></div>
+    <div class="ms"><span>🌊 ${o.wave||0}</span><span>☠ ${o.kills||0}</span>${dead?`<span>💀 ${en?'SUNK':'BATTI'}</span>`:''}</div>`;
+  if(MP.mode==='duel')x+=`<div class="mm">⚔️ <span class="pips">${'▮'.repeat(MP.meter)}${'▯'.repeat(6-MP.meter)}</span><small>↗${MP.sent} ↙${MP.got}</small></div>`;
+  else x+=`<div class="gb"><button data-k="gold" ${MP.gcd.gold>0||dead||G.gold<100?'disabled':''}>🪙 100${MP.gcd.gold>0?' · '+Math.ceil(MP.gcd.gold):''}</button><button data-k="rep" ${MP.gcd.rep>0||dead||G.gold<200?'disabled':''}>🔧 ${en?'Repair':'Tamir'} 200${MP.gcd.rep>0?' · '+Math.ceil(MP.gcd.rep):''}</button></div>`;
+  h.innerHTML=x;h.classList.add('show');h.classList.toggle('dead',dead);h.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();mpGive(b.dataset.k);}));}
+// ---------------- oyun döngüsü kancaları ----------------
+{const _u=update;update=function(rdt){const r=_u.apply(this,arguments);
+  if(MP.on&&G.mode==='play'&&!MP.ended){const dt=G.paused?0:rdt*(G.speedMul||1);
+    if(G.phase==='wave'&&MP.inbox.length){for(const q of MP.inbox)mpSpawnIn(q);MP.inbox=[];}
+    if(MP.bot)mpBotTick(dt);
+    for(const k in MP.gcd)if(MP.gcd[k]>0){MP.gcd[k]-=rdt;if(MP.gcd[k]<=0)mpHud();}
+    MP.flushT-=rdt;if(MP.pend>0&&MP.flushT<=0){mpSend({t:'bhit',d:Math.round(MP.pend)});MP.pend=0;MP.flushT=.15;}}
+  return r;};}
+{const _wc=waveCleared;waveCleared=function(){const bw=save.bestWave;const r=_wc.apply(this,arguments);if(G.duel){save.bestWave=bw;}if(G.duel||G.fleet)G.merchant=0;return r;};}// online: tüccar yok (alışverişte senin oyunun durur, rakibinki akar)
+{const _df=defeat;defeat=function(){if(MP.on&&(G.duel||G.fleet)){G.revAd=true;const r=_df.apply(this,arguments);if(G.phase==='defeat'&&!MP.myDead){MP.myDead=true;if(!MP.bot)mpSend({t:'dead'});if(G.duel&&MP.bot&&!MP.ended){MP.ended=true;MP.endR={winner:1-MP.side,reason:'sunk'};}}return r;}return _df.apply(this,arguments);};}
+{const _sl=startLevel;startLevel=function(){G.duel=false;G.fleet=false;return _sl.apply(this,arguments);};}
+{const _el=enterLobby;enterLobby=function(){if(MP.on||MP.code||MP.mm){if(MP.on&&!MP.ended)mpSend({t:'leave'});mpReset();}$('mpRes').classList.remove('show');return _el.apply(this,arguments);};}
+// ---------------- maç sonu ----------------
+function mpEnd(o){if(MP.ended&&MP.endR)return;MP.ended=true;MP.endR=o;const en=mpEn();
+  const win=o.winner===MP.side||o.winner===-1;
+  if(!MP.on){return;}
+  if(win&&G.mode==='play'&&G.phase!=='defeat'&&G.phase!=='victory'){
+    if(G.fleet&&G.boss&&G.boss.alive){G.boss.hp=0;killEnemy(G.boss,{});}
+    else{for(const e of G.enemies)if(e.alive)killEnemy(e,{});victory();}
+    if(o.reason==='left')toast(en?'Your rival left the match!':'Rakibin oyundan çıktı!');}
+  else if(!win&&G.phase==='defeat'){/* zaten batıyor */}
+  else if(win&&MP.myDead&&G.fleet){toast(en?'🏆 Your friend won the battle for the fleet!':'🏆 Arkadaşın savaşı filo için kazandı!');if(G.resultShown)mpResult(true,true);}}
+{const _sr=showResult;showResult=function(win){if(G.duel||G.fleet){G.resultShown=true;mpResult(win);return;}return _sr.apply(this,arguments);};}
+function mpResult(win,late){const en=mpEn(),d=$('mpRes'),E=MP.endR||{};const duel=G.duel||MP.mode==='duel';
+  if(!MP.ended&&MP.on){MP.ended=true;if(!win&&!MP.myDead&&!MP.bot)mpSend({t:'dead'});}
+  if(!win&&MP.mode==='fleet'&&E.winner===-1)win=true;
+  if(MP.rew&&!late)return;
+  let p,k;if(duel){p=win?(MP.bot?80:120):30;k=win?(MP.bot?2:3):0;}else{p=win?200:50;k=win?6:1;}
+  if(late&&MP.rew){p=Math.max(0,200-MP.rew.p);k=Math.max(0,6-MP.rew.k);}
+  save.pearls+=p;save.keys+=k;const X=save.ext;X.mp=X.mp||{dw:0,dl:0,fw:0,fl:0};if(!late){if(duel)X.mp[win?'dw':'dl']++;else X.mp[win?'fw':'fl']++;}writeSave();MP.rew={p:(MP.rew?MP.rew.p:0)+p,k:(MP.rew?MP.rew.k:0)+k};
+  try{wbContribute(win);}catch(e){}
+  const why=E.reason==='left'?(en?'Your rival left the match':'Rakibin oyundan çıktı'):E.reason==='bossdown'?(en?'You took down the fleet boss together!':'Ortak bossu birlikte indirdiniz!'):win?(duel?(en?'Your rival\'s ship sank!':'Rakibinin gemisi battı!'):(en?'The fleet survived!':'Filo hayatta kaldı!')):(duel?(en?'Your ship sank first…':'Önce senin gemin battı…'):(en?'Your ship sank. If your friend wins, you share the reward!':'Gemin battı. Arkadaşın kazanırsa ödülü paylaşırsınız!'));
+  d.querySelector('.mc').innerHTML=`<h2 class="${win?'w':'l'}">${win?(en?'VICTORY!':'ZAFER!'):(en?'DEFEAT':'YENİLDİN')}</h2><p>${why}</p>
+   <div class="st"><div>${G.wave||0}<small>${en?'WAVE':'DALGA'}</small></div><div>${G.kills||0}<small>${en?'KILLS':'ÖLDÜRME'}</small></div><div>${duel?`↗${MP.sent} ↙${MP.got}`:(MP.pDead?'💀':'🤝')}<small>${duel?(en?'SENT / RECEIVED':'GÖNDERİLEN / GELEN'):(en?'FRIEND':'ARKADAŞ')}</small></div></div>
+   <div class="rw">+${fmt(MP.rew.p)} 🦪${MP.rew.k?` · +${MP.rew.k} 🔑`:''}</div><button class="btn ${duel?'':'green'}" id="mpRB">${en?'LOBBY':'LOBİ'}</button>${duel?`<button class="btn green" id="mpRA" style="margin-top:8px">⚔️ ${en?'DUEL AGAIN':'TEKRAR DÜELLO'}</button>`:''}`;
+  d.classList.add('show');$('mpHud').classList.remove('show');
+  const rb=$('mpRB');if(rb)rb.onclick=e=>{e.stopPropagation();sfx('click');d.classList.remove('show');enterLobby();};
+  const ra=$('mpRA');if(ra)ra.onclick=e=>{e.stopPropagation();sfx('click');d.classList.remove('show');enterLobby();setTimeout(mpDuel,300);};
+  sfx(win?'victory':'defeat');}
+// rakipten gelen tekneler kırmızı sancakla işaretlenir
+{const _db=drawBoat;drawBoat=function(c,b){const r=_db.apply(this,arguments);if(b&&b.rival&&b.sinkT<1){const x=b.x,y=b.y+b.sinkT*34-58,t=G.vt;c.save();c.globalAlpha=clamp(1-b.sinkT,0,1);c.strokeStyle='#3a2412';c.lineWidth=2.5;line(c,x,y+44,x,y);
+  c.fillStyle='#e11d48';c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+16,y+4+Math.sin(t*6)*2,x+30,y+2+Math.sin(t*6+1)*3);c.lineTo(x+28,y+18+Math.sin(t*6+1)*2);c.quadraticCurveTo(x+14,y+16,x,y+18);c.closePath();c.fill();
+  c.font='12px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('⚔️',x+14,y+10);c.restore();}return r;};}
+// ---------------- FİLO: menü ----------------
+function mpFleet(){if(!netOn()){toast(mpEn()?'Fleet needs the online server (coming soon).':'Filo için online sunucu gerekiyor (yakında).');return;}
+  mpReset();MP.mode='fleet';const en=mpEn();
+  mpUI(`<h3>🤝 ${en?'FLEET':'FİLO'}</h3><p>${en?'Play side by side with a friend: same level, shared boss on the last wave.':'Arkadaşınla yan yana oyna: aynı level, son dalgada ortak boss.'}</p>
+   <button class="btn green" id="mpH">🔗 ${en?'CREATE ROOM':'ODA KUR'}</button><input id="mpC" maxlength="8" placeholder="ABC123" autocomplete="off"><button class="btn" id="mpJ">🚪 ${en?'JOIN WITH CODE':'KODLA KATIL'}</button><button class="btn dark" id="mpX">${en?'CANCEL':'VAZGEÇ'}</button>`);
+  mpBtn('#mpX',()=>{mpReset();mpHideUI();});
+  mpBtn('#mpH',()=>{const code=(()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=A[Math.random()*A.length|0];return s;})();mpRoom(code,'fleet',true);mpFleetWait();});
+  mpBtn('#mpJ',()=>{const c=($('mpC').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4){toast(en?'Enter the room code':'Oda kodunu yaz');return;}mpRoom(c,'fleet',false);mpUI(`<h3>🤝</h3><div class="spin">⚓</div><p>${en?'Joining…':'Katılınıyor…'}</p>`);});
+  const inp=$('mpC');if(inp){inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){$('mpJ').click();}});}}
+function mpFleetWait(){const en=mpEn();mpUI(`<h3>🤝 ${en?'ROOM CREATED':'ODA KURULDU'}</h3><p>${en?'Send this code to your friend:':'Bu kodu arkadaşına gönder:'}</p><div class="code">${MP.code}</div><button class="btn" id="mpCp">📋 ${en?'COPY':'KOPYALA'}</button><div class="spin" style="font-size:30px">⚓</div><p>${en?'Waiting for your friend…':'Arkadaşın bekleniyor…'}</p><button class="btn dark" id="mpX">${en?'CANCEL':'VAZGEÇ'}</button>`);
+  mpBtn('#mpX',()=>{mpSend({t:'leave'});mpReset();mpHideUI();});mpBtn('#mpCp',()=>{try{navigator.clipboard.writeText(MP.code);toast(en?'Copied!':'Kopyalandı!');}catch(e){}});}
+// MODLAR kartları: artık aktif
+{const cs=document.querySelectorAll('#md-online [data-soon]');if(cs[0]){const b=cs[0];b.removeAttribute('data-soon');const s=b.querySelector('.sb2');if(s)s.remove();b.onclick=e=>{e.stopPropagation();sfx('click');mpDuel();};}
+ if(cs[1]){const b=cs[1];b.removeAttribute('data-soon');const s=b.querySelector('.sb2');if(s)s.remove();b.onclick=e=>{e.stopPropagation();sfx('click');mpFleet();};}}
 function bootGame(){loadSave();try{saveSane();}catch(e){}let __offSeen=save.ext&&save.ext.seen;try{const ls=+localStorage.getItem('demirat_seen');if(ls&&(!(__offSeen>0)||ls>__offSeen))__offSeen=ls;}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});
 requestAnimationFrame(loop);if(CG.ok)try{CG.sdk.game.loadingStop();}catch(e){}try{if(save.ext){if(typeof __offSeen==='number')save.ext.seen=__offSeen;if(save.ext.offPend)setTimeout(offShow,900);else offCheck();}}catch(e){}}
