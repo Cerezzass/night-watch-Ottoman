@@ -13162,6 +13162,40 @@ async function clLobbyCheck(){if(!netOn()||!unlOn('klan'))return;const X=save.ex
  if(D&&D.set)Object.defineProperty(CanvasRenderingContext2D.prototype,'font',{configurable:true,enumerable:D.enumerable,get(){return D.get.call(this);},
   set(v){let o=C.get(v);if(o===undefined){o=v;const m=typeof v==='string'&&RX.exec(v);if(m&&+m[1]>=30)o=v.replace(RX,(a,px)=>`${px}px "New Rocker","Lilita One"`);if(C.size>1500)C.clear();C.set(v,o);}D.set.call(this,o);}});}
 try{document.fonts.load('40px "New Rocker"');document.fonts.load('40px "New Rocker"','İĞŞ');}catch(e){}
+// =====================================================================
+//  TELEFON (dikey) ÜST ÇUBUĞU: "Kaptan menüsü"
+//  Üstte yalnızca profil (Lv ☰) ve para kutuları kalır; Günlük ödül, Klan, Ayarlar ve Ana menü
+//  profil menüsüne taşınır. Hazır ödül / yeni açılan sistem varsa ☰ üstünde kırmızı nokta.
+//  Bilgisayar ve yatay ekranlar aynı kalır.
+// =====================================================================
+const MOBQ='(orientation:portrait) and (max-width:820px)';
+const mobTop=()=>{try{return matchMedia(MOBQ).matches;}catch(e){return false;}};
+{const st=document.createElement('style');st.textContent=`
+#lprof{position:relative}#lprof .mnu{display:none;margin-left:6px;opacity:.9}
+#lprof.mdot::after{content:'';position:absolute;right:-3px;top:-3px;width:11px;height:11px;border-radius:50%;background:#ff3b5c;box-shadow:0 0 8px #ff3b5c;animation:dpul 1s infinite}
+#lprofS button b.hz{color:#ff6b81}#lprofS button b.nw{color:#7cf35a}
+@media ${MOBQ}{#ltop #bBack,#ltop #bDaily,#ltop #bCfg2,#ltop #clanBtn{display:none!important}#lprof .mnu{display:inline}#lprofS{left:6px!important;min-width:min(260px,calc(100vw - 12px))}}
+`;document.head.appendChild(st);}
+function mobDot(){const X=save.ext||{},nw=X.unlNew||[];let d=false;try{d=(unlOn('daily')&&!!dailyClaimable())||(unlOn('klan')&&netOn()&&!!X.clanDot)||nw.includes('daily')||nw.includes('klan');}catch(e){}return d;}
+{const _h=hbRefresh;hbRefresh=function(){const r=_h.apply(this,arguments);try{const p=$('lprof');if(p){if(!p.querySelector('.mnu'))p.insertAdjacentHTML('beforeend','<span class="mnu">☰</span>');p.classList.toggle('mdot',mobTop()&&mobDot());}}catch(e){}return r;};}
+{const _p=hbProf;hbProf=function(){const r=_p.apply(this,arguments);try{if(!mobTop())return r;const ps=$('lprofS'),en=i18nLang()==='en',X=save.ext||{},nw=X.unlNew||[];
+    const clearNew=k=>{if(nw.includes(k)){X.unlNew=nw.filter(x=>x!==k);writeSave();}};
+    const rows=[];
+    if(unlOn('daily')){try{ensureDaily();}catch(e){}const rd=!!dailyClaimable();rows.push(['📅',en?'Daily reward':'Günlük ödül',rd?(en?'● READY':'● HAZIR'):nw.includes('daily')?(en?'NEW':'YENİ'):'',rd?'hz':'nw',()=>{clearNew('daily');openDaily();}]);}
+    if(unlOn('klan')&&netOn()){rows.push(['🏴',(en?'Clan':'Klan')+(X.clan&&X.clanName?' · '+X.clanName:''),X.clanDot?'●':nw.includes('klan')?(en?'NEW':'YENİ'):'',X.clanDot?'hz':'nw',()=>{clearNew('klan');clOpen();}]);}
+    rows.push(['⚙️',en?'Settings':'Ayarlar','','',()=>openCfg()]);
+    rows.push(['◀',en?'Main menu':'Ana menü','','',()=>{const b=$('bBack');if(b)b.click();}]);
+    for(const [i,n,v,cls,f] of rows.reverse()){const b=document.createElement('button');b.className='btn small dark';b.innerHTML=`<span>${i} <span data-notr></span></span><b class="${cls}">${v}</b>`;b.querySelector('[data-notr]').textContent=n;
+      b.onclick=e=>{e.stopPropagation();sfx('click');ps.classList.remove('show');f();};ps.insertBefore(b,ps.firstChild);}
+  }catch(e){}return r;};}
+// ---- Günlük ödül: günün ilk lobi girişinde, ödül hazırsa kendiliğinden açılır (başka pencere açıkken bekler) ----
+function dAutoKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function dAutoTry(n){const X=save.ext||{};if(n>40||G.mode!=='lobby'||!unlOn('daily')||(X.tut&&X.tut!=='done')||X.dAuto===dAutoKey())return;
+  try{ensureDaily();}catch(e){}if(!dailyClaimable())return;
+  const off=$('offOv'),busy=$('unlOv')||$('langOv')||document.querySelector('.ovl.show')||(off&&getComputedStyle(off).display!=='none')||CR.on||document.querySelector('#lprofS.show');
+  if(busy){setTimeout(()=>dAutoTry(n+1),700);return;}
+  X.dAuto=dAutoKey();writeSave();openDaily();}
+{const _e=enterLobby;enterLobby=function(){const r=_e.apply(this,arguments);try{setTimeout(()=>dAutoTry(0),1300);}catch(e){}return r;};}
 function bootGame(){loadSave();try{saveSane();}catch(e){}let __offSeen=save.ext&&save.ext.seen;try{const ls=+localStorage.getItem('demirat_seen');if(ls&&(!(__offSeen>0)||ls>__offSeen))__offSeen=ls;}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});
 requestAnimationFrame(loop);if(CG.ok)try{CG.sdk.game.loadingStop();}catch(e){}try{if(save.ext){if(typeof __offSeen==='number')save.ext.seen=__offSeen;if(save.ext.offPend)setTimeout(offShow,900);else offCheck();}}catch(e){}}
