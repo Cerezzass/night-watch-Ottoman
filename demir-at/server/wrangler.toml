@@ -29,6 +29,16 @@ class_name = "ClanDir"
 name = "CLAN"
 class_name = "Clan"
 
+# anonim istatistik + hata raporu (panel anahtarı gizli değişken: wrangler secret put STATS_KEY)
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
+# TEL_IV: oyunun sayaç gönderme aralığı (sn). TEL_OFF = "1" → toplama tamamen kapanır.
+[vars]
+TEL_IV = "180"
+TEL_OFF = "0"
+
 # Ücretsiz planda Durable Object'ler SQLite depolamayı kullanmalı
 [[migrations]]
 tag = "v1"
@@ -37,3 +47,7 @@ new_sqlite_classes = ["Matchmaker", "Room", "WorldBoss"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["ClanDir", "Clan"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Stats"]

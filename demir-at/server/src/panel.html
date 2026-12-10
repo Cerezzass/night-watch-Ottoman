@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Demir At · Panel</title>
+<style>
+:root{color-scheme:light;--bg:#f6f6f4;--surface:#ffffff;--line:#e4e4e0;--text:#191919;--text2:#666666;--bar:#257de0;--bar-bg:#eef1f5;--good:#0b7a2a;--bad:#c0392b;--warn:#8a5a00}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111213;--surface:#191919;--line:#2e2e2e;--text:#efefef;--text2:#9c9c9c;--bar:#338ced;--bar-bg:#24272b;--good:#3ccf66;--bad:#ff7a6b;--warn:#e0b040}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 2px}h2{font-size:15px;margin:0 0 2px}.sub{color:var(--text2);font-size:12.5px;margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;color:var(--text2);padding:7px 12px;font:inherit;cursor:pointer}.seg button.on{background:var(--bar);color:#fff}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.tile .l{color:var(--text2);font-size:12.5px}.tile .v{font-size:26px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}.tile .d{color:var(--text2);font-size:12px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:5px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}th{color:var(--text2);font-weight:600;font-size:12.5px}
+th:first-child,td:first-child{text-align:left}tr:last-child td{border-bottom:0}
+td.barc{width:34%;min-width:120px;text-align:left}.bar{height:10px;border-radius:0 4px 4px 0;background:var(--bar);min-width:1px}.track{background:var(--bar-bg);border-radius:0 4px 4px 0}
+.grid2{columns:2 420px;column-gap:12px}.grid2>section{break-inside:avoid;min-width:0}.grid2 td:first-child{white-space:normal}.grid2 td.barc{min-width:70px}
+.muted{color:var(--text2)}.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.err{border-top:1px solid var(--line);padding:10px 0}.err:first-of-type{border-top:0}.err .m{font-weight:600;word-break:break-word}
+.err .meta{color:var(--text2);font-size:12.5px;margin:2px 0}.err pre{margin:6px 0 0;padding:8px;background:var(--bar-bg);border-radius:6px;overflow-x:auto;font-size:12px;white-space:pre-wrap;word-break:break-word}
+details summary{cursor:pointer;color:var(--text2);font-size:12.5px}.empty{color:var(--text2);padding:6px 0}
+#msg{padding:30px 0;text-align:center;color:var(--text2)}
+</style></head><body><main>
+<div class="top"><div><h1>⚓ Demir At · Panel</h1><p class="sub" id="upd">yükleniyor…</p></div>
+<div style="display:flex;gap:8px;align-items:center"><div class="seg" id="per"></div><button class="btn" id="ref">Yenile</button></div></div>
+<div id="msg">Yükleniyor…</div><div id="app" hidden></div>
+</main>
+<script>
+const Q=new URLSearchParams(location.search),KEY=Q.get('k')||'';let DAYS=+(Q.get('days')||14),D=null;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(n||0).toLocaleString('tr-TR'),pct=(a,b)=>b>0?Math.round(a/b*100)+'%':'–';
+const dfmt=d=>d.slice(6,8)+'.'+d.slice(4,6),tfmt=t=>new Date(t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function dayList(){const out=[];const t=new Date(D.today.slice(0,4)+'-'+D.today.slice(4,6)+'-'+D.today.slice(6,8)+'T00:00:00Z').getTime();for(let i=0;i<DAYS;i++)out.push(new Date(t-i*864e5).toISOString().slice(0,10).replace(/-/g,''));return out;}
+const g=(day,k)=>(D.days[day]||{})[k]||0;
+function sum(k){let n=0;for(const d of dayList())n+=g(d,k);return n;}
+function pref(p){const o={};for(const d of dayList()){const r=D.days[d]||{};for(const k in r)if(k.startsWith(p))o[k.slice(p.length)]=(o[k.slice(p.length)]||0)+r[k];}return o;}
+const bar=(v,max)=>`<div class="track"><div class="bar" style="width:${max>0?Math.max(0,Math.min(100,v/max*100)):0}%"></div></div>`;
+function table(head,rows,o){o=o||{};if(!rows.length)return '<div class="empty">Henüz veri yok.</div>';
+  return `<div class="scroll"><table><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>c&&c.html!==undefined?`<td class="${c.cls||''}">${c.html}</td>`:`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
+function kv(title,sub,obj,names,o){o=o||{};let ks=Object.keys(obj);if(o.order)ks.sort((a,b)=>o.order.indexOf(a)-o.order.indexOf(b));else ks.sort((a,b)=>obj[b]-obj[a]);
+  const tot=ks.reduce((a,k)=>a+obj[k],0),max=Math.max(0,...ks.map(k=>obj[k]));
+  return `<section><h2>${esc(title)}</h2><p class="sub">${esc(sub)}</p>${table(['','Adet','Pay',''],ks.map(k=>[(names&&names[k])||k,fmt(obj[k]),pct(obj[k],o.base||tot),{html:bar(obj[k],o.base||max),cls:'barc'}]))}</section>`;}
+function funnel(title,sub,steps){const base=steps.length?steps[0][1]:0;
+  return `<section><h2>${esc(title)}</h2><p class="sub">${esc(sub)}</p>${base?table(['Adım','Adet','İlk adıma oran',''],steps.map(s=>[s[0],fmt(s[1]),pct(s[1],base),{html:bar(s[1],base),cls:'barc'}])):'<div class="empty">Henüz veri yok.</div>'}</section>`;}
+const lvName=b=>/^\d\d$/.test(b)?'Level '+(+b):b==='101p'?'Level 101+':'Level '+b;
+const lvSort=b=>b==='101p'?101:parseInt(b,10);
+function render(){const days=dayList(),t=days[0],y=days[1]||t,app=document.getElementById('app');
+  const tile=(l,k,d)=>`<div class="tile"><div class="l">${l}</div><div class="v">${fmt(g(t,k))}</div><div class="d">dün ${fmt(g(y,k))} · ${DAYS} günde ${fmt(sum(k))}${d||''}</div></div>`;
+  let h=`<div class="tiles">${tile('Aktif oyuncu (bugün)','day')}${tile('Yeni oyuncu (bugün)','new')}${tile('Oturum (bugün)','boot')}${tile('Hata (bugün)','err')}</div>`;
+  // günlük tablo + elde tutma
+  const maxD=Math.max(0,...days.map(d=>g(d,'day')));
+  const coh=k=>{let n=0;for(const x in D.days)n+=(D.days[x]||{})[k]||0;return n;};
+  const ret=(d,n)=>{const c=coh('D'+d+'/coh');if(!c)return '–';const age=Math.round((Date.parse(D.today.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'))-Date.parse(d.replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3')))/864e5);return age<n?'…':pct(coh('D'+d+'/ret:'+n),c);};
+  h+=`<section><h2>Günlük özet</h2><p class="sub">Günler UTC'ye göre. Elde tutma: o gün ilk kez görülen oyunculardan kaçı 1, 3 ve 7 gün sonra geri geldi ("…" = henüz o gün gelmedi).</p>${table(['Gün','Aktif','','Yeni','Oturum','Oturum/oyuncu','1. gün','3. gün','7. gün','Hata'],days.map(d=>[dfmt(d),fmt(g(d,'day')),{html:bar(g(d,'day'),maxD),cls:'barc'},fmt(g(d,'new')),fmt(g(d,'boot')),g(d,'day')?(g(d,'boot')/g(d,'day')).toFixed(1):'–',ret(d,1),ret(d,3),ret(d,7),fmt(g(d,'err'))]))}</section>`;
+  h+='<div class="grid2">';
+  h+=funnel('Oturum süresi','Oturumların kaçı şu kadar süre oyunda kaldı (sekme açıkken geçen süre).',[['Oyunu açtı',sum('boot')],['1 dk',sum('play:1m')],['3 dk',sum('play:3m')],['10 dk',sum('play:10m')],['30 dk',sum('play:30m')],['60 dk',sum('play:60m')]]);
+  const ts=pref('tut:'),steps=[['Eğitim başladı',ts.start||0]];Object.keys(ts).filter(k=>/^s\d+$/.test(k)).sort((a,b)=>+a.slice(1)-+b.slice(1)).forEach(k=>steps.push(['Adım '+k.slice(1),ts[k]]));steps.push(['Eğitimi bitirdi',ts.done||0],['Eğitimi atladı',ts.skip||0]);
+  h+=funnel('Eğitim','Yeni oyuncular eğitimin hangi adımında kalıyor.',steps);
+  h+='</div>';
+  // level tablosu
+  const st=pref('lv:start:'),wi=pref('lv:win:'),lo=pref('lv:lose:'),qu=pref('lv:quit:'),lw=pref('lw:');
+  const bs=[...new Set([...Object.keys(st),...Object.keys(wi),...Object.keys(lo)])].sort((a,b)=>lvSort(a)-lvSort(b)),maxS=Math.max(0,...bs.map(b=>st[b]||0));
+  const worst=b=>{if(!/^\d\d$/.test(b))return '–';let bw='',bn=0,tot=0;for(const k in lw){const [L,W]=k.split(':');if(+L===+b){tot+=lw[k];if(lw[k]>bn){bn=lw[k];bw=W;}}}return bn?`${bw}. dalga (${pct(bn,tot)})`:'–';};
+  h+=`<section><h2>Level zorluk tablosu</h2><p class="sub">Normal modda her levelde kaç maç başladı, kaçı kazanıldı. Kazanma oranı düşük ya da bırakma oranı yüksek leveller zorluk duvarıdır.</p>${table(['Level','Başlayan','','Zafer','Yenilgi','Bırakan','Kazanma oranı','En çok kaybedilen'],bs.map(b=>{const s=st[b]||0,w=wi[b]||0,l=lo[b]||0,q=qu[b]||0,r=w+l>0?w/(w+l):null;return [lvName(b),fmt(s),{html:bar(s,maxS),cls:'barc'},fmt(w),fmt(l),fmt(q),{html:r==null?'–':`<span class="${r<.35?'bad':r<.6?'warn':''}">${Math.round(r*100)}%</span>`},worst(b)];}))}</section>`;
+  h+='<div class="grid2">';
+  const MN={endless:'Sonsuz mod',weekly:'Haftalık meydan okuma',sefer:'Sefer',duel:'Düello',fleet:'Filo',boss:'Dev boss',normal:'Normal'};
+  const md=pref('mode:'),mw=pref('mwin:'),ml=pref('mlose:'),mk=Object.keys(md).sort((a,b)=>md[b]-md[a]);
+  h+=`<section><h2>Modlar</h2><p class="sub">Normal levellerin dışındaki modlarda başlayan maçlar.</p>${table(['Mod','Başlayan','Zafer','Yenilgi'],mk.map(k=>[MN[k]||k,fmt(md[k]),fmt(mw[k]||0),fmt(ml[k]||0)]))}</section>`;
+  h+=kv('Oyuncuların leveli','Aktif oyuncuların o günkü hesabı hangi levelde (gün başına bir kez sayılır).',pref('lvl:'),Object.fromEntries(Object.keys(pref('lvl:')).map(b=>[b,lvName(b)])),{order:Object.keys(pref('lvl:')).sort((a,b)=>lvSort(a)-lvSort(b))});
+  h+=kv('Sandık açılışı','Maç içinde açılan sandıklar, türüne göre.',pref('crate:'),{0:'Normal Sandık (100)',1:'Gümüş Sandık (500)',2:'Efsane Sandık (1000)',6:'Kral Sandığı (10K)'});
+  h+=kv('Tayfa sandıkları','Lobide anahtarla açılan sandıklar.',pref('crew:'),{wep:'Silah Sandığı',skill:'Skill Sandığı',style:'Stil Sandığı'});
+  h+=kv('Çıkan nadirlik','Sandıklardan çıkan kulelerin nadirliği.',pref('rar:'),{0:'Common',1:'Uncommon',2:'Epic',3:'Legendary',4:'Godly',5:'Unreal',6:'THE END'},{order:['0','1','2','3','4','5','6']});
+  const ad=pref('ad:'),adk=[...new Set(Object.keys(ad).map(k=>k.split(':')[0]))];
+  h+=`<section><h2>Reklamlar</h2><p class="sub">İstenen ve sonuna kadar izlenen reklamlar.</p>${table(['Tür','İstenen','İzlenen','Gösterilemeyen','İzlenme oranı'],adk.map(k=>[k==='rewarded'?'Ödüllü':k==='midgame'?'Ara reklam':k,fmt(ad[k+':req']||0),fmt(ad[k+':ok']||0),fmt(ad[k+':no']||0),pct(ad[k+':ok']||0,ad[k+':req']||0)]))}</section>`;
+  h+=kv('Açılan ekranlar','Hangi özelliklere ne kadar giriliyor.',pref('ui:'),{codex:'Koleksiyon',cfg:'Ayarlar',daily:'Günlük görevler',weekly:'Haftalık meydan okuma',sefer:'Sefer',prest:'Prestij',season:'Sezon yolu',gacha:'Sınırlı süre (gacha)',wb:'Dev boss',lb:'Sıralama',clan:'Klan',mp:'Online (düello / filo)'});
+  h+=kv('Cihaz','Oturumların cihaz türü.',pref('dev:'),{m:'Telefon / tablet',d:'Bilgisayar'});
+  h+=kv('Dil','Oturumların oyun dili.',pref('lang:'),{tr:'Türkçe',en:'İngilizce'});
+  h+=kv('Yer','Oyunun açıldığı yer.',pref('plat:'),{cg:'CrazyGames',web:'Test sitesi / diğer'});
+  h+=kv('Sürüm','Oturumların oyun sürümü.',pref('ver:'));
+  const fp=pref('fps:'),FB=['lt20','20','30','45','55'],FN={lt20:'20 altı (kötü)','20':'20–30','30':'30–45','45':'45–55','55':'55 ve üstü (akıcı)'};
+  for(const dv of ['m','d']){const o={};for(const k in fp)if(k.startsWith(dv+':'))o[k.slice(2)]=fp[k];h+=kv('Akıcılık · '+(dv==='m'?'telefon':'bilgisayar'),'Maç içinde ortalama kare hızı (oturum başına bir ölçüm).',o,FN,{order:FB});}
+  h+='</div>';
+  // hatalar
+  h+=`<section><h2>Hatalar</h2><p class="sub">Oyuncuların cihazında oluşan hatalar, aynı olanlar gruplanır. Düzeltilen bir hatayı "Çözüldü" ile listeden kaldır; tekrar olursa yeniden görünür. Oyun dışı betik hataları: ${fmt(sum('err:ext'))}.</p>`;
+  if(!D.errs.length)h+='<div class="empty">Kayıtlı hata yok.</div>';
+  for(const e of D.errs)h+=`<div class="err"><div class="m">${esc(e.m)}</div><div class="meta">${fmt(e.n)} kez · ilk ${tfmt(e.first)} · son ${tfmt(e.last)} · sürüm ${e.v0===e.v1?e.v0:e.v0+'–'+e.v1}</div><div class="meta">Durum: ${esc(e.cx)||'–'}</div><div class="meta">Cihaz: ${esc(e.ua)||'–'}</div><details><summary>Yığın</summary><pre>${esc(e.s)||'(yok)'}</pre></details><div style="margin-top:6px"><button class="btn" data-h="${esc(e.h)}">Çözüldü, kaldır</button></div></div>`;
+  h+='</section>';
+  // ham sayaçlar
+  const all=pref(''),ak=Object.keys(all).filter(k=>!/^D\d{8}\//.test(k)).sort();
+  h+=`<section><details><summary>Tüm ham sayaçlar (${ak.length})</summary>${table(['Sayaç',DAYS+' gün toplam'],ak.map(k=>[k,fmt(all[k])]))}</details></section>`;
+  app.innerHTML=h;app.hidden=false;document.getElementById('msg').hidden=true;
+  app.querySelectorAll('button[data-h]').forEach(b=>b.onclick=async()=>{if(!confirm('Bu hata grubu listeden kaldırılsın mı?'))return;b.disabled=true;await fetch('/stats/errdel?k='+encodeURIComponent(KEY),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({h:b.dataset.h})});load();});
+  document.getElementById('upd').textContent='Son güncelleme '+tfmt(D.now)+' · son '+DAYS+' gün';}
+function seg(){const el=document.getElementById('per');el.innerHTML=[7,14,30,90].map(n=>`<button class="${n===DAYS?'on':''}" data-n="${n}">${n} gün</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>{DAYS=+b.dataset.n;seg();load();});}
+async function load(){const msg=document.getElementById('msg');try{const r=await fetch('/stats?k='+encodeURIComponent(KEY)+'&days='+DAYS);if(r.status===403){msg.hidden=false;msg.textContent='Anahtar geçersiz.';document.getElementById('app').hidden=true;return;}D=await r.json();render();}catch(e){msg.hidden=false;msg.textContent='Veri alınamadı: '+e.message;}}
+document.getElementById('ref').onclick=load;seg();load();
+</script></body></html>

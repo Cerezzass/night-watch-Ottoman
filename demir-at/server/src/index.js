@@ -8,6 +8,7 @@
 //  POST /boss/hit   {id,name,pts}       → katkı ekle (oran ve miktar sınırlı)
 //  GET  /boss/claim?week=&id=           → geçmiş haftanın sonucu (ödül için)
 //  /clan/...                            → klanlar (ayrıntı: src/clan.js)
+//  POST /t, /e · GET /stats, /panel     → anonim istatistik + hata raporu (ayrıntı: src/stats.js)
 // =====================================================================
 
 const WEEK_MS = 7 * 24 * 3600 * 1000;
@@ -31,10 +32,13 @@ const randCode = (n = 6) => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let 
 import GAME_HTML from '../public/oyna/index.html';
 import { ClanDir, Clan, clanRoute } from './clan.js';
 export { ClanDir, Clan };
+import { Stats, statsRoute } from './stats.js';
+import PANEL_HTML from './panel.html';
+export { Stats };
 const PAGE_HDR = { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'no-cache' };
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const p = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -53,6 +57,7 @@ export default {
       return env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req);
     }
     if (p.startsWith('/clan/')) return clanRoute(req, env, url);
+    if (p === '/t' || p === '/e' || p === '/stats' || p === '/stats/errdel' || p === '/panel') return statsRoute(req, env, url, PANEL_HTML, ctx);
     if (p === '/boss' || p === '/boss/hit' || p === '/boss/claim') {
       return env.BOSS.get(env.BOSS.idFromName('world')).fetch(req);
     }

@@ -40,7 +40,7 @@ Başlangıç için ücretsiz katman yeterli; oyuncu sayısı büyüyünce Worker
 ```
 npm install
 npm run dev                 # http://localhost:8787
-npm test                    # sahte oyuncularla 29 kontrol
+npm test                    # sahte oyuncularla otomatik kontroller
 ```
 
 ## Uç noktalar
@@ -50,3 +50,17 @@ npm test                    # sahte oyuncularla 29 kontrol
   - gelen: `joined`, `wait`, `ready {startAt, players, lv, seed}`, `opp`, `recv`, `gift`, `bhp`, `pdead`, `drop`, `left`, `end {winner, reason}`
   - giden: `st`, `send`, `gift`, `bset`, `bhit`, `dead`, `win`, `leave`, `emote`, `ping`
 - `GET /boss?id=`, `POST /boss/hit {id, name, pts}`, `GET /boss/claim?week=&id=`
+
+## Anonim istatistik ve hata takibi
+Oyun, kimlik içermeyen sayaçları (`POST /t`) ve cihazda oluşan hataları (`POST /e`) buraya gönderir.
+Oyuncu kimliği, çerez ya da IP saklanmaz; elde tutma oranı, oyunun kendi kaydında tuttuğu ilk oynama
+gününe göre hesaplanır. Oyuncu bunu Ayarlar → Gizlilik'ten kapatabilir.
+
+- Panel: `/panel?k=ANAHTAR` — anahtar gizli değişkendir: `npx wrangler secret put STATS_KEY`
+- Ham veri: `GET /stats?k=ANAHTAR&days=14`, hata grubunu silme: `POST /stats/errdel?k=ANAHTAR {h}`
+- `wrangler.toml` → `TEL_IV`: oyunun gönderme aralığı (sn). `TEL_OFF = "1"`: toplamayı tamamen kapatır.
+- Sayaçlar 120 gün, hata kayıtları 60 gün saklanır.
+- Ücretsiz plan bütçesi için sayaçlar Worker'da ~20 sn biriktirilip tek istekle yazılır (`TEL_BUF`, sn) ve günün
+  bütün sayaçları tek satırda tutulur; panel bu yüzden en fazla ~20 sn geriden gelir.
+- Her sürümde `index.html` başındaki `__tel` içindeki `v` değerini artır; panel hataları sürüme göre gösterir.
+- Yerelde (`localhost`, `file:`) ve otomatik testlerde oyun hiçbir şey göndermez.

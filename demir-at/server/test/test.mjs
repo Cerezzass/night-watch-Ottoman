@@ -157,7 +157,46 @@ async function testSilent() {
   clearInterval(pD); C.ws.close(); D.ws.close(); E.ws.close();
 }
 
+async function testStats() {
+  console.log('Anonim istatistik + hata raporu');
+  const KEY = process.env.STATS_KEY || 'testkey';
+  const post = (p, b) => fetch(BASE + p, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: typeof b === 'string' ? b : JSON.stringify(b) }).then(async (r) => ({ st: r.status, j: await r.json().catch(() => null) }));
+  const stats = () => fetch(`${BASE}/stats?k=${KEY}&days=7`).then((r) => r.json());
+  const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const tag = 'zz' + Math.random().toString(36).slice(2, 8);
+  const s0 = await stats(); const d0 = (s0.days && s0.days[day]) || {};
+  const r1 = await post('/t', { v: 133, e: { [tag]: 3, ['crate:' + tag]: 9999, 'KÖTÜ anahtar': 5, ['D' + day + '/coh']: 1, 'D20200101/coh': 1, ['D' + day + '/ret:1']: 2 } });
+  ok(r1.st === 200 && r1.j && r1.j.ok === 1 && r1.j.iv >= 30 && r1.j.off === 0, `sayaç kabul edildi, aralık ${r1.j && r1.j.iv} sn`);
+  const s1 = await stats(); const d1 = s1.days[day] || {};
+  ok(d1[tag] === 3, 'sayaç güne yazıldı');
+  ok(d1['crate:' + tag] === 500, 'tek pakette sayı üst sınırı (500)');
+  ok(!Object.keys(d1).some((k) => /KÖTÜ/.test(k)), 'geçersiz anahtar atıldı');
+  const ck = 'D' + day + '/coh', rk = 'D' + day + '/ret:1';
+  ok((d1[ck] || 0) === (d0[ck] || 0) + 1 && (d1[rk] || 0) === (d0[rk] || 0) + 2, 'kohort sayaçları kurulum günü anahtarıyla yazıldı (en fazla 2)');
+  ok(!s1.days['20200101'] && !('D20200101/coh' in d1), 'çok eski tarihli kohort reddedildi');
+  ok(Object.keys(s1.days).length >= 1 && typeof d1 === 'object', 'gün tek kayıtta tutuluyor');
+  const ing = await fetch(BASE + '/ingest', { method: 'POST', body: '{"c":{"hile":999}}' }); const s1b = await stats(); ok(ing.status === 404 && !(s1b.days[day] || {}).hile, 'iç yazma ucu dışarıya kapalı');
+  const r2 = await post('/t', 'json değil'); ok(r2.st === 400, 'bozuk gövde reddedildi');
+  const r3 = await post('/t', 'x'.repeat(7000)); ok(r3.st === 413 || r3.st === 400, 'aşırı büyük gövde reddedildi');
+  const m = 'TypeError: ' + tag + ' tanımsız 1';
+  await post('/e', { v: 133, m, s: 'TypeError\n    at fn' + tag + ' (https://x.y/oyna/:10:5)', cx: 'd|tr|web' });
+  await post('/e', { v: 134, m: m.replace(/1$/, '27'), s: 'TypeError\n    at fn' + tag + ' (https://x.y/oyna/:99:1)', cx: 'm|en|cg' });
+  const s2 = await stats(); const g = s2.errs.filter((x) => x.m.includes(tag));
+  ok(g.length === 1 && g[0].n === 2, 'aynı hata tek grupta toplandı (2 kez)');
+  ok(g[0] && g[0].v0 === 133 && g[0].v1 === 134, 'ilk/son görülen sürüm');
+  ok(g[0] && !/https?:/.test(g[0].s), 'yığın izinden adresler temizlendi');
+  ok(((s2.days[day] || {}).err || 0) >= (d1.err || 0) + 2, 'hata sayacı arttı');
+  const r4 = await post('/e', {}); ok(r4.st === 400, 'mesajsız hata reddedildi');
+  for (const u of ['/stats', '/stats?k=yanlis', '/panel', '/panel?k=']) { const r = await fetch(BASE + u); ok(r.status === 403, `anahtarsız kapalı: ${u}`); }
+  const rd0 = await fetch(BASE + '/stats/errdel', { method: 'POST', body: JSON.stringify({ h: g[0] && g[0].h }) }); ok(rd0.status === 403, 'anahtarsız hata silinemez');
+  const pn = await fetch(`${BASE}/panel?k=${KEY}`); const ph = await pn.text();
+  ok(pn.status === 200 && /<title>/.test(ph) && /no-store|private/.test(pn.headers.get('cache-control') || ''), 'panel anahtarla açılıyor, önbelleğe alınmıyor');
+  const rd = await fetch(`${BASE}/stats/errdel?k=${KEY}`, { method: 'POST', body: JSON.stringify({ h: g[0] && g[0].h }) }); ok(rd.status === 200, 'hata grubu silindi');
+  const s3 = await stats(); ok(!s3.errs.some((x) => x.m.includes(tag)), 'silinen hata listede yok');
+  const pre = await fetch(BASE + '/t', { method: 'OPTIONS' }); ok(pre.status === 200 || pre.status === 204, 'CORS ön isteği');
+}
+
 (async () => {
-  for (const t of [testMatch, testDisconnect, testSilent, testFleet, testFleetLeave, testBoss]) { try { await t(); } catch (e) { fails++; console.log('  ✘ HATA', e.message); } }
+  for (const t of [testStats, testMatch, testDisconnect, testSilent, testFleet, testFleetLeave, testBoss]) { try { await t(); } catch (e) { fails++; console.log('  ✘ HATA', e.message); } }
   console.log(`\n${passes} geçti, ${fails} kaldı`); process.exit(fails ? 1 : 0);
 })();

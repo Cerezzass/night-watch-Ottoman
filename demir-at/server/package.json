@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Drop Anchor! online sunucusu: düello, filo ve haftalık dev boss (Cloudflare Workers + Durable Objects)",
   "scripts": {
-    "dev": "node scripts/copy-game.mjs && wrangler dev --local --port 8787",
+    "dev": "node scripts/copy-game.mjs && wrangler dev --local --port 8787 --var STATS_KEY:testkey",
     "deploy": "node scripts/copy-game.mjs && wrangler deploy",
     "test": "node test/test.mjs",
     "build:web": "node scripts/copy-game.mjs"
