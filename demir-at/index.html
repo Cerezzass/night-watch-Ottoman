@@ -476,7 +476,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 
 <script>
 // Hata raporu: oyun kodundan bağımsız, en başta kurulur ki açılış hataları da yakalansın. Kimlik gönderilmez; Ayarlar'dan kapatılır.
-(function(){var T=window.__tel={v:139,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
+(function(){var T=window.__tel={v:140,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
   off:location.protocol==='file:'||!!navigator.webdriver||/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)};
  function opt(){if(T.opt!==undefined)return T.opt;try{var s=JSON.parse(localStorage.getItem('demirat_save_v1')||'null');return !(s&&s.cfg&&s.cfg.tel===false);}catch(e){return true;}}
  T.err=function(m,s){try{if(T.off||T.dead||!opt())return;m=String(m||'').replace(/^Uncaught /,'').slice(0,300);if(!m||/ResizeObserver loop/.test(m))return;var k=m.slice(0,80);if(T.seen[k]||T.sn>=40)return;T.seen[k]=1;T.sn++;
@@ -11160,11 +11160,11 @@ function updCut(dt){if(CR.win===6&&!CR.crew){if(CR.cv==="A")updCutEndA(dt);else 
   cue('hb1',.15,()=>sfx('heartbeat'));cue('hb2',.85,()=>sfx('heartbeat'));cue('hb3',1.55,()=>sfx('heartbeat'));cue('hb4',2.15,()=>sfx('heartbeat'));
   cue('rise',.9,()=>sfx('riser',2));
   if(t>.9&&t<2.75){const k=(t-.9)/1.85;for(let i=0;i<Math.ceil(2+k*8);i++){const a=rand(0,TAU),d=rand(380,640);CP({type:'spark',x:640+Math.cos(a)*d,y:350+Math.sin(a)*d,vx:-Math.cos(a)*d*2.3,vy:-Math.sin(a)*d*2.3,size:2.5,color:Math.random()<.4?'#ffffff':col,life:.42});}CR.shake=Math.max(CR.shake,k*8);}
-  cue('boom',2.95,()=>{sfx('bigboom');sfx('choir',r);CR.flash=1;CR.flashCol='#ffffff';CR.shake=38;
+  cue('boom',2.95,()=>{if(r!==4)sfx('bigboom');sfx('choir',r);CR.flash=1;CR.flashCol='#ffffff';CR.shake=38;
     for(let i=0;i<280;i++){const a=rand(0,TAU),s=rand(200,1500);CP({type:i%3?'spark':'glow',x:640,y:350,vx:Math.cos(a)*s,vy:Math.sin(a)*s,size:i%3?rand(2,5):rand(8,22),color:r===5?hueHex(rand(0,360)):pick(['#ffe45c','#ffffff','#ffcf3d']),life:rand(.6,1.6),drag:1.8});}
     for(let k=0;k<3;k++)CP({type:'ring',x:640,y:350,size:600+k*300,r0:20,lw:10-k*2,color:r===5?hueHex(k*120):'#fff3b0',life:.7+k*.25});});
   if(r===5){cue('g1',2.95,()=>sfx('glitch'));cue('g2',3.5,()=>sfx('glitch'));cue('g3',4.3,()=>sfx('glitch'));}
-  cue('tl',3.75,()=>{CR.shake=Math.max(CR.shake,20);sfx('boom');sfx('reveal',r);});
+  cue('tl',3.75,()=>{CR.shake=Math.max(CR.shake,20);if(r!==4)sfx('boom');sfx('reveal',r);});
   if(t>3&&Math.random()<dt*40){const a=rand(0,TAU),d=rand(80,260);CP({type:'glow',x:640+Math.cos(a)*d,y:330+Math.sin(a)*d*.7,vy:-rand(30,90),size:rand(3,8),color:r===5?hueHex(a*57+G.vt*100):pick(['#ffe45c','#ffffff']),life:1.3});}
   for(const s of CR.stars){s.d+=s.sp*dt*(1+s.d/300);if(s.d>900){s.d=rand(5,60);s.a=rand(0,TAU);}}}
 // =====================================================================
