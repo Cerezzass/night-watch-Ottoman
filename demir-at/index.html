@@ -476,7 +476,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 
 <script>
 // Hata raporu: oyun kodundan bağımsız, en başta kurulur ki açılış hataları da yakalansın. Kimlik gönderilmez; Ayarlar'dan kapatılır.
-(function(){var T=window.__tel={v:154,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
+(function(){var T=window.__tel={v:155,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
   off:location.protocol==='file:'||!!navigator.webdriver||/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)};
  function opt(){if(T.opt!==undefined)return T.opt;try{var s=JSON.parse(localStorage.getItem('demirat_save_v1')||'null');return !(s&&s.cfg&&s.cfg.tel===false);}catch(e){return true;}}
  T.err=function(m,s){try{if(T.off||T.dead||!opt())return;m=String(m||'').replace(/^Uncaught /,'').slice(0,300);if(!m||/ResizeObserver loop/.test(m))return;var k=m.slice(0,80);if(T.seen[k]||T.sn>=40)return;T.seen[k]=1;T.sn++;
@@ -8473,7 +8473,7 @@ addEventListener('pointerdown',ev=>{if(G.aim!=='rift'||G.mode!=='play'||CR.on||G
 
 // =====================================================================
 //  ÇOKLU SANDIK: sandık düğmesine basılı tut → altın yettikçe art arda, animasyonsuz açar.
-//  Kule aynı türle birleşir / boş yuvaya yerleşir / yer yoksa satılır. Godly, Unreal veya THE END çıkarsa seri durur, tam sinematik oynar.
+//  Kule aynı türle birleşir / boş yuvaya yerleşir / yer yoksa satılır. Yalnızca THE END çıkarsa seri durur, tam sinematik oynar; Godly ve Unreal seriyi durdurmaz.
 // =====================================================================
 const BURST={k:-1,iv:null,hold:null,suppress:false,n:0,el:null};
 function burstPlace(t){const pl=mkTw(t,1);G.placing=pl;let idx=-1;
@@ -8484,7 +8484,7 @@ function burstPlace(t){const pl=mkTw(t,1);G.placing=pl;let idx=-1;
 function burstOne(){const k=BURST.k;if(k<0)return false;if(!canOpen())return true;const C=CRATES[k],cost=crateCost(k),free=(k===0&&G.m.free>0)||(k===6&&G.m.freeE>0);
   if(!free&&G.gold<cost){burstStop();toast('Altın bitti!');return false;}
   const r=rollRarity(C.mult,C.min,C.boost);
-  if(r>=4){G.force=r;burstStop();openCrate(k);return false;}
+  if(r>=6){G.force=r;burstStop();openCrate(k);return false;}
   if(k===0&&G.m.free>0)G.m.free--;else if(k===6&&G.m.freeE>0)G.m.freeE--;else G.gold-=cost;
   const t=pickTw(r);seeTower(t);stInc('crates');if(k===6&&Math.random()<.1)setTimeout(()=>giveStone(undefined,undefined,'KRAL SANDIĞI'),200);
   const res=burstPlace(t);BURST.n++;const R=RAR[r],b=BURST.el;
