@@ -4,7 +4,7 @@
  "merge": {"ad": "Kule birleştirme / yıldız atlama", "hedef": 0.045, "ses": 2},
  "tick": {"ad": "Sandık çarkı tık", "hedef": 0.045, "kap": 0.15, "ses": 6},
  "drop": {"ad": "Kule / sandık düşüşü", "hedef": 0.055, "oyna": 0.04},
- "pop": {"ad": "Pat sesi", "hedef": 0.045, "kap": 0.4, "oyna": 0.06},
+ "pop": {"ad": "Puf", "hedef": 0.045, "kap": 0.4, "oyna": 0.06},
  "coin": {"ad": "Altın toplama", "hedef": 0.045, "kap": 0.45, "oyna": 0.06, "ses": 5},
  "bolt": {"ad": "Arbalet atışı", "hedef": 0.045, "kap": 0.5, "oyna": 0.1, "ses": 5},
  "cannon": {"ad": "Top atışı", "hedef": 0.189, "oyna": 0.08},
@@ -29,5 +29,9 @@
  "defeat": {"ad": "Yenilgi", "hedef": 0.06, "ses": 1},
  "reveal_lo": {"ad": "Sandık açılışı: sıradan", "hedef": 0.076, "ses": 2},
  "reveal_mid": {"ad": "Sandık açılışı: iyi", "hedef": 0.079, "ses": 2},
- "reveal_hi": {"ad": "Sandık açılışı: efsane", "hedef": 0.08, "ses": 2}
+ "reveal_hi": {"ad": "Sandık açılışı: efsane", "hedef": 0.08, "ses": 2},
+ "kaboom": {"ad": "Barut patlaması / ağır darbe", "hedef": 0.45, "sik": 1, "oyna": 0.05, "ses": 3},
+ "fwork": {"ad": "Havai fişek", "hedef": 0.07, "kap": 1.0, "oyna": 0.12, "ses": 4},
+ "shatter": {"ad": "Şişe açılması", "hedef": 0.07, "kap": 0.8, "oyna": 0.08, "ses": 5},
+ "deny": {"ad": "Olmaz / para yetmiyor", "hedef": 0.06, "kap": 0.6, "ses": 2}
 }
