@@ -476,7 +476,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 
 <script>
 // Hata raporu: oyun kodundan bağımsız, en başta kurulur ki açılış hataları da yakalansın. Kimlik gönderilmez; Ayarlar'dan kapatılır.
-(function(){var T=window.__tel={v:137,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
+(function(){var T=window.__tel={v:138,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
   off:location.protocol==='file:'||!!navigator.webdriver||/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)};
  function opt(){if(T.opt!==undefined)return T.opt;try{var s=JSON.parse(localStorage.getItem('demirat_save_v1')||'null');return !(s&&s.cfg&&s.cfg.tel===false);}catch(e){return true;}}
  T.err=function(m,s){try{if(T.off||T.dead||!opt())return;m=String(m||'').replace(/^Uncaught /,'').slice(0,300);if(!m||/ResizeObserver loop/.test(m))return;var k=m.slice(0,80);if(T.seen[k]||T.sn>=40)return;T.seen[k]=1;T.sn++;
@@ -596,6 +596,8 @@ const SFX={
   tick(p){tone(1500+(p||0),.03,{type:'square',vol:.055});},
   shipHit(){tone(140,.12,{f2:70,vol:.14,type:'triangle'});noise(.08,{f:900,vol:.07});},
   deny(){tone(140,.12,{f2:70,vol:.14,type:'triangle'});noise(.08,{f:900,vol:.07});},
+  glass(){noise(.25,{ft:'highpass',f:4500,vol:.14});tone(2600,.12,{type:'triangle',f2:1800,vol:.05});tone(3400,.1,{type:'triangle',vol:.04,delay:.03});},
+  land(){tone(90,.25,{f2:45,vol:.32});noise(.15,{f:500,vol:.14});},
   bossDie(){noise(2.0,{f:3000,f2:60,vol:.5});tone(55,1.6,{f2:28,vol:.6});tone(110,.8,{type:'sawtooth',f2:40,vol:.14,lp:600});},
   kaboom(){noise(2.0,{f:3000,f2:60,vol:.5});tone(55,1.6,{f2:28,vol:.6});tone(110,.8,{type:'sawtooth',f2:40,vol:.14,lp:600});},
   fwork(){noise(.25,{f:2500,f2:400,vol:.12});},
@@ -14120,7 +14122,7 @@ function smpPlay(n,a){
   return true;
 }
 {const ns={};Object.keys(SMP_DATA).forEach(k=>{ns[k.indexOf('reveal_')===0?'reveal':k]=1;});
- Object.keys(ns).forEach(n=>{const o=SFX[n];if(!o)return;SFX[n]=function(a){if(!smpPlay(n,a))o(a);};});
+ Object.keys(ns).forEach(n=>{const o=SFX[n];SFX[n]=function(a){if(!smpPlay(n,a)&&o)o(a);};});
  const _a=auInit;auInit=function(){_a.apply(this,arguments);try{smpBoot();}catch(e){}};}
 
 function bootGame(){loadSave();try{saveSane();}catch(e){}let __offSeen=save.ext&&save.ext.seen;try{const ls=+localStorage.getItem('demirat_seen');if(ls&&(!(__offSeen>0)||ls>__offSeen))__offSeen=ls;}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();

@@ -19,6 +19,9 @@ const st=await p.evaluate(()=>({n:Object.keys(SMP.buf).length,ctx:AU.ctx&&AU.ctx
 console.log('gömülü kayıt:',N,'| çözülen:',st.n,'| toplam',st.sure.toFixed(1),'sn | ses bağlamı:',st.ctx);
 ok(st.n===N,'bütün kayıtlar çözüldü'+(st.eksik.length?' — eksik: '+st.eksik:''));
 ok(st.kotu.length===0,'kazanç / başlangıç / süre değerleri makul '+st.kotu.join(' '));
+// 0) oyunda çağrılan her ses adının bir tanımı var (yoksa o an sessiz geçer)
+{const ad=[...new Set([...require('fs').readFileSync(require('./lib').GAME,'utf8').matchAll(/sfx\('([A-Za-z0-9_]+)'/g)].map(m=>m[1]))];
+ const yok=await p.evaluate(ns=>ns.filter(n=>typeof SFX[n]!=='function'),ad);ok(yok.length===0,'çağrılan '+ad.length+' ses adının hepsi tanımlı '+yok.join(' '));}
 // 1) her ses adı hatasız çalıyor; kaydı olanlar kayıttan, olmayanlar sentezden
 const r1=await p.evaluate(()=>{const out={hata:[],kayit:[],sentez:[],sessiz:[]};
   for(const n of Object.keys(SFX)){for(const a of n==='reveal'?[0,1,2,3,4,5,6]:n==='choir'?[4,5]:n==='augPick'?[0,1,2]:n==='tick'?[undefined,-900,600]:n==='riser'?[.5]:[undefined]){
