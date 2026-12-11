@@ -39,7 +39,8 @@ const ozel=await p.evaluate(()=>({end:!!SMP.buf.reveal_end,dark:!!SMP.buf.choir_
 if(ozel.end)ok(r1.kayit.includes('reveal(6)'),'reveal(6) (THE END) kayıttan çalıyor');else ok(r1.sentez.includes('reveal(6)'),'reveal(6) (THE END) kaydı yokken sentezde kalıyor');
 // 1b) özel durumlar: süreye göre riser, üç vuruşlu tung3, perdesi yükselen augPick, karanlık koro
 if(ozel.riser){const r=await p.evaluate(()=>{const o={};__go.length=0;SFX.riser(.6);o.kisa=__go[0];__go.length=0;SFX.riser(9);o.uzun=__go[0];return o;});
-  ok(Math.abs(r.kisa[3]-(ozel.riser-.6))<.02&&r.kisa[2]===0,'kısa riser sondan çalınıyor (atlanan '+r.kisa[3].toFixed(2)+' sn)');ok(Math.abs(r.uzun[2]-(9-ozel.riser))<.02&&r.uzun[3]===0,'uzun riser gecikmeli başlıyor ('+r.uzun[2].toFixed(2)+' sn)');}
+  ok(Math.abs(r.kisa[3]-(ozel.riser-.6))<.02&&r.kisa[2]===0,'kısa riser sondan çalınıyor (atlanan '+r.kisa[3].toFixed(2)+' sn)');ok(Math.abs(r.uzun[1]-.7)<.01&&Math.abs(r.uzun[2]-(9-ozel.riser/.7))<.03&&r.uzun[3]===0,'uzun riser yavaşlatılıp gecikmeli başlıyor (hız '+r.uzun[1].toFixed(2)+', gecikme '+r.uzun[2].toFixed(2)+' sn)');
+  const o2=await p.evaluate(L=>{__go.length=0;SFX.riser(L*1.2);return __go[0];},ozel.riser);ok(Math.abs(o2[1]-1/1.2)<.01&&o2[2]<.01,'biraz uzun riser yalnızca yavaşlatılıyor (hız '+o2[1].toFixed(2)+')');}
 if(ozel.tung){const r=await p.evaluate(()=>{__go.length=0;SFX.tung3();return __go.map(g=>g[0]+'@'+g[2]);});ok(r.join(' ')==='tung@0 tung@0.26 tung@0.52','tung3 = üç kütük vuruşu');}
 if(ozel.aug){const r=await p.evaluate(async()=>{__go.length=0;__log.length=0;AU.last={};SFX.augPick(2);const rate=__go[0][1];await new Promise(r=>setTimeout(r,60));return {rate,riser:__log.some(l=>l[0]==='riser')||__syn>0};});
   ok(Math.abs(r.rate-1.26)<.01&&r.riser,'en nadir güçlendirme: tiz perde + riser');}
