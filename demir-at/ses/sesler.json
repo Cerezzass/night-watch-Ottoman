@@ -59,5 +59,7 @@
  "curtain": {"ad": "Perde", "hedef": 0.192, "ses": 3},
  "land": {"ad": "Kukla inişi", "hedef": 0.174, "kap": 0.4, "ses": 3},
  "musicbox": {"ad": "Müzik kutusu", "hedef": 0.07, "ses": 3},
- "applause": {"ad": "Alkış", "hedef": 0.07, "ses": 2}
+ "applause": {"ad": "Alkış", "hedef": 0.07, "ses": 2},
+ "choir_dark": {"ad": "Karanlık koro", "hedef": 0.084, "ses": 2},
+ "siren": {"ad": "Uyarı sesi", "hedef": 0.07, "ses": 2}
 }
