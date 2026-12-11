@@ -14071,6 +14071,53 @@ document.addEventListener('click',e=>{const t=e.target;if(t&&t.classList&&t.clas
 // akıcılık: maç içinde 45 sn'lik ortalama kare hızı (oturum başına bir ölçüm)
 {const _u=update;update=function(rdt){const F=TEL.fps;if(!F.done){const now=performance.now();if(G.mode==='play'&&G.phase==='wave'&&!G.paused&&!CR.on&&F.last&&now-F.last<500){F.t+=now-F.last;F.f++;
       if(F.t>=45000){F.done=true;const v=F.f/(F.t/1000);tel('fps:'+TEL.dev+':'+(v<20?'lt20':v<30?'20':v<45?'30':v<55?'45':'55'));}}F.last=now;}return _u.apply(this,arguments);};}
+// ===== Kayıtlı ses efektleri =====
+// SMP_DATA'yı ses/gom.py doldurur: ad -> [kazanç, base64 mp3, kısa vurmalı mı, perde oynaması, en çok eşzamanlı ses].
+// Kayıt yoksa ya da henüz çözülmediyse eski sentez sesi çalar; yani bu katman hiçbir sesi susturmaz.
+/*SMP-BEGIN*/const SMP_DATA={};/*SMP-END*/
+const SMP={buf:{},on:0};
+function smpBoot(){
+  if(SMP.on||!AU.ctx||!AU.ctx.decodeAudioData)return;SMP.on=1;
+  const ks=Object.keys(SMP_DATA);let i=0;
+  const next=()=>{
+    if(i>=ks.length)return;const k=ks[i++],d=SMP_DATA[k];let once=0;const go=()=>{if(!once){once=1;setTimeout(next,0);}};
+    try{
+      const b=atob(d[1]),u=new Uint8Array(b.length);for(let j=0;j<b.length;j++)u[j]=b.charCodeAt(j);
+      const p=AU.ctx.decodeAudioData(u.buffer,buf=>{
+        try{
+          // mp3 başındaki sessizliği atla; kısa vurmalı seslerde asıl vuruşun 5 ms öncesinden başla
+          const x=buf.getChannelData(0),n=x.length;let pk=0;for(let j=0;j<n;j+=2){const v=Math.abs(x[j]);if(v>pk)pk=v;}
+          let o=0;const th=pk*.02;while(o<n&&Math.abs(x[o])<th)o++;
+          if(d[2]){let t=o;const t2=pk*.15;while(t<n&&Math.abs(x[t])<t2)t++;o=Math.max(o,t-Math.round(buf.sampleRate*.005));}
+          if(pk>0&&o<n)SMP.buf[k]={b:buf,o:Math.max(0,o/buf.sampleRate-.001),g:d[0],v:d[3]||0,m:d[4]||4,live:[]};
+        }catch(e){}
+        go();
+      },go);
+      if(p&&p.catch)p.catch(go);
+    }catch(e){go();}
+  };
+  next();
+}
+function smpPlay(n,a){
+  let k=n,rate=1;
+  if(n==='reveal'){a=a||0;if(a>=6)return false;k=a>=4?'reveal_hi':a>=2?'reveal_mid':'reveal_lo';}
+  else if(n==='tick')rate=Math.min(1.6,Math.max(.6,(1500+(a||0))/1500));
+  const s=SMP.buf[k];if(!s)return false;
+  const c=AU.ctx,t=c.currentTime,L=s.live;
+  while(L.length&&L[0].e<=t)L.shift();
+  if(L.length>=s.m){const o=L.shift();try{o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+.04);o.s.stop(t+.05);}catch(e){}}
+  const src=c.createBufferSource(),g=c.createGain();
+  if(s.v)rate*=1+(Math.random()-.5)*s.v;
+  src.buffer=s.b;src.playbackRate.value=rate;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(s.g,t+.003);
+  src.connect(g);g.connect(AU.sfx);src.start(t,s.o);
+  L.push({s:src,g:g,e:t+(s.b.duration-s.o)/rate});
+  return true;
+}
+{const ns={};Object.keys(SMP_DATA).forEach(k=>{ns[k.indexOf('reveal_')===0?'reveal':k]=1;});
+ Object.keys(ns).forEach(n=>{const o=SFX[n];if(!o)return;SFX[n]=function(a){if(!smpPlay(n,a))o(a);};});
+ const _a=auInit;auInit=function(){_a.apply(this,arguments);try{smpBoot();}catch(e){}};}
+
 function bootGame(){loadSave();try{saveSane();}catch(e){}let __offSeen=save.ext&&save.ext.seen;try{const ls=+localStorage.getItem('demirat_seen');if(ls&&(!(__offSeen>0)||ls>__offSeen))__offSeen=ls;}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});
 requestAnimationFrame(loop);if(CG.ok)try{CG.sdk.game.loadingStop();}catch(e){}try{if(save.ext){if(typeof __offSeen==='number')save.ext.seen=__offSeen;if(save.ext.offPend)setTimeout(offShow,900);else offCheck();}}catch(e){}}

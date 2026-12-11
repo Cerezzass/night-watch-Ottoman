@@ -32,6 +32,7 @@ Sonunda özet çıkar; bir test kalırsa komut hata koduyla biter. Ekran görün
 | `dusman-karti.js` | Yeni düşman kartı 5 ekranda, TR/EN, online paneli açıkken | sayfa hatası |
 | `otosatis.js` | Otomatik satış düğmesi ve paneli 6 ekranda | sayfa hatası |
 | `ayarlar.js` | Ayarlar → Gizlilik satırı 5 ekranda TR/EN | taşma, çakışma, eksik çeviri, sayfa hatası |
+| `ses.js` | Kayıtlı ses katmanı: sesler çözülüyor mu, her ses adı çalıyor mu, kayıt yokken eski ses devrede mi, sesi açık kısa oyun | hata, sessiz kalan ses, sınır aşımı |
 | `maymun.js` | 500 rastgele tıklama / basılı tutma / tuş | sayfa ya da konsol hatası |
 | `tarama.js` | Otomatik oynanan ~45 maç: her kaptan, her THE END kulesi, level 5–55, sonsuz mod | sayfa/konsol hatası ya da çöken maç |
 | `telemetri.js` | Oyun → `/t`, `/e` uçtan uca (29 kontrol): sayaçlar, hata yakalama, kapatma düğmesi | herhangi bir kontrol |
