@@ -476,7 +476,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 
 <script>
 // Hata raporu: oyun kodundan bağımsız, en başta kurulur ki açılış hataları da yakalansın. Kimlik gönderilmez; Ayarlar'dan kapatılır.
-(function(){var T=window.__tel={v:146,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
+(function(){var T=window.__tel={v:147,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
   off:location.protocol==='file:'||!!navigator.webdriver||/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)};
  function opt(){if(T.opt!==undefined)return T.opt;try{var s=JSON.parse(localStorage.getItem('demirat_save_v1')||'null');return !(s&&s.cfg&&s.cfg.tel===false);}catch(e){return true;}}
  T.err=function(m,s){try{if(T.off||T.dead||!opt())return;m=String(m||'').replace(/^Uncaught /,'').slice(0,300);if(!m||/ResizeObserver loop/.test(m))return;var k=m.slice(0,80);if(T.seen[k]||T.sn>=40)return;T.seen[k]=1;T.sn++;
@@ -13198,18 +13198,32 @@ async function clLobbyCheck(){if(!netOn()||!unlOn('klan'))return;const X=save.ex
 {const _sr=showResult;showResult=function(win){const r=_sr.apply(this,arguments);try{const k=clPerk();if(k>0&&!G.sefer&&!(MP&&MP.on)){const el=$('rPearl'),p=parseInt(String(el.textContent).replace(/[^0-9]/g,''),10)||0,b=Math.round(p*k);if(b>0){save.pearls+=b;writeSave();el.textContent=`+${p} (+${b} 🏴)`;}}}catch(e){}return r;};}
 
 // =====================================================================
-//  KORSAN BAŞLIK FONTU (New Rocker): başlıklar, büyük butonlar ve büyük yazılar.
-//  Küçük butonlar, sayılar, kodlar ve açıklamalar okunaklı kalsın diye Lilita One'da kalır.
+//  KORSAN FONTU (New Rocker): Ayarlar ekranı dışındaki BÜTÜN yazılar (V147).
+//  Ayarlar (#cfgOv) ve oradan açılan kayıt aktarma penceresi (#xfOv) eski fontlarında kalır:
+//  oradaki başlık ve büyük düğmeler korsan, küçük yazılar okunaklı fontta (aşağıdaki ilk kural).
 // =====================================================================
 {const st=document.createElement('style');st.textContent=`
 .btn,.rtitle,.lvlbig,#mpRes h2,#revOv h3,#unlOv h3,#wbOv h3,#gaOv .gban .inf h4,.ptitle,.ovt,#tutL .tcard h3,#szOv h3,#shop h3,#prestOv h3,#mpOv h3,#isheet .ist,#sfModal h3,#gaOv .gtop h3,#clanOv .clh b,.cxdet .dn,#offOv .ot,#gaOv .gend,.bname,#gaCard .gt{font-family:'New Rocker','Lilita One',Impact,sans-serif!important}
 .btn.small,.btn.sm{font-family:'Lilita One',Impact,sans-serif!important}
 #pause .rtitle{font-size:min(48px,9vw)!important;white-space:nowrap}.rtitle{max-width:100%}
+.logo{font-size:min(clamp(63px,11.7vw,153px),max(40px,calc(50vh - 124px)))!important;line-height:1!important}
+@media (max-width:480px){.dlc{font-size:10.5px!important}}
+body :not(#cfgOv):not(#cfgOv *):not(#xfOv):not(#xfOv *){font-family:'New Rocker','Lilita One','Nunito',Impact,system-ui,sans-serif!important;font-synthesis:style}
+body :not(#cfgOv):not(#cfgOv *):not(#xfOv):not(#xfOv *)::before{font-family:'New Rocker','Lilita One','Nunito',Impact,system-ui,sans-serif!important;font-synthesis:style}
+body :not(#cfgOv):not(#cfgOv *):not(#xfOv):not(#xfOv *)::after{font-family:'New Rocker','Lilita One','Nunito',Impact,system-ui,sans-serif!important;font-synthesis:style}
+body :not(#cfgOv):not(#cfgOv *):not(#xfOv):not(#xfOv *)::placeholder{font-family:'New Rocker','Lilita One','Nunito',Impact,system-ui,sans-serif!important}
 `;document.head.appendChild(st);}
-// tuvale çizilen büyük yazılar (≥30px: afişler, damgalar, LEVEL başlığı…) korsan fontuyla
-{const D=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'font'),C=new Map(),RX=/(\d+(?:\.\d+)?)px\s*(["']?)Lilita One\2/;
+// tuvale çizilen bütün yazılar korsan fontuyla. ≥30px Lilita yazılar eskisi gibi (V61'den beri böyle);
+// küçük Lilita yazılar %6 küçültülür (New Rocker büyük harfte ~%10 geniş: kutulara sığsın; 24→30px arası yumuşak geçiş);
+// sans-serif/serif/system-ui yazılarda kalınlık atılır (New Rocker tek kalınlık, sahte kalın bulanık durur).
+// Emoji font yığınlarına dokunulmaz; eski aileler yedek olarak sonda kalır (★ ♥ → gibi işaretler için).
+{const D=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'font'),C=new Map(),RX=/(\d+(?:\.\d+)?)px\s*(["']?)Lilita One\2/,
+ RA=/^\s*((?:(?:italic|oblique|normal|bold|bolder|lighter|[1-9]00)\s+)*)(\d+(?:\.\d+)?)px(?:\/[\d.]+)?\s+(.+)$/i,
+ pf=v=>{const m=RA.exec(v);if(!m||/emoji|New Rocker/i.test(m[3]))return v;const lil=/Lilita One/i.test(m[3]),px=+m[2];
+  const fam=m[3].replace(/(["']?)Lilita One\1\s*,?\s*/i,'').trim();
+  return `${/italic|oblique/i.test(m[1])?'italic ':''}${lil?Math.round(px*(px<=24?94:94+(px-24)))/100:px}px "New Rocker","Lilita One"${fam?','+fam:''}`;};
  if(D&&D.set)Object.defineProperty(CanvasRenderingContext2D.prototype,'font',{configurable:true,enumerable:D.enumerable,get(){return D.get.call(this);},
-  set(v){let o=C.get(v);if(o===undefined){o=v;const m=typeof v==='string'&&RX.exec(v);if(m&&+m[1]>=30)o=v.replace(RX,(a,px)=>`${px}px "New Rocker","Lilita One"`);if(C.size>1500)C.clear();C.set(v,o);}D.set.call(this,o);}});}
+  set(v){let o=C.get(v);if(o===undefined){o=v;const m=typeof v==='string'&&RX.exec(v);if(m&&+m[1]>=30)o=v.replace(RX,(a,px)=>`${px}px "New Rocker","Lilita One"`);else if(typeof v==='string')o=pf(v);if(C.size>1500)C.clear();C.set(v,o);}D.set.call(this,o);}});}
 try{document.fonts.load('40px "New Rocker"');document.fonts.load('40px "New Rocker"','İĞŞ');}catch(e){}
 // =====================================================================
 //  TELEFON (dikey) ÜST ÇUBUĞU: "Kaptan menüsü"
