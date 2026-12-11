@@ -476,7 +476,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 
 <script>
 // Hata raporu: oyun kodundan bağımsız, en başta kurulur ki açılış hataları da yakalansın. Kimlik gönderilmez; Ayarlar'dan kapatılır.
-(function(){var T=window.__tel={v:147,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
+(function(){var T=window.__tel={v:148,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
   off:location.protocol==='file:'||!!navigator.webdriver||/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)};
  function opt(){if(T.opt!==undefined)return T.opt;try{var s=JSON.parse(localStorage.getItem('demirat_save_v1')||'null');return !(s&&s.cfg&&s.cfg.tel===false);}catch(e){return true;}}
  T.err=function(m,s){try{if(T.off||T.dead||!opt())return;m=String(m||'').replace(/^Uncaught /,'').slice(0,300);if(!m||/ResizeObserver loop/.test(m))return;var k=m.slice(0,80);if(T.seen[k]||T.sn>=40)return;T.seen[k]=1;T.sn++;
@@ -14106,11 +14106,11 @@ function smpBoot(){
       const b=atob(d[1]),u=new Uint8Array(b.length);for(let j=0;j<b.length;j++)u[j]=b.charCodeAt(j);
       const p=AU.ctx.decodeAudioData(u.buffer,buf=>{
         try{
-          // mp3 başındaki sessizliği atla; kısa vurmalı seslerde asıl vuruşun 5 ms öncesinden başla
+          // mp3 başındaki sessizliği atla; kısa vurmalı seslerde asıl vuruşun 1,5 ms öncesinden başla (anında tepki)
           const x=buf.getChannelData(0),n=x.length;let pk=0;for(let j=0;j<n;j+=2){const v=Math.abs(x[j]);if(v>pk)pk=v;}
           let o=0;const th=pk*.02;while(o<n&&Math.abs(x[o])<th)o++;
-          if(d[2]){let t=o;const t2=pk*.15;while(t<n&&Math.abs(x[t])<t2)t++;o=Math.max(o,t-Math.round(buf.sampleRate*.005));}
-          if(pk>0&&o<n)SMP.buf[k]={b:buf,o:Math.max(0,o/buf.sampleRate-.001),g:d[0],v:d[3]||0,m:d[4]||4,live:[]};
+          if(d[2]){let t=o;const t2=pk*.15;while(t<n&&Math.abs(x[t])<t2)t++;o=Math.max(o,t-Math.round(buf.sampleRate*.0015));}
+          if(pk>0&&o<n)SMP.buf[k]={b:buf,o:Math.max(0,o/buf.sampleRate-(d[2]?0:.001)),g:d[0],v:d[3]||0,m:d[4]||4,q:d[2]?1:0,live:[]};
         }catch(e){}
         go();
       },go);
@@ -14127,7 +14127,7 @@ function smpGo(k,rate,dly,skip){
   const src=c.createBufferSource(),g=c.createGain();
   rate=rate||1;if(s.v)rate*=1+(Math.random()-.5)*s.v;
   src.buffer=s.b;src.playbackRate.value=rate;
-  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(s.g,t0+(skip?.03:.003));
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(s.g,t0+(skip?.03:s.q?.0015:.003));
   src.connect(g);g.connect(AU.sfx);src.start(t0,o);
   L.push({s:src,g:g,e:t0+(s.b.duration-o)/rate});
   return true;
@@ -14206,6 +14206,48 @@ function musTick(){
  const _cm=ccMusic;ccMusic=function(T){
    if(!MUS_DATA.vals||MUS.st.vals===3||!MUS_DATA.ana||!AU.ctx||!AU.ctx.decodeAudioData||save.muted)return _cm.apply(this,arguments);
    musLoad('vals');const t=AU.ctx.currentTime;MUS.vq={t0:t+CC_IN-.2,t1:t+T-CC_OUT,C:GSK.cc,s:null,g:null};};}
+
+// =====================================================================
+//  ANINDA TIKLAMA SESİ (V148): tıklama sesi düğmeye BASILDIĞI anda çalar.
+//  Eskiden 'click' olayında, yani parmak/fare bırakılınca çalıyordu (~100-200 ms geç).
+//  Yalnızca işleyicisi sfx('click') çağıran düğmelerde öne alınır; başka ses çıkaran
+//  düğmelerin (satın al, sandık…) sesi değişmez. Hangi düğmenin tıklama sesi çıkardığı:
+//   a) işleyicinin kaynağında sfx('click') varsa ya da tıklama sesiyle başlayan bir işlevi çağırıyorsa (ön bilgi),
+//   b) bir kere tıklanınca öğrenilir (aynı işleyiciyi paylaşan bütün düğmeler için).
+//  Dokunmatikte kaydırılabilir listenin içindeki düğmeler eskisi gibi bırakınca çalar (basış kaydırma olabilir).
+// =====================================================================
+const CKP={on:false,up:0,cur:null,pos:new Set(),fn:null,memo:new Map()};
+{const RXC=/sfx\(\s*['"]click['"]\s*\)/,src=f=>{try{return Function.prototype.toString.call(f);}catch(e){return '';}};
+ // gövdesinin en üst düzeyinde sfx('click') çağıran adlı işlevler (openCfg, asOpen, pickCap…): sarmalayıcılar
+ // kaynağı gizlediği için betik metninden bulunur. İç içe tanımlanan işleyicilerdeki çağrılar sayılmaz.
+ const names=()=>{if(CKP.fn)return CKP.fn;const S=CKP.fn=new Set();try{const rx=/function\s+([A-Za-z_$][\w$]*)\s*\([^)\n]{0,120}\)\s*\{/g,rc=/^sfx\(\s*['"]click['"]\s*\)/;
+   for(const sc of document.scripts){const t=sc.textContent;if(!t||t.length<1e5)continue;let m;
+    while((m=rx.exec(t))){let i=rx.lastIndex,d=1;const end=Math.min(t.length,i+6000);
+     for(;i<end&&d>0;i++){const c=t.charCodeAt(i);
+      if(c===123)d++;else if(c===125)d--;
+      else if(c===39||c===34||c===96){let j=i+1;for(;j<end;j++){const k=t.charCodeAt(j);if(k===92){j++;continue;}if(k===c||(k===10&&c!==96))break;}i=j;}
+      else if(c===115&&d===1&&t.charCodeAt(i+1)===102&&rc.test(t.substr(i,16))){S.add(m[1]);break;}}}}}catch(e){}return S;};
+ setTimeout(names,2500);
+ const prior=f=>{let r=CKP.memo.get(f);if(r!==undefined)return r;const s=src(f);r=RXC.test(s);
+   if(!r){const N=names(),rx=/\b([A-Za-z_$][\w$]*)\s*\(/g;let m;while((m=rx.exec(s)))if(N.has(m[1])){r=true;break;}}CKP.memo.set(f,r);return r;};
+ const hot=t=>{for(let e=t,i=0;e&&e.nodeType===1&&e!==document.body&&i<5;e=e.parentElement,i++){const T=e.tagName;
+     if(T==='INPUT'||T==='TEXTAREA'||T==='SELECT')return null;   // (tuval: kartların içindeki küçük resimler de tuval; yukarı çıkmaya devam)
+     if(T==='BUTTON')return e.disabled?null:e;
+     if(typeof e.onclick==='function'&&getComputedStyle(e).cursor==='pointer')return e;}return null;};
+ const sig=e=>typeof e.onclick==='function'?src(e.onclick):e.tagName+'#'+e.id+'.'+(typeof e.className==='string'?e.className:'');
+ const scr=e=>{for(;e&&e!==document.body;e=e.parentElement){const c=getComputedStyle(e);if((/(auto|scroll)/.test(c.overflowY)&&e.scrollHeight>e.clientHeight+2)||(/(auto|scroll)/.test(c.overflowX)&&e.scrollWidth>e.clientWidth+2))return true;}return false;};
+ const mark=e=>{CKP.cur=e;setTimeout(()=>{if(CKP.cur===e)CKP.cur=null;},0);};
+ addEventListener('pointerdown',e=>{try{CKP.on=false;CKP.up=0;if(e.button>0||e.isPrimary===false)return;const el=hot(e.target);if(!el)return;mark(el);
+   if(save.muted||!AU.ctx||AU.ctx.state!=='running')return;
+   if(!(CKP.pos.has(sig(el))||(typeof el.onclick==='function'&&prior(el.onclick))))return;
+   if(e.pointerType!=='mouse'&&scr(el))return;
+   sfx('click');CKP.on=true;}catch(x){}},true);
+ const up=()=>{if(CKP.on)CKP.up=performance.now();};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
+ addEventListener('click',e=>{try{const el=hot(e.target);if(el)mark(el);}catch(x){}},true);
+ const _s=sfx;sfx=function(n,a){if(n==='click'){
+     if(CKP.cur){try{CKP.pos.add(sig(CKP.cur));}catch(x){}}                       // öğren: bu düğme tıklama sesi çıkarıyor
+     if(CKP.on&&(!CKP.up||performance.now()-CKP.up<180))return;}                  // basışta çaldı: bırakıştaki tekrarını yut
+   return _s.apply(this,arguments);};}
 
 function bootGame(){loadSave();try{saveSane();}catch(e){}let __offSeen=save.ext&&save.ext.seen;try{const ls=+localStorage.getItem('demirat_seen');if(ls&&(!(__offSeen>0)||ls>__offSeen))__offSeen=ls;}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});

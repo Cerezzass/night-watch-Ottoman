@@ -14,6 +14,7 @@ const T={
   otosatis:{f:'otosatis.js',ad:'Otomatik satış (6 ekran)'},
   ayarlar:{f:'ayarlar.js',ad:'Ayarlar ekranı (5 ekran, TR/EN)'},
   ses:{f:'ses.js',ad:'Kayıtlı ses katmanı'},
+  tiklama:{f:'tiklama.js',ad:'Tıklama sesi basışta (fare + dokunma)'},
   maymun:{f:'maymun.js',ad:'Rastgele tıklama (500 adım)'},
   tarama:{f:'tarama.js',ad:'Otomatik maç taraması (tüm kaptanlar, THE END kuleleri, leveller)',uzun:true},
   sunucu:{f:path.join(SRV,'test','test.mjs'),ad:'Sunucu (eşleştirme, düello, filo, boss, istatistik)',online:true,arg:[SUNUCU]},

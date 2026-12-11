@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as T:
         if kisa:
             t=i
             while t<z and abs(d[t])<pk*.15:t+=1
-            i=max(i,t-int(SR*.005))
+            i=max(i,t-int(SR*.0015))
         d=d[i:z+1];n=len(d);wn=int(SR*.06);best=acc=0.0
         for j in range(n):
             acc+=d[j]*d[j]
