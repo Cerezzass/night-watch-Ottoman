@@ -2,6 +2,7 @@
 // Önce yerel sunucu açık olmalı: cd ../server && npm run dev   (ya da: node calistir.js online)
 const {chromium}=require('playwright');const fs=require('fs');
 const {GAME,SUNUCU:LOCAL}=require('./lib');
+const SURUM=+(/__tel=\{v:(\d+)/.exec(require('fs').readFileSync(GAME,'utf8'))||[])[1];   // sürüm numarası oyundan okunur
 let fails=0;const ok=(c,m)=>{console.log((c?'  ✔ ':'  ✘ ')+m);if(!c)fails++;};
 (async()=>{const b=await chromium.launch();
 async function mk(opts={}){const ctx=await b.newContext({viewport:{width:1280,height:720}});const sent={t:[],e:[],other:[]},errs=[];
@@ -19,7 +20,7 @@ console.log('1) İlk kurulum');
 let A=await mk();await A.p.goto('http://game.test/oyna/');await A.p.waitForTimeout(5500);
 let k=keys(A.sent);console.log('   ',JSON.stringify(k));
 ok(await A.p.evaluate(()=>window.__tel.off===false),'gerçek adreste açık');
-ok(k.boot===1&&k['ver:133']===1&&k['dev:d']===1&&k['plat:web']===1&&(k['q:high']||k['q:low'])===1,'açılış sayaçları');
+ok(k.boot===1&&k['ver:'+SURUM]===1&&k['dev:d']===1&&k['plat:web']===1&&(k['q:high']||k['q:low'])===1,'açılış sayaçları');
 ok(k.day===1&&k['lvl:01']===1&&k.new===1&&k['D'+day+'/coh']===1,'gün + yeni oyuncu + kohort');
 ok(A.sent.t.every(x=>/^text\/plain/.test(x.ct)),'düz metin (ön istek yok)');
 ok(A.sent.t.every(x=>!/id|uid|name|token/i.test(Object.keys(JSON.parse(x.body)).join())),'gövdede kimlik alanı yok: '+Object.keys(JSON.parse(A.sent.t[0].body)).join());
@@ -54,7 +55,7 @@ await A.p.evaluate(()=>{setTimeout(()=>{throw new Error('test boom 42');},0);set
 await A.p.waitForTimeout(900);await A.p.evaluate(()=>telFlush());await A.p.waitForTimeout(500);
 const E=A.sent.e.map(x=>JSON.parse(x.body));console.log('   ',JSON.stringify(E.map(x=>({m:x.m,cx:x.cx,s:(x.s||'').slice(0,60)}))));
 ok(E.length===2&&E.some(x=>/test boom 42/.test(x.m))&&E.some(x=>/^Promise: rej boom/.test(x.m)),'hata + reddedilen söz gönderildi, tekrar gönderilmedi');
-ok(E.every(x=>x.v===133&&/menu|lobby|play/.test(x.cx)&&/\d+x\d+/.test(x.cx)),'bağlam bilgisi var');
+ok(E.every(x=>x.v===SURUM&&/menu|lobby|play/.test(x.cx)&&/\d+x\d+/.test(x.cx)),'bağlam bilgisi var');
 k=keys(A.sent);ok(k['err:ext']===1&&k['err:net']===1,'dış/ağ hataları yalnızca sayıldı');
 await A.p.evaluate(()=>{for(let i=0;i<12;i++)setTimeout(()=>{throw new Error('farkli hata '+String.fromCharCode(97+i));},i*5);});await A.p.waitForTimeout(700);
 ok(A.sent.e.length===6,'oturum başına en fazla 6 hata raporu ('+A.sent.e.length+')');
