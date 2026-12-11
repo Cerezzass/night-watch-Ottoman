@@ -476,7 +476,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 
 <script>
 // Hata raporu: oyun kodundan bağımsız, en başta kurulur ki açılış hataları da yakalansın. Kimlik gönderilmez; Ayarlar'dan kapatılır.
-(function(){var T=window.__tel={v:150,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
+(function(){var T=window.__tel={v:151,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
   off:location.protocol==='file:'||!!navigator.webdriver||/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)};
  function opt(){if(T.opt!==undefined)return T.opt;try{var s=JSON.parse(localStorage.getItem('demirat_save_v1')||'null');return !(s&&s.cfg&&s.cfg.tel===false);}catch(e){return true;}}
  T.err=function(m,s){try{if(T.off||T.dead||!opt())return;m=String(m||'').replace(/^Uncaught /,'').slice(0,300);if(!m||/ResizeObserver loop/.test(m))return;var k=m.slice(0,80);if(T.seen[k]||T.sn>=40)return;T.seen[k]=1;T.sn++;
@@ -14299,6 +14299,47 @@ const CKP={on:false,up:0,cur:null,pos:new Set(),fn:null,memo:new Map()};
 {const _cs=capSay;capSay=function(txt,dur,force){if(G.mode==='play'){const w=(G.wave||0)+'|'+(G.level||0)+'|'+(G.endless?1:0);if(CPX.sayW!==w){CPX.sayW=w;CPX.sayN=0;}if(CPX.sayN>=2)return;const b=CPX.say;const r=_cs.apply(this,arguments);if(CPX.say&&CPX.say!==b)CPX.sayN++;return r;}return _cs.apply(this,arguments);};}
 {const _cr=capReset;capReset=function(){CPX.sayW=null;CPX.sayN=0;return _cr.apply(this,arguments);};}
 {const _da=drawAlly;const CREW_K=.85;drawAlly=function(c,a){if(G.placing&&G.mode==='play')return;if(!a)return _da.apply(this,arguments);c.save();try{c.translate(a.x,a.y);c.scale(CREW_K,CREW_K);c.translate(-a.x,-a.y);return _da.apply(this,arguments);}finally{c.restore();}};}
+// =====================================================================
+//  V151: KAPTAN GÖRÜNÜŞLERİ: yüz ayrıntıları (burun, kaş, yanak, gölge),
+//  ceket ayrıntıları (yaka, apolet püskülü, çizme kıvrımı), kadın kaptanlarda
+//  saç/kirpik/küpe, Kraliçe Esmeralda'ya saç, zümrütlü taç ve saray elbisesi
+// =====================================================================
+{for(const C of CAPS){if(C.id==='esmeralda'){C.look.fem=1;C.look.gown=1;C.look.hair='#3a1a0c';C.look.hair2='#6b3418';}if(C.id==='topcu'){C.look.fem=1;C.look.hair2='#ff8a4a';}if(C.id==='cadi'){C.look.fem=1;C.look.hair2='#d6f6ff';}}
+ const dark=(c,pts,a)=>{c.fillStyle=`rgba(0,0,0,${a})`;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill();};
+ const _lb=capLookBack;capLookBack=function(c,L,t,a){_lb.apply(this,arguments);
+  if(L.gown&&L.hair){const sw=Math.sin(t*2.4)*1.6;c.fillStyle=L.hair;c.beginPath();c.moveTo(-6,-55);c.bezierCurveTo(-18,-50,-13,-38,-18+sw,-27);c.quadraticCurveTo(-19+sw,-20,-14+sw,-16);c.quadraticCurveTo(-9+sw*.5,-18,-8,-26);c.quadraticCurveTo(-3,-40,3,-52);c.closePath();c.fill();
+   c.strokeStyle=L.hair2;c.lineWidth=1;c.beginPath();c.moveTo(-9,-50);c.bezierCurveTo(-15,-42,-11,-34,-15+sw,-24);c.stroke();c.beginPath();c.moveTo(-5,-48);c.bezierCurveTo(-10,-40,-8,-32,-11+sw*.6,-22);c.stroke();}};
+ const _lf=capLookFront;capLookFront=function(c,L,t){_lf.apply(this,arguments);const plain=!(L.voidC||L.cyber||L.edw);
+  dark(c,[[-10,-38],[-5.5,-38],[-6.5,-12],[-13,-12]],.13);
+  if(plain&&!L.gown){c.fillStyle=L.trim;c.beginPath();c.moveTo(-5,-38.4);c.lineTo(-.4,-38.4);c.lineTo(-1.6,-34.6);c.closePath();c.fill();c.beginPath();c.moveTo(.4,-38.4);c.lineTo(5,-38.4);c.lineTo(1.6,-34.6);c.closePath();c.fill();
+   c.fillStyle='#4a2f1c';rr(c,-8.2,-4.6,6.4,1.9,.9);c.fill();rr(c,1.8,-4.6,6.4,1.9,.9);c.fill();}
+  if(plain&&!L.gown){c.strokeStyle=L.btn||'#ffd84d';c.lineWidth=.7;c.lineCap='butt';for(const x of [-11,-9.4,-7.8,-6.2,6.2,7.8,9.4,11])line(c,x,-36.1,x,-34.7);c.lineCap='round';}
+  if(L.gown){const sw=Math.sin(t*2.4)*1.2;
+   c.fillStyle=L.coat;c.beginPath();c.moveTo(-12.5,-18.5);c.lineTo(12.5,-18.5);c.quadraticCurveTo(15,-9,16+sw*.5,-.8);c.lineTo(-17+sw,-.8);c.quadraticCurveTo(-15,-9,-12.5,-18.5);c.closePath();c.fill();
+   c.strokeStyle='rgba(0,0,0,.22)';c.lineWidth=1.2;for(const [x0,x1] of [[-7,-10],[-1,-2],[5,7]]){c.beginPath();c.moveTo(x0,-18);c.quadraticCurveTo(x0,-9,x1+sw*.5,-2);c.stroke();}
+   dark(c,[[-12.5,-18.5],[-6,-18.5],[-9+sw,-.8],[-17+sw,-.8]],.14);
+   c.strokeStyle=L.trim;c.lineWidth=1.7;c.beginPath();c.moveTo(-16.6+sw,-1.6);c.lineTo(15.8+sw*.5,-1.6);c.stroke();c.fillStyle='#fff6c0';for(let i=0;i<6;i++)circle(c,-13+i*5.4+sw*(1-i/6),-1.6,.55);
+   // korse şeridi + dekolte + zümrüt kolye
+   c.fillStyle=L.trim;c.fillRect(-2.6,-38,5.2,16);c.strokeStyle='rgba(90,40,0,.55)';c.lineWidth=.6;for(let i=0;i<4;i++){line(c,-1.8,-33+i*3,1.8,-31.6+i*3);line(c,1.8,-33+i*3,-1.8,-31.6+i*3);}
+   c.fillStyle=L.skin;c.beginPath();c.moveTo(-5,-38.6);c.lineTo(5,-38.6);c.lineTo(0,-34.4);c.closePath();c.fill();
+   c.strokeStyle='#ffd84d';c.lineWidth=.9;c.beginPath();c.moveTo(-4.4,-38.4);c.quadraticCurveTo(0,-34.6,4.4,-38.4);c.stroke();c.fillStyle='#2ecc71';c.beginPath();c.moveTo(0,-36.6);c.lineTo(1.5,-35);c.lineTo(0,-33);c.lineTo(-1.5,-35);c.closePath();c.fill();c.fillStyle='rgba(255,255,255,.7)';circle(c,-.4,-35.5,.4);}};
+ const _ch=capHead;capHead=function(c,L,t,mode){const plain=!(L.voidC||L.cyber),sw=Math.sin(t*2.4)*.8;
+  if(plain){
+   c.save();c.beginPath();c.rect(-9,L.nohat?-9:-4.4,18,14);c.clip();c.beginPath();c.arc(0,0,8,0,TAU);c.clip();c.fillStyle='rgba(0,0,0,.07)';circle(c,-10.5,3,9);c.restore();
+   if(!L.tentB){c.fillStyle=L.skin;circle(c,8,.7,1.45);}
+   if(!L.ghostC&&!L.tentB){c.fillStyle=L.fem?'rgba(255,80,110,.3)':'rgba(255,90,70,.2)';circle(c,3,2.6,2);}
+   if(!L.patch&&!L.mono&&mode!=='panic'&&!L.tentB){c.strokeStyle=L.fem?(L.hair||'#3a2412'):(L.beard||'#3a2412');c.lineWidth=L.fem?.9:1.2;c.beginPath();if(L.fem){c.moveTo(2,-4.6);c.quadraticCurveTo(4.4,-6.2,6.6,-4.6);}else{c.moveTo(2,-5);c.lineTo(6.4,-4.3);}c.stroke();}}
+  if(L.fem){
+   if(L.gown&&L.hair){c.fillStyle=L.hair;c.beginPath();c.arc(0,-.6,9.3,-.62,Math.PI*.78,true);c.quadraticCurveTo(-3.2,4,-2.6,-.6);c.quadraticCurveTo(-1.2,-5,3,-5.6);c.quadraticCurveTo(5.6,-6,7.6,-6);c.closePath();c.fill();
+    c.strokeStyle=L.hair2;c.lineWidth=1;c.beginPath();c.arc(0,-.6,7,-2.5,-1.15);c.stroke();c.beginPath();c.arc(.5,-.6,5,-2.9,-2.2);c.stroke();}
+   if(L.hair){c.strokeStyle=L.hair;c.lineWidth=3.2;c.lineCap='round';c.beginPath();c.moveTo(-3.6,-2.5);c.quadraticCurveTo(-1.4,4.5,-4.6+sw,11.5);c.stroke();c.strokeStyle=L.hair2||L.hair;c.lineWidth=.9;c.beginPath();c.moveTo(-3,-1);c.quadraticCurveTo(-1.2,5,-4+sw,10.5);c.stroke();}
+   c.strokeStyle='#ffd84d';c.lineWidth=.8;c.beginPath();c.arc(-1.6,5.4,1.25,0,TAU);c.stroke();
+   if(!(mode==='laugh'||mode==='dance'||mode==='flinch'||mode==='yawn'||mode==='drink')){c.strokeStyle='#111';c.lineWidth=.6;line(c,5.1,-2.9,6.3,-3.7);line(c,4.2,-3.3,4.6,-4.3);}
+   if(!L.qcrown){c.fillStyle='#c1121f';c.fillRect(4.4,3.3,2.8,1.1);}}
+  _ch.apply(this,arguments);
+  if(L.gown&&L.qcrown){c.fillStyle='#2ecc71';c.beginPath();c.moveTo(0,-10);c.lineTo(1.6,-8);c.lineTo(0,-6.2);c.lineTo(-1.6,-8);c.closePath();c.fill();c.fillStyle='rgba(255,255,255,.75)';circle(c,-.4,-8.5,.45);}};}
+// Sınırlı Süre: 11 Aralık 2026 15:00 UTC'den itibaren 1 günlük ek açılış
+{const GA_X={f:Date.UTC(2026,11,11,15,0,0),t:Date.UTC(2026,11,12,17,0,0)};const _gw=gaWin;gaWin=function(){const n=Date.now();if(n>=GA_X.f&&n<GA_X.t){GA.from=GA_X.f;GA.to=GA_X.t;return;}return _gw.apply(this,arguments);};gaWin();}
 function bootGame(){loadSave();try{saveSane();}catch(e){}let __offSeen=save.ext&&save.ext.seen;try{const ls=+localStorage.getItem('demirat_seen');if(ls&&(!(__offSeen>0)||ls>__offSeen))__offSeen=ls;}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});
 requestAnimationFrame(loop);if(CG.ok)try{CG.sdk.game.loadingStop();}catch(e){}try{if(save.ext){if(typeof __offSeen==='number')save.ext.seen=__offSeen;if(save.ext.offPend)setTimeout(offShow,900);else offCheck();}}catch(e){}}
