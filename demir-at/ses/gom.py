@@ -34,10 +34,10 @@ with tempfile.TemporaryDirectory() as T:
     for k,a in AYAR.items():
         src=os.path.join(A.kaynak,k+'.mp3')
         if not os.path.exists(src):eksik.append(k);continue
-        w=os.path.join(T,'a.wav');o=os.path.join(T,'a.mp3');p0=tepe_db(src)
-        ff('-i',src,'-ac','1','-ar',str(SR),'-af',f'volume={-1.0-p0:.2f}dB,silenceremove=start_periods=1:start_threshold=-36dB:start_silence=0.004,areverse,silenceremove=start_periods=1:start_threshold=-44dB:start_silence=0.02,areverse',w)
+        w=os.path.join(T,'a.wav');o=os.path.join(T,'a.mp3');p0=tepe_db(src);bas=['-ss',str(a['bas'])] if a.get('bas') else []
+        ff(*bas,'-i',src,'-ac','1','-ar',str(SR),'-af',f'volume={-1.0-p0:.2f}dB,silenceremove=start_periods=1:start_threshold=-36dB:start_silence=0.004,areverse,silenceremove=start_periods=1:start_threshold=-44dB:start_silence=0.02,areverse',w)
         d1=sure(w)
-        if d1<.03:ff('-i',src,'-ac','1','-ar',str(SR),'-af',f'volume={-1.0-p0:.2f}dB',w);d1=sure(w)
+        if d1<.03:ff(*bas,'-i',src,'-ac','1','-ar',str(SR),'-af',f'volume={-1.0-p0:.2f}dB',w);d1=sure(w)
         d2=min(d1,a['kap']) if a.get('kap') else d1
         fo=min(.06,d2*.3);mv=tepe_db(w,d2)
         ff('-i',w,'-t',str(d2),'-af',f'volume={-1.0-mv:.2f}dB,afade=t=in:d=0.002,afade=t=out:st={max(0,d2-fo):.3f}:d={fo:.3f}','-c:a','libmp3lame','-b:a','64k','-ac','1',o)
@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as T:
         while i<len(d) and abs(d[i])<pk*.02:i+=1
         z=len(d)-1
         while z>i and abs(d[z])<pk*.006:z-=1
-        kisa=(z-i)/SR<1.0
+        kisa=(z-i)/SR<1.0 or bool(a.get('sik'))
         if kisa:
             t=i
             while t<z and abs(d[t])<pk*.15:t+=1

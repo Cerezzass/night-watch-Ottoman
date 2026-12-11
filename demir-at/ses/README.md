@@ -15,6 +15,8 @@ Oyunun sesleri iki katmanlı:
    - `kap` – en fazla süre (sn). Çok sık çalan kısa seslerde kullan.
    - `oyna` – her çalışta rastgele perde oynaması (0,08 = ±%4). Arka arkaya çalan atış/vuruş seslerinde.
    - `ses` – aynı anda en çok kaç kopya çalabilir (varsayılan 4). Aşılırsa en eskisi kısılır.
+   - `bas` – kaynağın başından atlanacak süre (sn); kayıt bir ön hazırlıkla başlıyorsa asıl vuruşa atlamak için.
+   - `sik` – uzun seste de asıl vuruşun 5 ms öncesinden başla (anında duyulması gereken patlamalar).
    - `kat` – kazanca ek çarpan (bir ses fazla kısık/yüksek kaldıysa).
 3. `python3 ses/gom.py` çalıştır (ffmpeg gerekir). Sessizliği kırpar, yüksekliği eşitler, mono 64 kbps'e
    çevirir ve tabloyu `index.html` içindeki `/*SMP-BEGIN*/ … /*SMP-END*/` arasına yazar.
