@@ -476,7 +476,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 
 <script>
 // Hata raporu: oyun kodundan bağımsız, en başta kurulur ki açılış hataları da yakalansın. Kimlik gönderilmez; Ayarlar'dan kapatılır.
-(function(){var T=window.__tel={v:141,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
+(function(){var T=window.__tel={v:142,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
   off:location.protocol==='file:'||!!navigator.webdriver||/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)};
  function opt(){if(T.opt!==undefined)return T.opt;try{var s=JSON.parse(localStorage.getItem('demirat_save_v1')||'null');return !(s&&s.cfg&&s.cfg.tel===false);}catch(e){return true;}}
  T.err=function(m,s){try{if(T.off||T.dead||!opt())return;m=String(m||'').replace(/^Uncaught /,'').slice(0,300);if(!m||/ResizeObserver loop/.test(m))return;var k=m.slice(0,80);if(T.seen[k]||T.sn>=40)return;T.seen[k]=1;T.sn++;
@@ -2505,7 +2505,7 @@ function updCrab(b,dt){
   else{b.shellCd-=dt;if(b.shellCd<=0){b.shellCd=rand(9,11);b.shell=3;sfx('shell');G.shake=Math.max(G.shake,6);floatText(b.x,b.by-250,'KABUK KAPANDI! -%80 hasar','#c9d3de',24,true);}}
   b.atkCd-=dt;if(!b.atk&&b.atkCd<=0){b.atk={t:0,x:pick(SLOT_X)+rand(-30,30),hit:false};b.atkCd=rand(3.8,4.8);}
   slamUpdate(b,dt,12,'#ff6b4a');
-  b.atk2-=dt;if(b.atk2<=0){b.atk2=rand(3.2,3.8);const x0=b.x-70,y0=b.by-150;sfx('pop');
+  b.atk2-=dt;if(b.atk2<=0){b.atk2=rand(3.2,3.8);const x0=b.x-70,y0=b.by-150;sfx('sling');
     for(let k=0;k<3;k++)G.eprojs.push({x0,y0,x1:pick(SLOT_X)+rand(-50,50),y1:DECK_Y-10,x:x0,y:y0,t:-k*.12,T:1.1,h:150+k*20,dmg:bossDmg(2),col:'#9fe8ff',k:'bubble'});}
   b.spawnCd-=dt;if(b.spawnCd<=0){b.spawnCd=6;for(let k=0;k<2;k++){spawnSwim(1,b.x-150-k*30);splash(b.x-150-k*30,SEA_Y,8);}}}
 function tungJump(b,x1,next,slot){b.st='jump';b.j={t:0,T:next==='bonk'?.6:.65,x0:b.x,y0:b.y,x1,y1:DECK_Y,h:next==='bonk'?170:120,next,slot};b.face=x1<b.x?-1:1;b.squash=.7;}
@@ -7613,7 +7613,7 @@ function nearestHull(e){return e.side<0?climbX(-1,SEA_Y):climbX(1,SEA_Y);}
   const lsw=G._lsW;if(split)G._lsW=G.wave;const r=_ke.apply(this,arguments);if(split)G._lsW=lsw;
   if(split){for(const k of [-1,1]){const s2=st==='deck'||st==='climb'?st:'swim',yy=s2==='swim'?SEA_Y+6:y,ch=mkEnemy('balcik',side,x+k*14,yy,s2);ch.gen=gen;ch.maxHp=ch.hp=mh*(gen===1?.4:.45);
       ch.d=Object.assign({},EN.balcik,{gold:gen===1?.45:.25,size:EN.balcik.size*(gen===1?.78:.6)});ch.s=ch.d.size*1.25;ch.rad=16*ch.d.size;ch.deckX=x+k*26;ch.hop=.8;if(s2==='climb')ch.x=climbX(side,yy);G.enemies.push(ch);}
-    P({type:'ring',x,y:(st==='deck'||st==='climb'?y+G.bob:SEA_Y)-10,size:50,r0:6,lw:3,color:'#7cf35a',life:.35});for(let i=0;i<10;i++)P({type:'drop',x,y:(st==='deck'||st==='climb'?y+G.bob:SEA_Y)-14,vx:rand(-120,120),vy:-rand(80,220),g:700,size:rand(2,4),color:pick(['#7cf35a','#3fbf52','#b8ff9a']),life:.7});sfx('pop');}
+    P({type:'ring',x,y:(st==='deck'||st==='climb'?y+G.bob:SEA_Y)-10,size:50,r0:6,lw:3,color:'#7cf35a',life:.35});for(let i=0;i<10;i++)P({type:'drop',x,y:(st==='deck'||st==='climb'?y+G.bob:SEA_Y)-14,vx:rand(-120,120),vy:-rand(80,220),g:700,size:rand(2,4),color:pick(['#7cf35a','#3fbf52','#b8ff9a']),life:.7});sfx('acid');}
   return r;};}
 // ---- çizimler ----
 function drawSlime(c,e,x,y,o){const s=e.s||1.4,w=1+.08*Math.sin(e.t*6),fl=e.flash>0,sw=e.state==='swim';c.save();c.translate(x,y);if(o&&o.rot!==undefined)c.rotate(o.rot);c.scale(s*w,s/w);
@@ -14105,25 +14105,92 @@ function smpBoot(){
   };
   next();
 }
-function smpPlay(n,a){
-  let k=n,rate=1;
-  if(n==='reveal'){a=a||0;if(a>=6)return false;k=a>=4?'reveal_hi':a>=2?'reveal_mid':'reveal_lo';}
-  else if(n==='tick')rate=Math.min(1.6,Math.max(.6,(1500+(a||0))/1500));
+function smpGo(k,rate,dly,skip){
   const s=SMP.buf[k];if(!s)return false;
-  const c=AU.ctx,t=c.currentTime,L=s.live;
+  const c=AU.ctx,t=c.currentTime,L=s.live,t0=t+(dly||0),o=s.o+(skip||0);
   while(L.length&&L[0].e<=t)L.shift();
   if(L.length>=s.m){const o=L.shift();try{o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+.04);o.s.stop(t+.05);}catch(e){}}
   const src=c.createBufferSource(),g=c.createGain();
-  if(s.v)rate*=1+(Math.random()-.5)*s.v;
+  rate=rate||1;if(s.v)rate*=1+(Math.random()-.5)*s.v;
   src.buffer=s.b;src.playbackRate.value=rate;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(s.g,t+.003);
-  src.connect(g);g.connect(AU.sfx);src.start(t,s.o);
-  L.push({s:src,g:g,e:t+(s.b.duration-s.o)/rate});
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(s.g,t0+(skip?.03:.003));
+  src.connect(g);g.connect(AU.sfx);src.start(t0,o);
+  L.push({s:src,g:g,e:t0+(s.b.duration-o)/rate});
   return true;
 }
-{const ns={};Object.keys(SMP_DATA).forEach(k=>{ns[k.indexOf('reveal_')===0?'reveal':k]=1;});
+function smpPlay(n,a){
+  let k=n,rate=1,dly=0,skip=0;
+  if(n==='reveal'){a=a||0;k=a>=6?'reveal_end':a>=4?'reveal_hi':a>=2?'reveal_mid':'reveal_lo';}
+  else if(n==='tick')rate=Math.min(1.6,Math.max(.6,(1500+(a||0))/1500));
+  else if(n==='choir'){if(a===5&&SMP.buf.choir_dark)k='choir_dark';}
+  else if(n==='augPick')rate=[1,1.12,1.26][a||0]||1;
+  else if(n==='tung3'){if(!SMP.buf.tung)return false;smpGo('tung',1,0);smpGo('tung',1,.26);smpGo('tung',.84,.52);return true;}
+  else if(n==='riser'){const s=SMP.buf.riser;if(!s)return false;const d=a||1,len=s.b.duration-s.o;if(d<len)skip=len-d;else dly=d-len;}   // doruk noktası istenen süreye denk gelsin
+  if(!smpGo(k,rate,dly,skip))return false;
+  if(n==='augPick'&&a===2)setTimeout(()=>sfx('riser',.6),0);
+  return true;
+}
+{const ns={};Object.keys(SMP_DATA).forEach(k=>{ns[k.indexOf('reveal_')===0?'reveal':k==='choir_dark'?'choir':k]=1;});if(SMP_DATA.tung)ns.tung3=1;
  Object.keys(ns).forEach(n=>{const o=SFX[n];SFX[n]=function(a){if(!smpPlay(n,a)&&o)o(a);};});
  const _a=auInit;auInit=function(){_a.apply(this,arguments);try{smpBoot();}catch(e){}};}
+
+// =====================================================================
+//  KAYITLI MÜZİK: ad -> [kazanç, base64 mp3]. ana = lobi ve dalgalar, boss, karanlik = THE END, vals = Orkestra yeteneği.
+//  'ana' gömülü değilse (ya da çözülemezse) eski sentez müzik çalar. Parçalar ilk gerektiğinde çözülür.
+//  Tablo ses/gom.py tarafından doldurulur.
+// =====================================================================
+/*MUS-BEGIN*/const MUS_DATA={};/*MUS-END*/
+const MUS={buf:{},st:{},cur:null,trk:null,vq:null,XF:2};
+function musLoad(k){
+  if(MUS.st[k]||!MUS_DATA[k]||!AU.ctx||!AU.ctx.decodeAudioData)return;MUS.st[k]=1;
+  const fail=()=>{MUS.st[k]=3;};
+  try{const b=atob(MUS_DATA[k][1]),u=new Uint8Array(b.length);for(let j=0;j<b.length;j++)u[j]=b.charCodeAt(j);
+    const p=AU.ctx.decodeAudioData(u.buffer,buf=>{try{MUS.buf[k]=k==='vals'?buf:musLoop(buf);MUS.st[k]=2;}catch(e){fail();}},fail);if(p&&p.catch)p.catch(fail);
+  }catch(e){fail();}
+}
+// baştaki/sondaki sessizliği atar, parçanın sonunu başına bindirerek kesintisiz dönen bir tampon üretir
+function musLoop(buf){
+  const sr=buf.sampleRate,x=buf.getChannelData(0),n=x.length;let a=0,z=n-1;
+  while(a<n&&Math.abs(x[a])<.004)a++;while(z>a&&Math.abs(x[z])<.004)z--;
+  const xf=Math.min(Math.round(MUS.XF*sr),Math.floor((z-a)/4)),len=z-a+1-xf;if(len<sr)throw 0;
+  const out=AU.ctx.createBuffer(1,len,sr),y=out.getChannelData(0),H=Math.PI/2;
+  for(let i=0;i<len;i++)y[i]=x[a+i];
+  for(let i=0;i<xf;i++){const u=i/xf;y[i]=x[a+i]*Math.sin(u*H)+x[a+len+i]*Math.cos(u*H);}
+  return out;
+}
+function musTick(){
+  const c=AU.ctx;if(!c||c.state!=='running')return;const t=c.currentTime;
+  if(!MUS.trk){MUS.trk=c.createGain();MUS.trk.connect(AU.mus);}
+  // Orkestra valsi: çalarken asıl müzik susar
+  const q=MUS.vq;
+  if(q){
+    if(!q.s&&MUS.st.vals===2&&t<q.t1-1){const b=MUS.buf.vals,w=Math.max(t,q.t0),off=Math.max(0,t-q.t0);
+      if(off<b.duration-1){const s=c.createBufferSource(),g=c.createGain();s.buffer=b;g.gain.setValueAtTime(0,w);g.gain.linearRampToValueAtTime(MUS_DATA.vals[0],w+.15);
+        s.connect(g);g.connect(AU.mus);s.start(w,off);q.s=s;q.g=g;q.t1=Math.min(q.t1,w+b.duration-off-.3);
+        MUS.trk.gain.cancelScheduledValues(t);MUS.trk.gain.setValueAtTime(MUS.trk.gain.value,t);MUS.trk.gain.linearRampToValueAtTime(0,Math.max(t,w-.2)+.6);}}
+    const erken=GSK.cc!==q.C;
+    if(t>=q.t1||erken||MUS.st.vals===3){const F=erken?.4:CC_OUT;
+      if(q.s){try{q.g.gain.cancelScheduledValues(t);q.g.gain.setValueAtTime(q.g.gain.value,t);q.g.gain.linearRampToValueAtTime(0,t+F);q.s.stop(t+F+.05);}catch(e){}}
+      MUS.trk.gain.cancelScheduledValues(t);MUS.trk.gain.setValueAtTime(MUS.trk.gain.value,t);MUS.trk.gain.linearRampToValueAtTime(1,t+F+.8);MUS.vq=null;}
+  }
+  const dark=(G.shipType==='end'||G.darkMusic)&&G.mode==='play';
+  let w=dark?'karanlik':(G.boss&&G.boss.alive)?'boss':'ana';if(!MUS_DATA[w]||MUS.st[w]===3)w='ana';
+  musLoad(w);
+  if(MUS.st[w]!==2){if(!MUS.cur)musLoad('ana');return;}   // çözülene kadar çalan parça sürer
+  if(MUS.cur&&MUS.cur.k===w)return;
+  const old=MUS.cur,F=old?1.2:.5;
+  if(old){try{old.g.gain.cancelScheduledValues(t);old.g.gain.setValueAtTime(old.g.gain.value,t);old.g.gain.linearRampToValueAtTime(0,t+F);old.s.stop(t+F+.05);}catch(e){}}
+  const s=c.createBufferSource(),g=c.createGain();s.buffer=MUS.buf[w];s.loop=true;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(MUS_DATA[w][0],t+F);
+  s.connect(g);g.connect(MUS.trk);s.start(t);MUS.cur={k:w,s:s,g:g};
+}
+{const _mt=musicTick;musicTick=function(){
+   if(MUS_DATA.ana&&MUS.st.ana!==3&&AU.ctx&&AU.ctx.decodeAudioData){musTick();return;}
+   if(AU.ctx&&AU.nextT<AU.ctx.currentTime-.5)AU.nextT=AU.ctx.currentTime+.1;   // kayıt çözülemediyse sentez müzik kaldığı yerden değil, şimdiden başlar
+   _mt();};
+ const _cm=ccMusic;ccMusic=function(T){
+   if(!MUS_DATA.vals||MUS.st.vals===3||!MUS_DATA.ana||!AU.ctx||!AU.ctx.decodeAudioData||save.muted)return _cm.apply(this,arguments);
+   musLoad('vals');const t=AU.ctx.currentTime;MUS.vq={t0:t+CC_IN-.2,t1:t+T-CC_OUT,C:GSK.cc,s:null,g:null};};}
 
 function bootGame(){loadSave();try{saveSane();}catch(e){}let __offSeen=save.ext&&save.ext.seen;try{const ls=+localStorage.getItem('demirat_seen');if(ls&&(!(__offSeen>0)||ls>__offSeen))__offSeen=ls;}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});

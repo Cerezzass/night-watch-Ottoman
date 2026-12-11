@@ -1,0 +1,23 @@
+{
+ "ana": {
+  "ad": "Ana tema (lobi ve dalgalar)",
+  "hedef": 0.04,
+  "kap": 80
+ },
+ "boss": {
+  "ad": "Boss savaşı",
+  "hedef": 0.05,
+  "kap": 60
+ },
+ "karanlik": {
+  "ad": "Karanlık (THE END)",
+  "hedef": 0.045,
+  "kap": 60
+ },
+ "vals": {
+  "ad": "Orkestra valsi (Edward)",
+  "hedef": 0.06,
+  "kap": 28,
+  "son": 1.5
+ }
+}

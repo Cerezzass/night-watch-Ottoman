@@ -11,9 +11,10 @@ Ayarlar ses/sesler.json içinde. Gerekenler: python3, ffmpeg.
 """
 import argparse,array,base64,json,math,os,re,subprocess,sys,tempfile
 BURA=os.path.dirname(os.path.abspath(__file__));SR=44100
-ap=argparse.ArgumentParser();ap.add_argument('--kaynak',default=os.path.join(BURA,'kaynak'));ap.add_argument('--oyun',default=os.path.join(BURA,'..','index.html'))
+ap=argparse.ArgumentParser();ap.add_argument('--kaynak',default=os.path.join(BURA,'kaynak'));ap.add_argument('--oyun',default=os.path.join(BURA,'..','index.html'));ap.add_argument('--ayar',default=BURA,help='sesler.json ve muzik.json klasörü')
 A=ap.parse_args()
-AYAR=json.load(open(os.path.join(BURA,'sesler.json'),encoding='utf8'))
+AYAR=json.load(open(os.path.join(A.ayar,'sesler.json'),encoding='utf8'))
+MP=os.path.join(A.ayar,'muzik.json');MAYAR=json.load(open(MP,encoding='utf8')) if os.path.exists(MP) else {}
 
 def ff(*a):
     r=subprocess.run(['ffmpeg','-hide_banner','-nostats','-y',*a],capture_output=True,text=True)
@@ -46,7 +47,7 @@ with tempfile.TemporaryDirectory() as T:
         while i<len(d) and abs(d[i])<pk*.02:i+=1
         z=len(d)-1
         while z>i and abs(d[z])<pk*.006:z-=1
-        kisa=(z-i)/SR<1.0 or bool(a.get('sik'))
+        kisa=((z-i)/SR<1.0 or bool(a.get('sik'))) and not a.get('yavas')
         if kisa:
             t=i
             while t<z and abs(d[t])<pk*.15:t+=1
@@ -64,5 +65,25 @@ s=open(A.oyun,encoding='utf8').read()
 m=re.search(r'/\*SMP-BEGIN\*/.*?/\*SMP-END\*/',s,re.S)
 if not m or len(re.findall(r'/\*SMP-BEGIN\*/',s))!=1:sys.exit('index.html içinde SMP-BEGIN/SMP-END işareti bulunamadı (ya da birden fazla)')
 yeni='/*SMP-BEGIN*/const SMP_DATA='+json.dumps(tablo,separators=(',',':'))+';/*SMP-END*/'
-open(A.oyun,'w',encoding='utf8').write(s[:m.start()]+yeni+s[m.end():])
+s=s[:m.start()]+yeni+s[m.end():]
+# ---- müzik: ses/kaynak/muz_<ad>.mp3 -> MUS_DATA (mono 64 kbps; kazanç = hedef / parçanın genel RMS'i) ----
+mtab={};mtop=0
+with tempfile.TemporaryDirectory() as T:
+    for k,a in MAYAR.items():
+        src=os.path.join(A.kaynak,'muz_'+k+'.mp3')
+        if not os.path.exists(src):continue
+        w=os.path.join(T,'m.wav');o=os.path.join(T,'m.mp3');p0=tepe_db(src)
+        ff('-i',src,'-ac','1','-ar',str(SR),'-af',f'volume={-1.0-p0:.2f}dB,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.01,areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05,areverse',w)
+        d2=min(sure(w),a['kap']) if a.get('kap') else sure(w)
+        son=f",afade=t=out:st={max(0,d2-a['son']):.2f}:d={a['son']:.2f}" if a.get('son') else ''
+        ff('-i',w,'-t',f'{d2:.3f}','-af','volume=0dB'+son,'-c:a','libmp3lame','-b:a',a.get('bit','64k'),'-ac','1',o)
+        d=pcm(o);pk=max(abs(x) for x in d);rms=math.sqrt(sum(x*x for x in d)/len(d));g=round(min(a['hedef']/rms,.95/pk)*a.get('kat',1),3)
+        b=open(o,'rb').read();mtop+=len(b);mtab[k]=[g,base64.b64encode(b).decode()]
+        print(f"müzik {k:9} {len(d)/SR:5.1f} sn  kazanç {g:5.3f}  {len(b):7d} bayt")
+mm=re.search(r'/\*MUS-BEGIN\*/.*?/\*MUS-END\*/',s,re.S)
+if mm and len(re.findall(r'/\*MUS-BEGIN\*/',s))==1:
+    s=s[:mm.start()]+'/*MUS-BEGIN*/const MUS_DATA='+json.dumps(mtab,separators=(',',':'))+';/*MUS-END*/'+s[mm.end():]
+elif mtab:sys.exit('index.html içinde MUS-BEGIN/MUS-END işareti bulunamadı')
+open(A.oyun,'w',encoding='utf8').write(s)
+print(f'{len(mtab)} müzik parçası gömüldü, toplam {mtop} bayt mp3.')
 print(f'{len(tablo)} ses gömüldü, toplam {top} bayt mp3 ({len(yeni)} bayt metin).'+(f' Kaynağı olmayanlar (eski ses çalar): {", ".join(eksik)}' if eksik else ''))
