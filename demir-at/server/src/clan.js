@@ -168,7 +168,7 @@ export class Clan {
   }
   async join(b) { const c = this.c, id = cleanId(b.id), sk = cleanSk(b.sk); if (!id || !sk) return err('auth');
     if (c.members[id]) return err('member');
-    const lv = clampLv(b.lv), n = strip(b.name, 16) || 'Kaptan';
+    const lv = clampLv(b.lv), n = filterText(b.name, 16) || 'Kaptan';
     if (lv < 10) return err('lv'); if (lv < (c.minLv || 1)) return err('minlv');
     if ((c.kicked[id] || 0) > Date.now()) return err('kicked');
     if (Object.keys(c.members).length >= CLAN_MAX) return err('full');

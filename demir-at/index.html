@@ -476,7 +476,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 
 <script>
 // Hata raporu: oyun kodundan bağımsız, en başta kurulur ki açılış hataları da yakalansın. Kimlik gönderilmez; Ayarlar'dan kapatılır.
-(function(){var T=window.__tel={v:152,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
+(function(){var T=window.__tel={v:153,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
   off:location.protocol==='file:'||!!navigator.webdriver||/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)};
  function opt(){if(T.opt!==undefined)return T.opt;try{var s=JSON.parse(localStorage.getItem('demirat_save_v1')||'null');return !(s&&s.cfg&&s.cfg.tel===false);}catch(e){return true;}}
  T.err=function(m,s){try{if(T.off||T.dead||!opt())return;m=String(m||'').replace(/^Uncaught /,'').slice(0,300);if(!m||/ResizeObserver loop/.test(m))return;var k=m.slice(0,80);if(T.seen[k]||T.sn>=40)return;T.seen[k]=1;T.sn++;
@@ -14423,6 +14423,40 @@ const GA_X={f:Date.UTC(2026,11,11,15,0,0),t:Date.UTC(2026,11,12,17,0,0)};{const 
  // Etkinlik kapısı kilitliyken de lobideki öne çıkan kutu çağrıyı gösterir
  {const st=document.createElement('style');st.textContent='@media (max-height:520px) and (orientation:landscape){#lobby[data-gax][data-v="play"] #lfeat{display:flex!important;position:fixed;left:10px;top:54px;margin:0;padding:5px 10px;max-width:240px;z-index:3}#lobby[data-gax] #lfeat .fi{font-size:18px}#lobby[data-gax] #lfeat b{font-size:12.5px}#lobby[data-gax] #lfeat small{font-size:10.5px}}@media (max-height:520px) and (orientation:landscape) and (max-width:620px){#lobby[data-gax][data-v="play"] #lfeat{max-width:176px;gap:6px;padding:4px 8px}#lobby[data-gax] #lfeat b{font-size:11px}#lobby[data-gax] #lfeat .fi{font-size:15px}}';document.head.appendChild(st);}
  const _hf=hbFeat;hbFeat=function(){const on=unlOn('gacha')&&gaOpen();try{$('lobby').toggleAttribute('data-gax',on&&!_uo('etkinlik'));}catch(e){}if(on){const en=i18nLang()==='en';return {ico:'⏳',t:en?'Limited Time: Captain Summon':'Sınırlı Süre: Kaptan Çağrısı',s:'⌛ '+gaLeft(),go:()=>openGacha()};}return _hf.apply(this,arguments);};}
+// =====================================================================
+//  V153: İSİM SEÇME: online'da (düello, filo, klan, dev boss) görünen ad.
+//  Profil menüsünden değiştirilir; ilk online girişte bir kez sorulur.
+// =====================================================================
+let openName=null;
+{const st=document.createElement('style');st.textContent=`#nmOv{position:fixed;inset:0;z-index:97;display:none;align-items:center;justify-content:center;background:rgba(4,8,22,.82);backdrop-filter:blur(3px)}#nmOv.show{display:flex}
+#nmOv .mc{width:min(400px,92vw);max-height:calc(100% - 16px);overflow-y:auto;box-sizing:border-box;padding:20px 18px 16px;border-radius:22px;background:linear-gradient(180deg,#24306a,#0d1230);border:2px solid #ffd84d;text-align:center;color:#e6ecff;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#nmOv h3{margin:0 0 4px;font-size:26px;color:#ffd84d;font-weight:400}#nmOv p{margin:4px 0 10px;font-size:14px;opacity:.9;line-height:1.4}
+#nmOv .row{display:flex;gap:8px;align-items:stretch}#nmOv input{flex:1;min-width:0;box-sizing:border-box;font-size:22px;text-align:center;padding:9px 8px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;outline:none}#nmOv input:focus{border-color:#ffd84d}
+#nmOv .dice{flex:none;width:52px;font-size:22px;padding:0;margin:0}#nmOv .msg{min-height:18px;font-size:13px;margin:6px 0 2px;color:#ff9aa8}#nmOv .msg.ok{color:#a9b6dd}#nmOv .big{width:100%;margin-top:8px;font-size:18px}
+@media (max-height:420px){#nmOv{align-items:flex-start;padding-top:6px}#nmOv .mc{padding:10px 16px 10px}#nmOv h3{font-size:19px}#nmOv p{font-size:12px;margin:2px 0 5px}#nmOv input{font-size:17px;padding:5px}#nmOv .msg{min-height:14px;font-size:11.5px;margin:3px 0 0}#nmOv .big{font-size:14.5px;margin-top:5px;padding-top:7px;padding-bottom:7px}}`;document.head.appendChild(st);
+ const NM={asked:false,cb:null};const d=document.createElement('div');d.id='nmOv';d.innerHTML='<div class="mc"></div>';document.body.appendChild(d);for(const ev of ['pointerdown','click'])d.addEventListener(ev,e=>e.stopPropagation());
+ const A=[['Kızıl','Kara','Deli','Yaman','Tuzlu','Fırtına','Demir','Altın','Şanslı','Yiğit','Gümüş','Azgın'],['Sakal','Kanca','Reis','Korsan','Dalga','Martı','Pala','Yelken','Çapa','Kaptan','Kılıç','Fener']],
+  E=[['Red','Black','Mad','Salty','Storm','Iron','Golden','Lucky','Brave','Silver','Grim','Wild'],['Beard','Hook','Skipper','Pirate','Wave','Gull','Blade','Sail','Anchor','Captain','Cutlass','Lantern']];
+ const clean=v=>String(v||'').replace(/[\u0000-\u001f<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
+ const rnd=()=>{const W=i18nLang()==='en'?E:A;return (pick(W[0])+pick(W[1])+randi(10,99)).slice(0,16);};
+ function nmClose(run){d.classList.remove('show');const cb=NM.cb;NM.cb=null;if(run&&cb){try{cb();}catch(e){}}}
+ openName=function(cb){const en=i18nLang()==='en',first=!save.nick;NM.cb=cb||null;
+  d.querySelector('.mc').innerHTML=`<h3>${en?'✏️ YOUR NAME':'✏️ İSMİN'}</h3><p>${en?'Other players see this name in duels, fleets, clans and the giant boss ranking.':'Düelloda, filoda, klanda ve dev boss sıralamasında diğer oyuncular seni bu isimle görür.'}</p>
+   <div class="row"><input id="nmIn" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" data-notr placeholder="${en?'Your name':'İsmin'}"><button class="btn small dark dice" id="nmDice" title="${en?'Random name':'Rastgele isim'}">🎲</button></div>
+   <div class="msg ok" id="nmMsg">${en?'2 to 16 characters':'2 ile 16 karakter arası'}</div>
+   <button class="btn big" id="nmOk">${en?'SAVE':'KAYDET'}</button><button class="btn small dark big" id="nmNo">${cb&&first?(en?'Skip for now':'Şimdilik geç'):(en?'Cancel':'Vazgeç')}</button>`;
+  const inp=$('nmIn'),msg=$('nmMsg');inp.value=save.nick||'';
+  const go=()=>{const v=clean(inp.value);if(v.length<2){msg.className='msg';msg.textContent=en?'The name must be at least 2 characters.':'İsim en az 2 karakter olmalı.';sfx('deny');return;}
+   save.nick=v;writeSave();sfx('buy');toast((en?'Name saved: ':'İsim kaydedildi: ')+v);try{lbSync();}catch(e){}try{hbProf();hbRefresh();}catch(e){}try{if(typeof clBtnUpd==='function')clBtnUpd();}catch(e){}nmClose(true);};
+  for(const ev of ['keydown','keyup','keypress'])inp.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter')go();if(ev==='keydown'&&e.key==='Escape')nmClose(!!(cb&&first));});
+  inp.addEventListener('input',()=>{msg.className='msg ok';msg.textContent=en?'2 to 16 characters':'2 ile 16 karakter arası';});
+  $('nmDice').onclick=e=>{e.stopPropagation();sfx('click');inp.value=rnd();};$('nmOk').onclick=e=>{e.stopPropagation();go();};$('nmNo').onclick=e=>{e.stopPropagation();sfx('click');nmClose(!!(cb&&first));};
+  d.classList.add('show');if(!('ontouchstart' in window))setTimeout(()=>{try{inp.focus();inp.select();}catch(e){}},60);};
+ // ilk online girişte bir kez sor (geçilirse eski "KaptanXXXX" adıyla devam eder)
+ const gate=(fn,need)=>function(){const a=arguments,t=this;if(!save.nick&&!NM.asked&&(!need||need())){NM.asked=true;openName(()=>fn.apply(t,a));return;}return fn.apply(t,a);};
+ mpDuel=gate(mpDuel);mpFleet=gate(mpFleet,()=>netOn());if(typeof clOpen==='function')clOpen=gate(clOpen,()=>netOn()&&unlOn('klan'));
+ // profil menüsüne "İsim" satırı
+ const _hp=hbProf;hbProf=function(){const r=_hp.apply(this,arguments);try{const ps=$('lprofS');if(ps){const en=i18nLang()==='en',b=document.createElement('button');b.className='btn small dark';b.id='nmRow';const s=document.createElement('span');s.textContent='✏️ '+(en?'Name':'İsim');const n=document.createElement('b');n.setAttribute('data-notr','');n.textContent=save.nick||(en?'choose':'seç');b.appendChild(s);b.appendChild(n);b.onclick=e=>{e.stopPropagation();sfx('click');ps.classList.remove('show');openName();};ps.insertBefore(b,ps.firstChild);}}catch(e){}return r;};}
 function bootGame(){loadSave();try{saveSane();}catch(e){}let __offSeen=save.ext&&save.ext.seen;try{const ls=+localStorage.getItem('demirat_seen');if(ls&&(!(__offSeen>0)||ls>__offSeen))__offSeen=ls;}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});
 requestAnimationFrame(loop);if(CG.ok)try{CG.sdk.game.loadingStop();}catch(e){}try{if(save.ext){if(typeof __offSeen==='number')save.ext.seen=__offSeen;if(save.ext.offPend)setTimeout(offShow,900);else offCheck();}}catch(e){}}

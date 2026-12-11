@@ -24,13 +24,13 @@ const CORS = {
   'Access-Control-Max-Age': '86400',
 };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...CORS } });
-const cleanName = (s) => String(s || '').replace(/[\u0000-\u001f<>&"'`\\]/g, '').trim().slice(0, 16) || 'Kaptan';
+const cleanName = (s) => filterText(String(s || '').replace(/[\u0000-\u001f<>&"'`\\]/g, '').trim(), 16) || 'Kaptan';
 const cleanId = (s) => (/^[a-z0-9-]{6,40}$/i.test(String(s || '')) ? String(s) : null);
 const clampLv = (v) => Math.max(1, Math.min(999, parseInt(v, 10) || 1));
 const randCode = (n = 6) => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; const b = crypto.getRandomValues(new Uint8Array(n)); for (const x of b) s += A[x % A.length]; return s; };
 
 import GAME_HTML from '../public/oyna/index.html';
-import { ClanDir, Clan, clanRoute } from './clan.js';
+import { ClanDir, Clan, clanRoute, filterText } from './clan.js';
 export { ClanDir, Clan };
 import { Stats, statsRoute } from './stats.js';
 import PANEL_HTML from './panel.html';
