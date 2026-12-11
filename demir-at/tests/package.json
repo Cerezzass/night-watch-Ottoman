@@ -1,0 +1,15 @@
+{
+  "name": "demir-at-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Drop Anchor! oyun testleri: statik kontroller, davranış testleri, rastgele tıklama, otomatik maçlar, telemetri ve panel",
+  "scripts": {
+    "test": "node calistir.js hizli",
+    "test:tam": "node calistir.js tam",
+    "test:online": "node calistir.js online"
+  },
+  "devDependencies": {
+    "acorn": "^8.11.3",
+    "acorn-walk": "^8.3.2"
+  }
+}
