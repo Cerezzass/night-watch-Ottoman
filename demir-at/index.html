@@ -476,7 +476,7 @@ button{font-family:'Lilita One',Impact,sans-serif;border:none;cursor:pointer;col
 
 <script>
 // Hata raporu: oyun kodundan bağımsız, en başta kurulur ki açılış hataları da yakalansın. Kimlik gönderilmez; Ayarlar'dan kapatılır.
-(function(){var T=window.__tel={v:148,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
+(function(){var T=window.__tel={v:149,url:'https://demir-at-online.demirat.workers.dev',n:0,sn:0,seen:{},fail:0,
   off:location.protocol==='file:'||!!navigator.webdriver||/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)};
  function opt(){if(T.opt!==undefined)return T.opt;try{var s=JSON.parse(localStorage.getItem('demirat_save_v1')||'null');return !(s&&s.cfg&&s.cfg.tel===false);}catch(e){return true;}}
  T.err=function(m,s){try{if(T.off||T.dead||!opt())return;m=String(m||'').replace(/^Uncaught /,'').slice(0,300);if(!m||/ResizeObserver loop/.test(m))return;var k=m.slice(0,80);if(T.seen[k]||T.sn>=40)return;T.seen[k]=1;T.sn++;
@@ -5819,7 +5819,7 @@ function openWeekly(){auInit();sfx('click');const S=wkSt(),wk=curWeek();
     ${weekMods().map(M=>`<div class="wkm"><span class="mi">${M.ico}</span><div><b>${M.name}</b><span>${M.desc}</span></div></div>`).join('')}
     <div class="tip" style="text-align:center">Sonsuz dalgalar · her 10 dalgada boss · en yüksek dalgan haftalık rekor olur<br>Bu haftaki rekorun: <b style="color:#ffd84d">${S.best} dalga</b></div>
     <div class="wkr">${WK_RW.map(R=>`<div class="${S.got.includes(R.w)?'got':''}">${R.w}. dalga<br>${rwText(R)}${S.got.includes(R.w)?' ✔':''}</div>`).join('')}</div>
-    <div class="wkl">${rows.length?rows.map((r,i)=>`<div class="${r.id===LB.uid?'me':''}"><span>${i<3?['🥇','🥈','🥉'][i]:'#'+(i+1)} ${r.nick}</span><span>${r.wks} dalga</span></div>`).join(''):`<div style="justify-content:center;color:#9fb3d6">${LB.state==='ok'?'Bu hafta henüz kimse yok. İlk sen ol!':'Haftalık sıralama için oyunu claude.ai\'de aç ve rekorlarda takma ad seç.'}</div>`}</div>
+    ${rows.length||LB.state==='ok'?`<div class="wkl">${rows.length?rows.map((r,i)=>`<div class="${r.id===LB.uid?'me':''}"><span>${i<3?['🥇','🥈','🥉'][i]:'#'+(i+1)} ${r.nick}</span><span>${r.wks} dalga</span></div>`).join(''):`<div style="justify-content:center;color:#9fb3d6">Bu hafta henüz kimse yok. İlk sen ol!</div>`}</div>`:''}
     <button class="btn big" id="wkGo">BAŞLA</button>`;
   $('wkGo').onclick=e=>{e.stopPropagation();$('wkOv').classList.remove('show');startWeekly();};$('wkOv').classList.add('show');}
 // =====================================================================
@@ -8382,7 +8382,7 @@ function szAdd(n,why){if(!(n>0)||G.tut)return;const S=szSt(),t0=szTierOf(S.xp);S
 // puan kaynakları
 {const _wc=waveCleared;waveCleared=function(){const r=_wc.apply(this,arguments);if(G.mode==='play')szAdd(4);return r;};}
 {const _bd=bossDie;bossDie=function(b){const r=_bd.apply(this,arguments);if(G.mode==='play')szAdd(20);return r;};}
-{const _sr=showResult;showResult=function(win){if(G.mode==='play'&&win&&!G.szWin){G.szWin=1;szAdd(40+Math.min(40,G.level||1));}const r=_sr.apply(this,arguments);if(G.sxp>0){const n=G.sxp;setTimeout(()=>toast(`🎖️ +${n} Sezon Puanı`),900);}G.sxp=0;writeSave();return r;};}
+{const _sr=showResult;showResult=function(win){if(G.mode==='play'&&win&&!G.szWin){G.szWin=1;szAdd(40+Math.min(40,G.level||1));}const r=_sr.apply(this,arguments);G.rszN=G.sxp>0?G.sxp:0;G.sxp=0;writeSave();return r;};}
 {const _sl=startLevel;startLevel=function(){G.sxp=0;G.szWin=0;return _sl.apply(this,arguments);};}
 {const _cd=checkDaily;checkDaily=function(){const q=(save.ext.daily&&save.ext.daily.q)||[],b=q.filter(x=>x.done).length;const r=_cd.apply(this,arguments);const a=((save.ext.daily&&save.ext.daily.q)||[]).filter(x=>x.done).length;if(a>b){const S=szSt();S.xp+=(a-b)*40;writeSave();updSzBar();}return r;};}
 // ödülü ver
@@ -12744,7 +12744,7 @@ function mpFleet(){if(!netOn()){toast(mpEn()?'Fleet needs the online server (com
   mpBtn('#mpJ',()=>{const c=($('mpC').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4){toast(en?'Enter the room code':'Oda kodunu yaz');return;}mpRoom(c,'fleet',false);mpUI(`<h3>🤝</h3><div class="spin">⚓</div><p>${en?'Joining…':'Katılınıyor…'}</p>`);});
   const inp=$('mpC');if(inp){inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){$('mpJ').click();}});}}
 function mpFleetWait(){const en=mpEn();mpUI(`<h3>🤝 ${en?'ROOM CREATED':'ODA KURULDU'}</h3><p>${en?'Send this code to your friend:':'Bu kodu arkadaşına gönder:'}</p><div class="code">${MP.code}</div><button class="btn" id="mpCp">📋 ${en?'COPY':'KOPYALA'}</button><div class="spin" style="font-size:30px">⚓</div><p>${en?'Waiting for your friend…':'Arkadaşın bekleniyor…'}</p><button class="btn dark" id="mpX">${en?'CANCEL':'VAZGEÇ'}</button>`);
-  mpBtn('#mpX',()=>{mpSend({t:'leave'});mpReset();mpHideUI();});mpBtn('#mpCp',()=>{try{navigator.clipboard.writeText(MP.code);toast(en?'Copied!':'Kopyalandı!');}catch(e){}});}
+  mpBtn('#mpX',()=>{mpSend({t:'leave'});mpReset();mpHideUI();});mpBtn('#mpCp',async()=>{const c=MP.code;if(!c)return;let ok=false;try{await navigator.clipboard.writeText(c);ok=true;}catch(e){}if(!ok){try{const t=document.createElement('textarea');t.value=c;t.setAttribute('readonly','');t.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.appendChild(t);t.select();t.setSelectionRange(0,c.length);ok=document.execCommand('copy');t.remove();}catch(e){}}toast(ok?(en?'Copied!':'Kopyalandı!'):(en?`Room code: ${c}`:`Oda kodu: ${c}`));});}
 // MODLAR kartları: artık aktif
 {const cs=document.querySelectorAll('#md-online [data-soon]');if(cs[0]){const b=cs[0];b.removeAttribute('data-soon');const s=b.querySelector('.sb2');if(s)s.remove();b.onclick=e=>{e.stopPropagation();sfx('click');mpDuel();};}
  if(cs[1]){const b=cs[1];b.removeAttribute('data-soon');const s=b.querySelector('.sb2');if(s)s.remove();b.onclick=e=>{e.stopPropagation();sfx('click');mpFleet();};}}
@@ -13207,6 +13207,8 @@ async function clLobbyCheck(){if(!netOn()||!unlOn('klan'))return;const X=save.ex
 .btn.small,.btn.sm{font-family:'Lilita One',Impact,sans-serif!important}
 #pause .rtitle{font-size:min(48px,9vw)!important;white-space:nowrap}.rtitle{max-width:100%}
 .logo{font-size:min(clamp(63px,11.7vw,153px),max(40px,calc(50vh - 124px)))!important;line-height:1!important}
+.tag{width:fit-content;max-width:100%;box-sizing:border-box;margin-left:auto!important;margin-right:auto!important;padding:5px 26px 7px;color:#fff1d6!important;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.9)!important;
+ background:linear-gradient(90deg,transparent,rgba(255,216,77,.6) 22%,rgba(255,216,77,.6) 78%,transparent) top/100% 1.5px no-repeat,linear-gradient(90deg,transparent,rgba(255,216,77,.6) 22%,rgba(255,216,77,.6) 78%,transparent) bottom/100% 1.5px no-repeat,linear-gradient(90deg,rgba(22,8,2,0),rgba(22,8,2,.8) 16%,rgba(22,8,2,.8) 84%,rgba(22,8,2,0))}
 @media (max-width:480px){.dlc{font-size:10.5px!important}}
 body :not(#cfgOv):not(#cfgOv *):not(#xfOv):not(#xfOv *){font-family:'New Rocker','Lilita One','Nunito',Impact,system-ui,sans-serif!important;font-synthesis:style}
 body :not(#cfgOv):not(#cfgOv *):not(#xfOv):not(#xfOv *)::before{font-family:'New Rocker','Lilita One','Nunito',Impact,system-ui,sans-serif!important;font-synthesis:style}
@@ -14248,6 +14250,45 @@ const CKP={on:false,up:0,cur:null,pos:new Set(),fn:null,memo:new Map()};
      if(CKP.cur){try{CKP.pos.add(sig(CKP.cur));}catch(x){}}                       // öğren: bu düğme tıklama sesi çıkarıyor
      if(CKP.on&&(!CKP.up||performance.now()-CKP.up<180))return;}                  // basışta çaldı: bırakıştaki tekrarını yut
    return _s.apply(this,arguments);};}
+
+// =====================================================================
+//  SONUÇ KARTI (V149): sezon puanı kartın içinde (eskiden kırmızı uyarı olarak ödüllerin üstüne biniyordu);
+//  kısa ekranda (yatay telefon) kart iki sütun: solda başlık/ödüller/düğmeler, sağda savaş raporu.
+//  Her ekranda kart ekrana sığar; sığmazsa kart kayar, düğmeler altta sabit kalır.
+// =====================================================================
+{const st=document.createElement('style');st.textContent=`
+#result .card{max-height:calc(100% - 12px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+#result .rtitle{font-size:min(64px,15vw)}
+#result .rbtns{position:sticky;bottom:-26px;margin:0 -24px -26px;padding:10px 24px 26px;background:linear-gradient(rgba(10,15,32,0),rgba(10,15,32,.97) 12px)}
+#result .rsz{display:block;width:fit-content;margin:-12px auto 16px;padding:4px 14px;border-radius:12px;background:rgba(255,216,77,.13);border:1.5px solid rgba(255,216,77,.45);color:#ffd84d;font-size:17px;animation:rszin .45s .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes rszin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@media (max-height:520px){
+ #result .card{padding:12px 18px;border-radius:22px}
+ #result .rtitle{font-size:40px!important;line-height:1.22}
+ #result .rsub{font-size:16px;margin:0 0 10px}
+ #result .rew{gap:8px;margin-bottom:10px;flex-wrap:nowrap}
+ #result .rew div{padding:6px 11px;font-size:20px;gap:6px;white-space:nowrap}
+ #result .rsz{margin:-4px auto 10px;font-size:15px;padding:3px 12px}
+ #result .rbtns{bottom:-12px;margin:0 -18px -12px;padding:6px 18px 12px;flex-wrap:nowrap}
+ #result .rbtns .btn{padding:10px 26px;font-size:22px}
+ #result #rDbl{font-size:16px!important;padding:8px 12px!important}
+}
+@media (max-height:760px) and (min-aspect-ratio:1/1){
+ #result .card.st2{width:min(820px,96vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;align-items:center}
+ #result .card.st2>*{grid-column:1}
+ #result .card.st2>#rStats{grid-column:2;grid-row:1/span 6;align-self:center;margin:0;width:100%}
+ #result .card.st2 .rbtns{grid-column:1/-1;position:static;margin:10px 0 0;padding:0;background:none;flex-wrap:nowrap}
+ #result .card.st2 .rew{flex-wrap:wrap}
+}
+@media (max-width:420px) and (min-height:521px){#result .card{padding:20px 14px}#result .rew{gap:6px}#result .rew div{font-size:20px;padding:7px 10px;gap:5px}#result .rbtns{bottom:-20px;margin:0 -14px -20px;padding:8px 14px 20px}}
+@media (max-height:360px){#result .rtitle{font-size:34px!important}#result .card.st2 .rtitle{font-size:30px!important}#result .card.st2 .rsub{font-size:14px;margin-bottom:6px}#result .card.st2 .rew div{font-size:16px;padding:4px 8px}#result .card.st2 .rsz{font-size:13px;margin:-2px auto 0}#result .rew div{padding:4px 9px;font-size:18px}#result .rbtns .btn{padding:8px 22px;font-size:20px}}
+`;document.head.appendChild(st);}
+{const _sr=showResult;showResult=function(win){G.rszN=0;const r=_sr.apply(this,arguments);try{
+  const c=document.querySelector('#result .card'),rw=c&&c.querySelector('.rew');let z=c&&c.querySelector('.rsz');
+  if(c&&rw){if(G.rszN>0){if(!z){z=document.createElement('div');z.className='rsz';}z.textContent=trx(`🎖️ +${G.rszN} Sezon Puanı`);rw.after(z);
+      z.style.animation='none';void z.offsetWidth;z.style.animation='';}else if(z)z.remove();
+    const d=$('rStats');c.classList.toggle('st2',!!(d&&d.style.display!=='none'&&d.parentNode===c));c.scrollTop=0;}
+ }catch(e){}return r;};}
 
 function bootGame(){loadSave();try{saveSane();}catch(e){}let __offSeen=save.ext&&save.ext.seen;try{const ls=+localStorage.getItem('demirat_seen');if(ls&&(!(__offSeen>0)||ls>__offSeen))__offSeen=ls;}catch(e){}save.ext=save.ext||{};ensureDaily();resize();buildIcons();enterMenu();lbBoot();bindCfg();
 if(document.fonts&&document.fonts.load)document.fonts.load('40px "Lilita One"').then(()=>buildIcons()).catch(()=>{});
